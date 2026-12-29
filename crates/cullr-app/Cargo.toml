@@ -1,0 +1,23 @@
+[package]
+name = "cullr-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Native Windows workspace for photo culling"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "cullr"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+eframe.workspace = true
+egui.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+wgpu.workspace = true

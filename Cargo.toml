@@ -1,0 +1,123 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+default-members = ["crates/cullr-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+rust-version = "1.95"
+
+[workspace.dependencies]
+# Workspace libraries.
+cullr-core = { path = "crates/cullr-core" }
+cullr-xmp = { path = "crates/cullr-xmp" }
+cullr-decode = { path = "crates/cullr-decode" }
+cullr-engine = { path = "crates/cullr-engine" }
+
+# Windowing, dialogs and Windows GPU backends.
+eframe = { version = "0.33", default-features = false, features = ["wgpu", "default_fonts"] }
+egui = { version = "0.33", default-features = false }
+rfd = { version = "0.18", default-features = false }
+wgpu = { version = "27.0", default-features = false, features = ["dx12", "vulkan", "gles"] }
+
+# Worker coordination.
+crossbeam-channel = "0.5"
+parking_lot = "0.13"
+rayon = "1.12"
+
+# Image decoding, resizing and metadata.
+image = { version = "0.25", default-features = false, features = ["png", "webp", "tiff", "bmp", "jpeg"] }
+zune-jpeg = "0.5"
+jpeg-decoder = { version = "0.3", default-features = false }
+fast_image_resize = "6.2"
+rawler = "0.8"
+qcms = "0.3"
+kamadak-exif = "0.6"
+bytemuck = "1.25"
+
+# Namespace-aware XMP.
+quick-xml = "0.43"
+
+# Folder traversal, watch events and Recycle Bin.
+walkdir = "3.1"
+notify = "9.0"
+notify-debouncer-full = "0.8"
+trash = "5.4"
+
+# Cache and configuration.
+lru = "0.19"
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+toml = "1.2"
+dirs = "7.0"
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+memchr = "2.8"
+
+# Errors and logging.
+thiserror = "2.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
+
+# WIC decoding and metadata, file and volume APIs.
+windows = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Imaging",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_System_Variant",
+] }
+
+# Test isolation and benchmarks.
+tempfile = "3.27"
+criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+unreachable_pub = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+undocumented_unsafe_blocks = "warn"
+needless_pass_by_value = "warn"
+semicolon_if_nothing_returned = "warn"
+cast_lossless = "warn"
+redundant_clone = "warn"
+manual_let_else = "warn"
+uninlined_format_args = "warn"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+# Keep decoders responsive during development.
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+# Workers catch decode panics from corrupt files.
+panic = "unwind"
+strip = "symbols"
+debug = false
+
+[profile.profiling]
+inherits = "release"
+strip = "none"
+debug = "line-tables-only"
