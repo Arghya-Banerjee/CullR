@@ -24,7 +24,7 @@ pub use embedded::{EmbeddedJpeg, EmbeddedPreviews, PreviewKind, locate_embedded}
 pub use exif::read_exif;
 pub use histogram::{Histogram, histogram};
 pub use pipeline::{decode, develop_raw};
-pub use thumbcodec::{decode_thumb_jpeg, encode_thumb_jpeg};
+pub use thumbcodec::{decode_thumb_jpeg, decode_thumb_jpeg_at, encode_thumb_jpeg};
 
 /// Errors from loading or transforming an image.
 #[derive(Debug, thiserror::Error)]

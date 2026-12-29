@@ -42,3 +42,7 @@ The UI owns the in-memory session. The coordinator owns folder sessions, schedul
 ## Decode pipeline
 
 TIFF, RAF and CR3 header walkers locate exact JPEG ranges. Small products use JPEG DCT scaling when the source is sufficiently large. RAW decode falls back to rawler and reports provisional previews so the engine can schedule a second stage. Raster formats decode before resizing. WIC scales HEIF and AVIF before RGBA conversion and assumes frames without EXIF orientation are upright. The pixel pipeline resizes, orients, converts to sRGB and premultiplies alpha.
+
+## Background engine
+
+The coordinator owns the current folder's index and scheduler. Each session has a volume gate. Workers hold a permit through decoder entry points that combine file reads with pixel processing, then release it before histogram computation and cache encoding. The coordinator owns the RAM LRU and emits cache stats. The disk cache has a single batching writer and thread-local read connections. The XMP writer coalesces pending edits and registers hashes for watcher echo suppression.

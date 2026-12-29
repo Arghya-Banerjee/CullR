@@ -24,6 +24,11 @@ pub fn encode_thumb_jpeg(image: &DecodedImage, quality: u8) -> Result<Vec<u8>> {
 
 /// Decodes a JPEG thumbnail stored in the disk cache.
 pub fn decode_thumb_jpeg(bytes: &[u8]) -> Result<DecodedImage> {
-    let frame = jpeg::decode(bytes, Target::Full)?;
-    finish(frame, Target::Full, PixelSource::Raster, DecodeQuality::Final)
+    decode_thumb_jpeg_at(bytes, Target::Full)
+}
+
+/// Decodes a JPEG cache entry fitted to a requested size.
+pub fn decode_thumb_jpeg_at(bytes: &[u8], target: Target) -> Result<DecodedImage> {
+    let frame = jpeg::decode(bytes, target)?;
+    finish(frame, target, PixelSource::Raster, DecodeQuality::Final)
 }

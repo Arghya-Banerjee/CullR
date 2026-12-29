@@ -16,6 +16,7 @@ mod id;
 mod keymap;
 mod label;
 mod metadata;
+mod product;
 mod rating;
 mod selection;
 mod view;
@@ -34,6 +35,7 @@ pub use id::{ImageId, SessionId};
 pub use keymap::{InvalidChord, Key, KeyChord, Keymap};
 pub use label::{ColorLabel, Label, toggle_label};
 pub use metadata::{FieldValue, LibraryMetadata, MetadataField, deduplicate_keywords};
+pub use product::{Product, ThumbBucket};
 pub use rating::{InvalidRating, Rating};
 pub use selection::{Selection, ViewMode};
 pub use view::{

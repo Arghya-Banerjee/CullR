@@ -9,3 +9,25 @@ description = "Background processing and file operations"
 
 [lints]
 workspace = true
+
+[dependencies]
+crossbeam-channel.workspace = true
+cullr-core.workspace = true
+cullr-decode.workspace = true
+cullr-xmp.workspace = true
+lru.workspace = true
+notify.workspace = true
+notify-debouncer-full.workspace = true
+parking_lot.workspace = true
+rusqlite.workspace = true
+tracing.workspace = true
+trash.workspace = true
+walkdir.workspace = true
+xxhash-rust.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[dev-dependencies]
+image.workspace = true
+tempfile.workspace = true
