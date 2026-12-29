@@ -9,3 +9,5 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 ### Added
 
 - Rust workspace, Windows CI and a native wgpu window for validating startup.
+- Shared-sidecar photo catalog, culling edits, ordered selection, undo, filters, search, shortcuts and TOML preferences.
+- Namespace-aware XMP reads and byte-preserving field-level updates with atomic replacement.

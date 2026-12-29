@@ -9,3 +9,18 @@ description = "XMP sidecar parsing and lossless updates"
 
 [lints]
 workspace = true
+
+[dependencies]
+cullr-core.workspace = true
+quick-xml.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+xxhash-rust.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+tempfile.workspace = true
+
+[[bench]]
+name = "merge"
+harness = false

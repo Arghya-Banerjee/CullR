@@ -9,3 +9,17 @@ description = "Photo catalog and culling rules"
 
 [lints]
 workspace = true
+
+[dependencies]
+memchr.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+tempfile.workspace = true
+
+[[bench]]
+name = "view"
+harness = false

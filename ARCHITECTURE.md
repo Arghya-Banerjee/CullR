@@ -2,7 +2,7 @@
 
 ## Crate map
 
-The workspace has a native window and four library crate roots. The arrows show where each library will be used as its implementation lands.
+The workspace has a native window, the active-folder domain model and the XMP sidecar library. The arrows include the planned decoder, engine and UI integration.
 
 ```text
 cullr-app → cullr-engine → cullr-decode → cullr-core
