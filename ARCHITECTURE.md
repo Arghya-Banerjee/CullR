@@ -1,0 +1,40 @@
+# Cullr architecture
+
+## Crate map
+
+The workspace has a native window and four library crate roots. The arrows show where each library will be used as its implementation lands.
+
+```text
+cullr-app → cullr-engine → cullr-decode → cullr-core
+    │            └───────→ cullr-xmp ───→ cullr-core
+    └─────────────────────────────────→ cullr-core
+```
+
+| Crate | Responsibility and boundary |
+|---|---|
+| `cullr-app` | egui UI, input, active session and GPU textures. UI-thread work is limited to rendering, input and bounded event handling. |
+| `cullr-engine` | Coordinator, workers, scanning, watching, caches, XMP writeback and safe moves. Commands enqueue immediately. The engine has no egui dependency. |
+| `cullr-decode` | Embedded previews, decoders, orientation, color conversion, EXIF and histograms. Callers own scheduling and caches. |
+| `cullr-xmp` | Namespace-aware XMP parsing, lossless field-level merge and atomic writes. The engine owns scheduling. |
+| `cullr-core` | Domain model, catalog, views, selection, history and config. File I/O is confined to the config store. |
+
+## Threading model
+
+```text
+UI thread ⇄ unbounded command and event channels ⇄ engine coordinator
+  │                                                   ├─ priority decode and metadata workers
+  ├─ texture preparation                              ├─ serialized XMP writer
+  └─ debounced config persistence                     ├─ SQLite thumbnail writer
+                                                      └─ debounced folder watcher
+```
+
+The UI owns the in-memory session. The coordinator owns folder sessions, scheduling and event batching. Worker count is available parallelism minus one, clamped to 2–12. A notifier requests repaint when events arrive.
+
+## Data flow
+
+- The engine assigns stable image IDs within a folder session. The UI drops events from earlier sessions.
+- The UI applies edits immediately, records undo history and sends field-level patches. Items sharing a sidecar path share metadata.
+- The writer merges edits into the latest sidecar on disk and replaces it atomically when needed. The watcher recognizes self-writes by content hash.
+- Decode selects the smallest sufficient embedded preview and falls back to full RAW development when needed. Priorities and request epochs keep stale work away from I/O.
+- The engine owns bounded pixel and thumbnail caches. The app owns GPU textures. Grid and Filmstrip render visible rows plus a small overscan.
+- The UI handles events within a per-frame budget. Engine workers report decode panics as failures.
