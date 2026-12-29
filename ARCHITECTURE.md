@@ -38,3 +38,7 @@ The UI owns the in-memory session. The coordinator owns folder sessions, schedul
 - Decode selects the smallest sufficient embedded preview and falls back to full RAW development when needed. Priorities and request epochs keep stale work away from I/O.
 - The engine owns bounded pixel and thumbnail caches. The app owns GPU textures. Grid and Filmstrip render visible rows plus a small overscan.
 - The UI handles events within a per-frame budget. Engine workers report decode panics as failures.
+
+## Decode pipeline
+
+TIFF, RAF and CR3 header walkers locate exact JPEG ranges. Small products use JPEG DCT scaling when the source is sufficiently large. RAW decode falls back to rawler and reports provisional previews so the engine can schedule a second stage. Raster formats decode before resizing. WIC scales HEIF and AVIF before RGBA conversion and assumes frames without EXIF orientation are upright. The pixel pipeline resizes, orients, converts to sRGB and premultiplies alpha.

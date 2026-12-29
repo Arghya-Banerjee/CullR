@@ -9,3 +9,26 @@ description = "Photo decoding and pixel processing"
 
 [lints]
 workspace = true
+
+[dependencies]
+cullr-core.workspace = true
+fast_image_resize.workspace = true
+image.workspace = true
+jpeg-decoder.workspace = true
+kamadak-exif.workspace = true
+qcms.workspace = true
+rawler.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+zune-jpeg.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+tempfile.workspace = true
+
+[[bench]]
+name = "decode"
+harness = false
