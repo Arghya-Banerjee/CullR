@@ -68,7 +68,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for (index, &id) in ids.iter().take(20).enumerate() {
         let from = Instant::now();
         let neighbors = ids.iter().skip(index + 1).take(3).copied().collect();
-        engine.send(Command::Navigate { session, active: id, neighbors, display_long_edge: 2560, want_full: false });
+        engine.send(Command::Navigate { session, active: id, neighbors, display_long_edge: 2560, want_full: false, compare_candidate: None });
         loop {
             match events.recv_deadline(limit)? {
                 Event::Display { id: displayed, .. } if displayed == id => {

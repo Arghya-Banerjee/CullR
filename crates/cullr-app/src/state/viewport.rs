@@ -11,7 +11,7 @@ pub(crate) enum Zoom {
     Custom(f32),
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Viewport {
     pub(crate) zoom: Zoom,
     pub(crate) center: Vec2,

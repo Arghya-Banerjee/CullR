@@ -20,7 +20,9 @@ impl State {
         if self.last_poll.elapsed() >= Duration::from_secs(1) {
             self.last_poll = Instant::now();
             self.drive_poll();
-            self.send(Event::Stats { stats: self.cache.stats() });
+            let mut stats = self.cache.stats();
+            stats.queued = self.scheduler.depths();
+            self.send(Event::Stats { stats });
         }
     }
 

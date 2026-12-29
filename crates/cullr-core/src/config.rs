@@ -1,6 +1,6 @@
 //! Persisted preferences and atomic configuration storage.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -199,7 +199,7 @@ pub struct Config {
     /// Mode, sorting and filters.
     pub view: ViewConfig,
     /// Action-name to chord overrides.
-    pub keymap: BTreeMap<String, String>,
+    pub keymap: toml::Table,
 }
 
 impl Config {

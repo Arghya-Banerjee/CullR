@@ -6,6 +6,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - Rust workspace, Windows CI and a native wgpu window for validating startup.
@@ -14,3 +16,14 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Bounded RAW preview discovery, photo decoding, EXIF summaries, image orientation, sRGB conversion, histograms and JPEG thumbnail encoding.
 - Background folder scanning and watching, priority decode jobs, RAM and SQLite thumbnail caches, XMP writeback, and safe file moves.
 - Desktop workspace with folders, Grid, Loupe, Filmstrip, culling shortcuts, search, filters and persisted layout.
+- Compare with synchronized zoom, Navigator, RGB and luma histogram, EXIF overlay, batch metadata and keywords, shortcut help and custom bindings.
+- Safe-delete confirmation and a retry option for unsaved XMP writes.
+- Procedural window icon, release instructions and Windows verification checklist.
+
+### Changed
+
+- Give both Compare panes interactive decode priority and keep background cache warming out of the GPU upload queue.
+
+### Fixed
+
+- Preserve shortcut override order from the TOML file.

@@ -1,7 +1,7 @@
 //! Virtualized photo lists and the shared zero-radius tile painter.
 
 use cullr_core::{Catalog, ImageId, Label, PickStatus, Rating};
-use egui::{Align, Align2, Color32, FontId, Painter, Pos2, Rect, ScrollArea, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align, Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, ScrollArea, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use crate::{state::session::Session, textures::{Texture, Textures}, theme};
 
@@ -18,11 +18,11 @@ pub(crate) struct Shown {
 pub(crate) fn grid(ui: &mut Ui, session: &mut Session, textures: &Textures, size: f32, dim: f32, keep_active: bool) -> Shown {
     let size = size.min(ui.available_width()).max(1.0);
     let columns = (ui.available_width() / size).floor().max(1.0) as usize;
-    gallery(ui, session, textures, Gallery { size, columns, dim, keep_active, strip: false })
+    gallery(ui, session, textures, Gallery { size, columns, dim, keep_active, strip: false, markers: None })
 }
 
-pub(crate) fn filmstrip(ui: &mut Ui, session: &mut Session, textures: &Textures, size: f32, dim: f32, keep_active: bool) -> Shown {
-    gallery(ui, session, textures, Gallery { size, columns: 1, dim, keep_active, strip: true })
+pub(crate) fn filmstrip(ui: &mut Ui, session: &mut Session, textures: &Textures, size: f32, dim: f32, keep_active: bool, markers: Option<(ImageId, ImageId)>) -> Shown {
+    gallery(ui, session, textures, Gallery { size, columns: 1, dim, keep_active, strip: true, markers })
 }
 
 struct Gallery {
@@ -31,10 +31,11 @@ struct Gallery {
     dim: f32,
     keep_active: bool,
     strip: bool,
+    markers: Option<(ImageId, ImageId)>,
 }
 
 fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gallery) -> Shown {
-    let Gallery { size, columns, dim, keep_active, strip } = options;
+    let Gallery { size, columns, dim, keep_active, strip, markers } = options;
     let mut shown = Shown { visible: Vec::new(), overscan: Vec::new(), columns, open: false };
     let axis = if strip { ScrollArea::horizontal() } else { ScrollArea::vertical() };
     let row_height = size + if strip { STRIP_CAPTION } else { GRID_CAPTION };
@@ -57,6 +58,14 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
                 tile(ui.painter(), cell(rect.min, index, columns, size, row_height, strip), size, strip,
                     &session.catalog, id, textures.thumb(id), session.selection.active() == Some(id),
                     session.selection.selected_contains(id), dim, session.query.grouped);
+                if let Some((select, candidate)) = markers {
+                    let marker = if id == select { Some("S") } else if id == candidate { Some("C") } else { None };
+                    if let Some(marker) = marker {
+                        let bounds = cell(rect.min, index, columns, size, row_height, strip);
+                        ui.painter().rect_filled(Rect::from_min_size(bounds.min + vec2(2.0, 2.0), vec2(15.0, 15.0)), 0.0, theme::MATTE);
+                        ui.painter().text(bounds.min + vec2(9.5, 9.5), Align2::CENTER_CENTER, marker, FontId::proportional(10.0), theme::PRIMARY);
+                    }
+                }
             }
         }
         if keep_active {
@@ -169,18 +178,24 @@ pub(crate) fn stars(painter: &Painter, bounds: Rect, rating: Rating, alpha: f32)
     let radius = (spacing * 0.42).min(bounds.height() / 2.0);
     for index in 0..5u8 {
         let center = pos2(bounds.left() + (f32::from(index) + 0.5) * spacing, bounds.center().y);
-        let points: Vec<_> = (0..10).map(|point| {
+        let points: [Pos2; 10] = std::array::from_fn(|point| {
             let angle = point as f32 * std::f32::consts::TAU / 10.0 - std::f32::consts::FRAC_PI_2;
-            let radius = if point % 2 == 0 { radius } else { radius * 0.45 };
+            let radius = if point.is_multiple_of(2) { radius } else { radius * 0.45 };
             center + vec2(angle.cos(), angle.sin()) * radius
-        }).collect();
+        });
         if index < rating.stars() {
             let color = theme::PRIMARY.gamma_multiply(alpha);
-            for point in 0..points.len() {
-                painter.add(Shape::convex_polygon(vec![center, points[point], points[(point + 1) % points.len()]], color, Stroke::NONE));
+            let mut mesh = Mesh::default();
+            mesh.colored_vertex(center, color);
+            for point in points {
+                mesh.colored_vertex(point, color);
             }
+            for point in 0..10u32 {
+                mesh.add_triangle(0, point + 1, (point + 1) % 10 + 1);
+            }
+            painter.add(Shape::mesh(mesh));
         } else {
-            painter.add(Shape::closed_line(points, Stroke::new(1.0, theme::SECONDARY.gamma_multiply(alpha))));
+            painter.add(Shape::closed_line(points.to_vec(), Stroke::new(1.0, theme::SECONDARY.gamma_multiply(alpha))));
         }
     }
 }

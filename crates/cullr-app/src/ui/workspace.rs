@@ -10,7 +10,7 @@ use crate::{
     ui::photo::stars_input,
 };
 
-pub(crate) fn loupe(ui: &mut Ui, viewport: &mut Viewport, texture: Option<&Texture>, fallback: &str) -> Rect {
+pub(crate) fn loupe(ui: &mut Ui, viewport: &mut Viewport, texture: Option<&Texture>, fallback: &str, click_zoom: bool) -> Rect {
     let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
     let painter = ui.painter().with_clip_rect(area);
     painter.rect_filled(area, 0.0, theme::MATTE);
@@ -31,7 +31,7 @@ pub(crate) fn loupe(ui: &mut Ui, viewport: &mut Viewport, texture: Option<&Textu
     }
     if response.dragged() {
         viewport.pan(area, dims, dpi, response.drag_motion());
-    } else if response.clicked() {
+    } else if click_zoom && response.clicked() {
         let cursor = viewport.anchor(area, response.interact_pointer_pos());
         viewport.toggle(area, dims, dpi, cursor);
     }
@@ -70,7 +70,7 @@ pub(crate) fn toolbar(
         }
         ui.separator();
         ui.checkbox(auto_advance, "Auto-advance");
-        if mode == ViewMode::Loupe {
+        if matches!(mode, ViewMode::Loupe | ViewMode::Compare) {
             zoom_buttons(ui, viewport);
             if let Some(percent) = percent {
                 ui.label(RichText::new(format!("{percent:.0}%")).color(theme::SECONDARY));

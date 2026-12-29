@@ -8,11 +8,11 @@ use egui::{Context, vec2};
 use super::{CullrApp, Open};
 
 impl CullrApp {
-    pub(super) fn open_dialog(&self, ctx: &Context) {
+    pub(super) fn open_dialog(&mut self, ctx: &Context) {
         let ctx = ctx.clone();
         let output = self.open_sender.clone();
         let initial = self.session.root.clone();
-        let _ = std::thread::Builder::new().name("cullr-dialog".into()).spawn(move || {
+        self.spawn_helper("cullr-dialog", move || {
             let mut dialog = rfd::FileDialog::new().set_title("Open Folder");
             if let Some(initial) = initial {
                 dialog = dialog.set_directory(initial);
@@ -24,11 +24,11 @@ impl CullrApp {
         });
     }
 
-    pub(super) fn handle_drops(&self, ctx: &Context) {
+    pub(super) fn handle_drops(&mut self, ctx: &Context) {
         let Some(path) = ctx.input(|input| input.raw.dropped_files.iter().find_map(|file| file.path.clone())) else { return };
         let ctx = ctx.clone();
         let output = self.open_sender.clone();
-        let _ = std::thread::Builder::new().name("cullr-drop".into()).spawn(move || {
+        self.spawn_helper("cullr-drop", move || {
             let request = if path.is_dir() { Some(Open { folder: path, select: None }) }
                 else { path.parent().map(|parent| parent.to_owned()).map(|folder| Open { folder, select: Some(path) }) };
             if let Some(request) = request {
@@ -36,6 +36,24 @@ impl CullrApp {
                 ctx.request_repaint();
             }
         });
+    }
+
+    pub(super) fn spawn_helper(&mut self, name: &str, work: impl FnOnce() + Send + 'static) {
+        match std::thread::Builder::new().name(name.into()).spawn(work) {
+            Ok(thread) => self.helpers.push(thread),
+            Err(error) => tracing::warn!(%error, name, "could not start UI helper"),
+        }
+    }
+
+    pub(super) fn reap_helpers(&mut self) {
+        let mut index = 0;
+        while index < self.helpers.len() {
+            if self.helpers[index].is_finished() {
+                let _ = self.helpers.swap_remove(index).join();
+            } else {
+                index += 1;
+            }
+        }
     }
 
     pub(super) fn open(&mut self, request: Open) {
@@ -52,6 +70,9 @@ impl CullrApp {
 
     pub(super) fn set_mode(&mut self, mode: ViewMode) {
         if mode != self.config.view.mode {
+            if mode == ViewMode::Compare {
+                self.compare.start(self.session.selection.active(), &self.session.view, self.loupe);
+            }
             self.config.view.mode = mode;
             self.layout.last_active_scroll = None;
         }
@@ -76,18 +97,39 @@ impl CullrApp {
             self.session.history.push(edit);
             self.session.rebuild();
             if targets.len() == 1 && self.config.ui.auto_advance && self.session.selection.active() == before {
-                self.move_selection(1, false);
+                if self.config.view.mode == ViewMode::Compare {
+                    self.compare.move_candidate(&self.session.view, 1);
+                    self.sync_compare_focus();
+                } else {
+                    self.move_selection(1, false);
+                }
             }
         }
     }
 
     fn workspace_action(&mut self, ctx: &Context, action: Action, extend: bool) {
         match action {
+            Action::NextPhoto if self.config.view.mode == ViewMode::Compare => {
+                self.compare.move_candidate(&self.session.view, 1);
+                self.sync_compare_focus();
+            }
+            Action::PrevPhoto if self.config.view.mode == ViewMode::Compare => {
+                self.compare.move_candidate(&self.session.view, -1);
+                self.sync_compare_focus();
+            }
+            Action::GridUp if self.config.view.mode == ViewMode::Compare => {
+                self.compare.swap();
+                self.sync_compare_focus();
+            }
             Action::NextPhoto => self.move_selection(1, extend),
             Action::PrevPhoto => self.move_selection(-1, extend),
             Action::GridUp if self.config.view.mode == ViewMode::Grid => self.move_selection(-(self.layout.columns.max(1) as isize), extend),
             Action::GridDown if self.config.view.mode == ViewMode::Grid => self.move_selection(self.layout.columns.max(1) as isize, extend),
             Action::ViewGrid => self.set_mode(ViewMode::Grid),
+            Action::ViewCompare => self.set_mode(ViewMode::Compare),
+            Action::ToggleExifOverlay => self.config.ui.show_exif_overlay = !self.config.ui.show_exif_overlay,
+            Action::ShowShortcutHelp => self.shortcut_help = !self.shortcut_help,
+            Action::Delete => self.ask_delete(),
             Action::ViewLoupe | Action::OpenSelected => self.set_mode(ViewMode::Loupe),
             Action::ToggleFocusMode => self.layout.focus = !self.layout.focus,
             Action::ToggleAutoAdvance => self.config.ui.auto_advance = !self.config.ui.auto_advance,
@@ -120,6 +162,9 @@ impl CullrApp {
                     if self.loupe_rect.is_positive() {
                         let position = self.loupe.anchor(self.loupe_rect, ctx.pointer_hover_pos());
                         self.loupe.toggle(self.loupe_rect, size, ctx.pixels_per_point(), position);
+                        if self.config.view.mode == ViewMode::Compare {
+                            self.compare.set_viewport(self.loupe);
+                        }
                     }
                 }
             }
@@ -156,7 +201,12 @@ impl CullrApp {
         for (id, intent) in self.session.catalog.apply_edit(edit, direction) {
             self.local_edits.insert(id);
             if let Some(sidecar) = self.session.catalog.sidecar(id) {
-                self.send(Command::WriteXmp { session, sidecar: sidecar.path.clone(), patch: XmpPatch::from(&intent) });
+                let sidecar = sidecar.path.clone();
+                let patch = XmpPatch::from(&intent);
+                self.exit.track(session, &sidecar, &patch, self.read_only);
+                if !self.read_only {
+                    self.send(Command::WriteXmp { session, sidecar, patch });
+                }
             }
         }
     }

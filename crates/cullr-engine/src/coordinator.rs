@@ -26,6 +26,7 @@ struct Navigation {
     neighbors: Vec<ImageId>,
     edge: u32,
     full: bool,
+    candidate: Option<ImageId>,
     epoch: u64,
 }
 
@@ -134,11 +135,11 @@ impl State {
             Command::OpenFolder { path, include_subfolders, group_raw_jpeg: _ } => self.open(path, include_subfolders),
             Command::CloseFolder => self.close(),
             Command::Rescan => self.reconcile(Notices::rescan()),
-            Command::Navigate { session, active, mut neighbors, display_long_edge, want_full } => {
+            Command::Navigate { session, active, mut neighbors, display_long_edge, want_full, compare_candidate } => {
                 if let Some(folder) = self.session.as_ref().filter(|folder| folder.id == session) {
                     let epoch = folder.nav.fetch_add(1, Ordering::Relaxed) + 1;
                     neighbors.truncate(usize::from(self.config.prefetch_ahead) + usize::from(self.config.prefetch_behind));
-                    self.navigation = Some(Navigation { active, neighbors, edge: display_long_edge.max(1), full: want_full, epoch });
+                    self.navigation = Some(Navigation { active, neighbors, edge: display_long_edge.max(1), full: want_full, candidate: compare_candidate, epoch });
                     self.schedule_navigation();
                 }
             }
@@ -208,6 +209,12 @@ impl State {
             self.request(nav.active, display, Lane::Interactive);
             if nav.full {
                 self.request(nav.active, Kind::Pixels(Product::Full), Lane::Interactive);
+            }
+            if let Some(candidate) = nav.candidate {
+                self.request(candidate, display, Lane::Interactive);
+                if nav.full {
+                    self.request(candidate, Kind::Pixels(Product::Full), Lane::Interactive);
+                }
             }
             for id in nav.neighbors {
                 self.request(id, display, Lane::Prefetch);
@@ -299,11 +306,14 @@ impl State {
                 }
             }
             Outcome::Pixels(product, pixels) => {
+                if job.lane == Lane::Background && matches!(product, Product::Thumb(_)) {
+                    return;
+                }
                 let provisional = !pixels.image.is_final();
                 self.cache.put((key.session, key.id, product), pixels.clone());
                 self.emit_pixels(key.session, key.id, product, pixels);
                 if let Product::Display(edge) = product {
-                    if provisional && self.navigation.as_ref().is_some_and(|nav| nav.active == key.id && nav.edge == edge) {
+                    if provisional && self.navigation.as_ref().is_some_and(|nav| (nav.active == key.id || nav.candidate == Some(key.id)) && nav.edge == edge) {
                         self.request(key.id, Kind::Develop(edge), Lane::Prefetch);
                     }
                 }

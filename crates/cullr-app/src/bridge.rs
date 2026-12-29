@@ -12,6 +12,7 @@ struct Navigation {
     neighbors: Vec<ImageId>,
     edge: u32,
     full: bool,
+    candidate: Option<ImageId>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -34,8 +35,10 @@ impl Bridge {
         self.visibility = None;
     }
 
-    pub(crate) fn navigate(&mut self, engine: &EngineHandle, session: &Session, config: &Config, edge: u32, full: bool) {
-        let Some((session_id, active)) = session.id.zip(session.selection.active()) else { return };
+    pub(crate) fn navigate(&mut self, engine: &EngineHandle, session: &Session, config: &Config, edge: u32, full: bool, compare: Option<(ImageId, ImageId)>) {
+        let active = compare.map(|(select, _)| select).or_else(|| session.selection.active());
+        let Some((session_id, active)) = session.id.zip(active) else { return };
+        let candidate = compare.map(|(_, candidate)| candidate);
         let Some(index) = session.view.iter().position(|&id| id == active) else { return };
         let navigation = Navigation {
             session: session_id,
@@ -43,10 +46,11 @@ impl Bridge {
             neighbors: neighbors(&session.view, index, config.cache.prefetch_ahead, config.cache.prefetch_behind),
             edge: edge.max(256).div_ceil(256) * 256,
             full,
+            candidate,
         };
         if self.navigation.as_ref() != Some(&navigation) {
             engine.send(Command::Navigate {
-                session: session_id, active, neighbors: navigation.neighbors.clone(), display_long_edge: navigation.edge, want_full: full,
+                session: session_id, active, neighbors: navigation.neighbors.clone(), display_long_edge: navigation.edge, want_full: full, compare_candidate: candidate,
             });
             self.navigation = Some(navigation);
         }

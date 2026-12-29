@@ -111,6 +111,8 @@ pub struct Stats {
     pub misses: u64,
     /// Bytes held by cached pixel buffers.
     pub bytes: u64,
+    /// Queued work counts ordered from Interactive through Background.
+    pub queued: [usize; 6],
 }
 
 /// Sidecars still pending when the engine shut down.
@@ -145,6 +147,8 @@ pub enum Command {
         display_long_edge: u32,
         /// Also request original resolution.
         want_full: bool,
+        /// Second photo requested at interactive priority in Compare.
+        compare_candidate: Option<ImageId>,
     },
     /// Request visible and overscan thumbnails.
     VisibleThumbs {

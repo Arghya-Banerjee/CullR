@@ -21,7 +21,7 @@ pub(crate) fn title(ctx: &Context, mode: ViewMode, search: &mut String, focus_se
                 ui.strong("Cullr");
                 let open = ui.button("Open Folder…").clicked();
                 let mut chosen = mode;
-                for (value, name) in [(ViewMode::Loupe, "Loupe"), (ViewMode::Grid, "Grid")] {
+                for (value, name) in [(ViewMode::Loupe, "Loupe"), (ViewMode::Grid, "Grid"), (ViewMode::Compare, "Compare")] {
                     if ui.selectable_label(mode == value, name).clicked() {
                         chosen = value;
                     }

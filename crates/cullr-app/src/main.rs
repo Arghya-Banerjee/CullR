@@ -12,6 +12,7 @@ use tracing_subscriber::EnvFilter;
 mod app;
 mod bootstrap;
 mod bridge;
+mod icon;
 mod input;
 mod paths;
 mod persist;

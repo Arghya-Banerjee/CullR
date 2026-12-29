@@ -85,6 +85,13 @@ impl History {
     pub fn can_redo(&self) -> bool {
         !self.redo.is_empty()
     }
+
+    /// Removes undo or redo actions that touch records deleted from the catalog.
+    pub fn forget_sidecars(&mut self, removed: &std::collections::HashSet<SidecarId>) {
+        let survives = |edit: &Edit| edit.changes.iter().all(|change| !removed.contains(&change.sidecar));
+        self.undo.retain(survives);
+        self.redo.retain(survives);
+    }
 }
 
 impl Catalog {

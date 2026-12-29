@@ -1,6 +1,6 @@
 //! Key chord parsing and application shortcut bindings.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::{fmt, str::FromStr};
 
 use crate::{Action, ColorLabel, Rating};
@@ -231,13 +231,17 @@ impl Keymap {
     }
 
     /// Applies custom bindings and returns diagnostics for invalid or conflicting entries.
-    pub fn from_overrides(overrides: &BTreeMap<String, String>) -> (Self, Vec<String>) {
+    pub fn from_overrides(overrides: &toml::Table) -> (Self, Vec<String>) {
         let mut map = Self::default();
         let mut warnings = Vec::new();
         let mut requests = Vec::new();
         for (name, raw) in overrides {
             let Some(action) = Action::from_config_name(name) else {
                 warnings.push(format!("unknown shortcut action {name}"));
+                continue;
+            };
+            let Some(raw) = raw.as_str() else {
+                warnings.push(format!("shortcut for {name} must be a string"));
                 continue;
             };
             let chord = if raw.is_empty() {
@@ -277,5 +281,21 @@ mod tests {
         assert_eq!(keymap.lookup("Shift+Slash".parse().unwrap()), Some(Action::ShowShortcutHelp));
         assert_eq!("Shift+Delete".parse::<KeyChord>().unwrap().to_string(), "Shift+Delete");
         assert!("Ctrl+Ctrl+Z".parse::<KeyChord>().is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod overrides_tests {
+    use super::*;
+
+    #[test]
+    fn applies_shortcuts_in_file_order_and_keeps_invalid_defaults() {
+        let overrides: toml::Table = toml::from_str("view_loupe = \"A\"\nview_grid = \"A\"\nundo = \"\"\nredo = \"unknown\"").unwrap();
+        let (map, warnings) = Keymap::from_overrides(&overrides);
+        assert_eq!(map.lookup("A".parse().unwrap()), Some(Action::ViewGrid));
+        assert_eq!(map.lookup("Ctrl+Z".parse().unwrap()), None);
+        assert_eq!(map.lookup("Ctrl+Y".parse().unwrap()), Some(Action::Redo));
+        assert_eq!(warnings.len(), 2);
     }
 }

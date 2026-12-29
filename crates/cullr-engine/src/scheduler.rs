@@ -79,6 +79,14 @@ impl Scheduler {
         None
     }
 
+    pub(crate) fn depths(&self) -> [usize; 6] {
+        let mut depths = [0; 6];
+        for job in self.queued.values().filter(|job| !job.cancelled()) {
+            depths[job.lane as usize] += 1;
+        }
+        depths
+    }
+
     pub(crate) fn finish(&mut self, key: Key) {
         self.inflight.remove(&key);
     }

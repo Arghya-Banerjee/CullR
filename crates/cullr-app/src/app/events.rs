@@ -38,12 +38,18 @@ impl CullrApp {
                 if self.requested.as_ref().is_some_and(|path| path != &root) { return; }
                 self.requested = None;
                 self.config.files.remember_folder(&root);
+                if self.session.id.is_some() {
+                    self.banner = None;
+                }
                 self.session.begin(session, root);
                 self.session.query.grouped = self.config.files.group_raw_jpeg;
                 self.textures.clear();
                 self.bridge.clear();
                 self.layout.last_active_scroll = None;
-                self.banner = None;
+                self.histogram.clear();
+                self.metadata = crate::ui::metadata::MetadataEditor::default();
+                self.compare = crate::ui::compare::Compare::default();
+                self.delete_dialog = None;
                 self.codec_notice = false;
                 self.read_only = false;
                 self.xmp_pending = 0;
@@ -76,7 +82,12 @@ impl CullrApp {
             Event::Thumb { session, id, bucket, image } if self.session.id == Some(session) => {
                 self.textures.queue((id, Product::Thumb(bucket)), image);
             }
-            Event::Display { session, id, image, .. } if self.session.id == Some(session) => {
+            Event::Display { session, id, image, histogram, .. } if self.session.id == Some(session) => {
+                if self.histogram.len() >= 256 && !self.histogram.contains_key(&id) {
+                    let victim = self.histogram.keys().copied().find(|&item| Some(item) != self.session.selection.active());
+                    if let Some(victim) = victim { self.histogram.remove(&victim); }
+                }
+                self.histogram.insert(id, histogram);
                 self.textures.queue((id, Product::Display(0)), image);
             }
             Event::Full { session, id, image } if self.session.id == Some(session) => {
@@ -89,16 +100,27 @@ impl CullrApp {
                 }
                 self.session.catalog.set_decode_failed(id, Some(reason));
             }
-            Event::XmpStatus { session, pending } if self.session.id == Some(session) => {
-                self.xmp_pending = pending;
-                if pending == 0 && !self.read_only {
-                    self.local_edits.clear();
+            Event::XmpStatus { session, pending } => {
+                if pending == 0 {
+                    self.exit.synced(session);
+                }
+                if self.session.id == Some(session) {
+                    self.xmp_pending = pending;
+                    if pending == 0 && !self.read_only {
+                        self.local_edits.clear();
+                    }
                 }
             }
             Event::FolderReadOnly { session, .. } if self.session.id == Some(session) => self.show_read_only(),
-            Event::XmpWriteFailed { session, sidecar, read_only } if self.session.id == Some(session) => {
-                if read_only { self.show_read_only(); }
-                else { self.banner = Some(format!("Could not save {}", sidecar.display())); }
+            Event::XmpWriteFailed { session, sidecar, read_only } => {
+                self.exit.failed(&sidecar);
+                if self.session.id == Some(session) {
+                    if read_only { self.show_read_only(); }
+                    else { self.banner = Some(format!("Could not save {}", sidecar.display())); }
+                }
+            }
+            Event::DeleteFinished { session, removed, failed } if self.session.id == Some(session) => {
+                self.delete_finished(&removed, &failed);
             }
             Event::DriveDisconnected { session, root } if self.session.id == Some(session) => {
                 self.banner = Some(format!("Drive disconnected: {}", root.display()));
@@ -161,13 +183,14 @@ impl CullrApp {
         let dpi = ctx.pixels_per_point();
         let screen = ctx.input(|input| input.viewport().monitor_size).unwrap_or_else(|| ctx.content_rect().size());
         let edge = (screen.x.max(screen.y) * dpi).clamp(256.0, 16_384.0) as u32;
-        let full = self.config.view.mode == ViewMode::Loupe && self.display_texture().is_some_and(|texture| {
+        let full = matches!(self.config.view.mode, ViewMode::Loupe | ViewMode::Compare) && self.display_texture().is_some_and(|texture| {
             let dims = vec2(texture.dimensions.0 as f32, texture.dimensions.1 as f32);
             let bounds = self.loupe.image_rect(self.loupe_rect, dims, dpi);
             (bounds.width() * dpi > texture.pixels.0 as f32 + 1.0 || bounds.height() * dpi > texture.pixels.1 as f32 + 1.0)
                 && texture.pixels != texture.dimensions
         });
-        self.bridge.navigate(engine, &self.session, &self.config, edge, full);
+        let compare = (self.config.view.mode == ViewMode::Compare).then(|| self.compare.pair()).flatten();
+        self.bridge.navigate(engine, &self.session, &self.config, edge, full, compare);
         if let Some(session) = self.session.id {
             self.bridge.thumbs(engine, session, visible, overscan, layout::bucket(size, dpi));
         }
