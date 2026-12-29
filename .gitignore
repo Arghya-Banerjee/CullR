@@ -1,0 +1,49 @@
+# ---- Build output -------------------------------------------------------
+/target/
+**/*.rs.bk
+*.pdb
+
+# ---- Planning material: never committed --------------------------------
+/AGENTS.md
+/SPEC.md
+/SYSTEM_PROMPT.md
+/prompts/
+*.pdf
+
+# ---- Transfer bundles ---------------------------------------------------
+/transfer/
+
+# ---- AI agent / tool state ----------------------------------------------
+/.codex/
+/.claude/
+/.cursor/
+/.aider*
+
+# ---- Local samples and scratch output -----------------------------------
+/samples/
+/scratch/
+*.xmp.tmp
+/*.xmp
+
+# ---- Profiling ----------------------------------------------------------
+*.profraw
+*.profdata
+perf.data*
+flamegraph*.svg
+*.etl
+
+# ---- Editors ------------------------------------------------------------
+/.vscode/
+/.idea/
+*.swp
+*~
+
+# ---- OS -----------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ---- Environment --------------------------------------------------------
+.env
+.env.*
