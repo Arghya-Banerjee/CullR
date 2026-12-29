@@ -1,0 +1,320 @@
+//! Main-thread frame orchestration for the culling workspace.
+
+use std::{collections::HashSet, path::PathBuf, time::{Duration, Instant}};
+
+use crossbeam_channel::{Receiver, Sender, unbounded};
+use cullr_core::{Action, Config, ConfigStore, ImageId, Keymap, Product, ViewMode};
+use cullr_engine::{Command, EngineHandle, Event, Stats};
+use egui::{Align2, CentralPanel, Context, Frame, Margin, Rect, SidePanel, TopBottomPanel, pos2, vec2};
+
+use crate::{
+    bridge::Bridge, input, persist::Persistence, state::{layout, session::Session, viewport::Viewport},
+    textures::Textures, theme, ui::{self, folders::Folders, workspace},
+};
+
+mod actions;
+mod events;
+
+struct Open {
+    folder: PathBuf,
+    select: Option<PathBuf>,
+}
+
+pub(crate) struct CullrApp {
+    config: Config,
+    persisted: Config,
+    persistence: Persistence,
+    engine: Option<EngineHandle>,
+    events: Receiver<Event>,
+    session: Session,
+    bridge: Bridge,
+    folders: Folders,
+    textures: Textures,
+    layout: layout::Layout,
+    loupe: Viewport,
+    loupe_rect: Rect,
+    keys: Keymap,
+    search_focus: bool,
+    open_sender: Sender<Open>,
+    open_receiver: Receiver<Open>,
+    requested: Option<PathBuf>,
+    select_after_open: Option<PathBuf>,
+    banner: Option<String>,
+    codec_notice: bool,
+    read_only: bool,
+    xmp_pending: usize,
+    local_edits: HashSet<cullr_core::SidecarId>,
+    stats: Stats,
+    perf: bool,
+    drained: usize,
+    started: Instant,
+    first_frame: bool,
+    painted_folder: bool,
+    frame_ms: f64,
+}
+
+impl CullrApp {
+    pub(crate) fn new(
+        config: Config, store: ConfigStore, engine: EngineHandle, events: Receiver<Event>,
+        requested: Option<PathBuf>, started: Instant, ctx: &Context,
+    ) -> Self {
+        let (open_sender, open_receiver) = unbounded();
+        let session = Session::new(&config);
+        let mut config = config;
+        if config.view.mode == ViewMode::Compare {
+            config.view.mode = ViewMode::Grid;
+        }
+        Self {
+            keys: Keymap::default(), persisted: config.clone(), config, persistence: Persistence::new(store),
+            engine: Some(engine), events, session, bridge: Bridge::default(), folders: Folders::default(),
+            textures: Textures::new(ctx), layout: layout::Layout::default(), loupe: Viewport::default(),
+            loupe_rect: Rect::NOTHING, search_focus: false, open_sender, open_receiver, requested,
+            select_after_open: None, banner: None, codec_notice: false, read_only: false, xmp_pending: 0,
+            local_edits: HashSet::new(), stats: Stats::default(), perf: false, drained: 0, started,
+            first_frame: true, painted_folder: false, frame_ms: 0.0,
+        }
+    }
+
+    fn send(&self, command: Command) {
+        if let Some(engine) = &self.engine {
+            engine.send(command);
+        }
+    }
+
+    fn frame(&mut self, ctx: &Context) {
+        let frame_start = Instant::now();
+        if std::mem::take(&mut self.first_frame) {
+            tracing::info!("startup: first frame in {} ms", self.started.elapsed().as_millis());
+        }
+        self.receive(ctx);
+        self.handle_drops(ctx);
+        for (action, extend) in input::actions(ctx, &self.keys) {
+            self.action(ctx, action, extend);
+        }
+        self.session.rebuild();
+        let active = self.session.selection.active();
+        let keep_visible = active != self.layout.last_active_scroll;
+        self.layout.last_active_scroll = active;
+        let pinned: HashSet<_> = active.into_iter().flat_map(|id| {
+            let index = self.session.view.iter().position(|&item| item == id).unwrap_or(0);
+            self.session.view.get(index.saturating_sub(1)..(index + 2).min(self.session.view.len())).unwrap_or_default().iter().copied()
+        }).collect();
+        self.textures.begin_frame(ctx, &pinned);
+
+        let chrome = ui::chrome::title(ctx, self.config.view.mode, &mut self.session.query.search, std::mem::take(&mut self.search_focus));
+        if chrome.open {
+            self.open_dialog(ctx);
+        }
+        self.set_mode(chrome.mode);
+        if chrome.search_changed {
+            self.session.mark_dirty();
+            self.session.rebuild();
+        }
+
+        TopBottomPanel::bottom("status").exact_height(layout::STATUS_HEIGHT)
+            .frame(Frame::NONE.fill(theme::CHROME).inner_margin(Margin::symmetric(8, 0)))
+            .show(ctx, |ui| workspace::photo_status(ui, &self.session, self.xmp_pending, self.read_only));
+        let mut visible = Vec::new();
+        let mut overscan = Vec::new();
+        let mut thumb_size: f32 = 48.0;
+        if !self.config.ui.filmstrip_collapsed && !(self.layout.focus && self.config.ui.focus_hides_filmstrip) {
+            let size = self.config.ui.filmstrip_height;
+            TopBottomPanel::bottom("filmstrip").exact_height(f32::from(size))
+                .frame(Frame::NONE.fill(theme::CHROME)).show(ctx, |ui| {
+                    let body = ui.max_rect();
+                    ui::chrome::splitter(ui, "strip_split", Rect::from_min_max(body.min, pos2(body.right(), body.top() + 5.0)),
+                        false, &mut self.config.ui.filmstrip_height, (76, 240), layout::DEFAULT_FILMSTRIP, -1.0);
+                    ui.horizontal(|ui| {
+                        if ui.small_button("▾").on_hover_text("Collapse filmstrip").clicked() {
+                            self.config.ui.filmstrip_collapsed = true;
+                        }
+                        let maximum = size.saturating_sub(36).max(48);
+                        ui.add(egui::Slider::new(&mut self.config.ui.filmstrip_thumb_size, 48..=maximum).text("Thumb size"));
+                        let index = self.session.selection.active().and_then(|id| self.session.view.iter().position(|&item| item == id)).map_or(0, |index| index + 1);
+                        ui.label(format!("{index} / {}", self.session.view.len()));
+                        if self.session.view.len() < self.session.total {
+                            ui.label(format!("of {}", self.session.total));
+                        }
+                    });
+                    let size = f32::from(self.config.ui.filmstrip_thumb_size).min((ui.available_height() - 16.0).max(24.0));
+                    let shown = ui::photo::filmstrip(ui, &mut self.session, &self.textures, size, self.config.ui.dim_rejected_opacity, keep_visible);
+                    visible.extend(shown.visible);
+                    overscan.extend(shown.overscan);
+                    thumb_size = thumb_size.max(size);
+                    if shown.open {
+                        self.set_mode(ViewMode::Loupe);
+                    }
+                });
+        } else if self.config.ui.filmstrip_collapsed && !self.layout.focus {
+            TopBottomPanel::bottom("filmstrip_toggle").exact_height(20.0).frame(workspace::background(theme::CHROME))
+                .show(ctx, |ui| {
+                    if ui.small_button("▴ Filmstrip").clicked() {
+                        self.config.ui.filmstrip_collapsed = false;
+                    }
+                });
+        }
+
+        self.rails(ctx);
+        CentralPanel::default().frame(workspace::background(theme::MATTE)).show(ctx, |ui| {
+            if let Some(message) = &self.banner {
+                if workspace::banner(ui, message) {
+                    self.banner = None;
+                }
+            }
+            let height = (ui.available_height() - layout::TOOLBAR_HEIGHT - ui.spacing().item_spacing.y).max(0.0);
+            ui.allocate_ui(vec2(ui.available_width(), height), |ui| {
+                ui.set_min_height(height);
+                ui.set_max_height(height);
+                match self.config.view.mode {
+                    ViewMode::Grid => {
+                        let size = f32::from(self.config.ui.grid_thumb_size);
+                        let shown = ui::photo::grid(ui, &mut self.session, &self.textures, size, self.config.ui.dim_rejected_opacity, keep_visible);
+                        self.layout.columns = shown.columns;
+                        thumb_size = thumb_size.max(size);
+                        visible.extend(shown.visible);
+                        overscan.extend(shown.overscan);
+                        if shown.open {
+                            self.set_mode(ViewMode::Loupe);
+                        }
+                    }
+                    ViewMode::Loupe | ViewMode::Compare => {
+                        let active = self.session.selection.active();
+                        let texture = active.and_then(|id| {
+                            self.textures.get(id, Product::Full).or_else(|| self.textures.get(id, Product::Display(0)))
+                                .or_else(|| self.textures.thumb(id))
+                        });
+                        let fallback = active.and_then(|id| self.session.catalog.entry(id)).and_then(|entry| entry.decode_failed.as_deref())
+                            .unwrap_or(if self.session.root.is_none() { "Open a folder to start culling" } else { "" });
+                        self.loupe_rect = workspace::loupe(ui, &mut self.loupe, texture, fallback);
+                    }
+                }
+            });
+            let active = self.session.selection.active().and_then(|id| self.session.catalog.metadata(id));
+            let rating = active.map_or(cullr_core::Rating::ZERO, |meta| meta.rating);
+            let pick = active.map_or(cullr_core::PickStatus::Unflagged, |meta| meta.pick);
+            let label = active.and_then(|meta| match &meta.label { cullr_core::Label::Color(color) => Some(*color), _ => None });
+            let percent = self.display_texture().map(|texture| self.loupe.scale(self.loupe_rect, vec2(texture.dimensions.0 as f32, texture.dimensions.1 as f32), ctx.pixels_per_point()) * ctx.pixels_per_point() * 100.0);
+            if let Some(action) = workspace::toolbar(ui, self.config.view.mode, rating, pick, label, &mut self.config.ui.auto_advance, &mut self.loupe, percent) {
+                self.action(ctx, action, false);
+            }
+        });
+        if !self.painted_folder && !self.session.view.is_empty() {
+            self.painted_folder = true;
+            tracing::info!("startup: folder restored in {} ms", self.started.elapsed().as_millis());
+        }
+        self.request_products(ctx, visible, overscan, thumb_size);
+        if self.perf {
+            self.performance(ctx);
+        }
+        ui::chrome::resize_edges(ctx);
+        self.persist_frame(ctx);
+        self.frame_ms = frame_start.elapsed().as_secs_f64() * 1000.0;
+    }
+
+    fn rails(&mut self, ctx: &Context) {
+        if self.layout.focus {
+            return;
+        }
+        if self.config.ui.left_rail_collapsed {
+            SidePanel::left("folders_collapsed").exact_width(20.0).show(ctx, |ui| {
+                if ui.small_button("▸").clicked() { self.config.ui.left_rail_collapsed = false; }
+            });
+        } else {
+            let width = f32::from(self.config.ui.left_rail_width);
+            SidePanel::left("left_rail").exact_width(width).resizable(false).show(ctx, |ui| {
+                self.folders_panel(ui);
+                let rect = ui.max_rect();
+                ui::chrome::splitter(ui, "left_split", Rect::from_min_max(pos2(rect.right() - 3.0, rect.top()), pos2(rect.right() + 2.0, rect.bottom())),
+                    true, &mut self.config.ui.left_rail_width, (160, 380), layout::DEFAULT_LEFT, 1.0);
+            });
+        }
+        if self.config.ui.right_rail_collapsed {
+            SidePanel::right("info_collapsed").exact_width(20.0).show(ctx, |ui| {
+                if ui.small_button("◂").clicked() { self.config.ui.right_rail_collapsed = false; }
+            });
+        } else {
+            let width = f32::from(self.config.ui.right_rail_width);
+            SidePanel::right("right_rail").exact_width(width).resizable(false).show(ctx, |ui| {
+                if ui.small_button("▸").on_hover_text("Collapse right rail").clicked() { self.config.ui.right_rail_collapsed = true; }
+                egui::ScrollArea::vertical().id_salt("info_scroll").show(ui, |ui| {
+                    egui::CollapsingHeader::new("Info").default_open(true).show(ui, |ui| workspace::info(ui, &self.session));
+                });
+                let rect = ui.max_rect();
+                ui::chrome::splitter(ui, "right_split", Rect::from_min_max(pos2(rect.left() - 2.0, rect.top()), pos2(rect.left() + 3.0, rect.bottom())),
+                    true, &mut self.config.ui.right_rail_width, (220, 420), layout::DEFAULT_RIGHT, -1.0);
+            });
+        }
+    }
+
+    fn folders_panel(&mut self, ui: &mut egui::Ui) {
+        if ui.small_button("◂").on_hover_text("Collapse left rail").clicked() {
+            self.config.ui.left_rail_collapsed = true;
+        }
+        egui::ScrollArea::vertical().id_salt("folders_scroll").show(ui, |ui| {
+            egui::CollapsingHeader::new("Folders").default_open(true).show(ui, |ui| {
+                let now = Instant::now();
+                if self.folders.last_drives.is_none_or(|last| now.duration_since(last) >= Duration::from_secs(5)) {
+                    self.send(Command::ListDrives);
+                    self.folders.last_drives = Some(now);
+                }
+                ui.ctx().request_repaint_after(Duration::from_secs(5));
+                let actions = self.folders.show(ui, &mut self.config.files, self.session.root.as_deref());
+                for path in actions.list {
+                    self.send(Command::ListSubfolders { path });
+                }
+                if let Some(path) = actions.explorer {
+                    let _ = std::thread::Builder::new().name("cullr-explorer".into()).spawn(move || {
+                        let _ = std::process::Command::new("explorer.exe").arg(path).spawn();
+                    });
+                }
+                if let Some(folder) = actions.open {
+                    self.open(Open { folder, select: None });
+                } else if actions.rescan {
+                    if let Some(folder) = self.session.root.clone() {
+                        let select = self.session.selection.active().and_then(|id| self.session.catalog.entry(id)).map(|entry| entry.path.clone());
+                        self.open(Open { folder, select });
+                    }
+                }
+            });
+            egui::CollapsingHeader::new("Filters").default_open(true).show(ui, |ui| {
+                if ui::filters::show(ui, &mut self.session.query) {
+                    self.session.mark_dirty();
+                }
+                if self.config.view.mode == ViewMode::Grid {
+                    ui.add(egui::Slider::new(&mut self.config.ui.grid_thumb_size, 80..=400).step_by(20.0).text("Thumb size"));
+                }
+            });
+        });
+    }
+}
+
+
+impl CullrApp {
+    fn performance(&self, ctx: &Context) {
+        egui::Window::new("Performance").anchor(Align2::RIGHT_TOP, [-10.0, 48.0])
+            .collapsible(false).resizable(false).show(ctx, |ui| {
+                ui.monospace(format!("Frame {:.1} ms   Events {}", self.frame_ms, self.drained));
+                ui.monospace(format!("GPU {:.1} / 512 MiB", self.textures.bytes as f64 / 1_048_576.0));
+                ui.monospace(format!("Uploads {:.1} MiB", self.textures.uploaded as f64 / 1_048_576.0));
+                let total = self.stats.hits + self.stats.misses;
+                let hit_rate = self.stats.hits as f64 / total.max(1) as f64 * 100.0;
+                ui.monospace(format!("RAM {:.1} MiB   Hits {hit_rate:.0}%", self.stats.bytes as f64 / 1_048_576.0));
+            });
+    }
+}
+
+impl eframe::App for CullrApp {
+    fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        self.frame(ctx);
+    }
+
+    fn on_exit(&mut self) {
+        self.persistence.finish(&self.config);
+        if let Some(engine) = self.engine.take() {
+            let report = engine.shutdown(Duration::from_secs(3));
+            for path in report.unwritten {
+                tracing::error!(path = %path.display(), "unsaved sidecar on exit");
+            }
+        }
+    }
+}

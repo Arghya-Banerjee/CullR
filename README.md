@@ -2,7 +2,7 @@
 
 Cullr is a Windows photo viewer for reviewing and culling RAW and raster photos with XMP sidecars.
 
-**Status** — pre-alpha. The current build opens the application window.
+**Status** — pre-alpha. Open a folder to review photos in Grid and Loupe, then use stars, flags and color labels to cull. Ratings and labels are saved to companion XMP sidecars.
 
 ## Planned features
 
@@ -14,7 +14,7 @@ Cullr is a Windows photo viewer for reviewing and culling RAW and raster photos 
 - Edit titles, captions and keywords in companion XMP sidecars.
 - Move selected photos and their companions to the Recycle Bin or a `_Rejected` folder.
 
-## Planned format support
+## Supported formats
 
 - RAW — ARW, CR3, CR2, NEF, NRW, RAF, RW2, ORF, DNG, PEF, SRW
 - Raster — JPG/JPEG, PNG, WebP, TIF/TIFF, BMP

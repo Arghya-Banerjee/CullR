@@ -37,6 +37,11 @@ impl Selection {
         self.selected.iter().copied()
     }
 
+    /// Reports whether the photo is selected.
+    pub fn selected_contains(&self, id: ImageId) -> bool {
+        self.selected.contains(&id)
+    }
+
     /// Selects and focuses one item.
     pub fn click(&mut self, id: ImageId) {
         self.selected.clear();

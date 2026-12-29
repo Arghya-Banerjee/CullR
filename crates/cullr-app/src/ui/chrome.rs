@@ -1,0 +1,116 @@
+//! Custom title bar and undecorated-window resize edges.
+
+use cullr_core::ViewMode;
+use egui::{Align, Align2, Context, CursorIcon, FontId, Frame, Id, Layout, Order, Pos2, Rect, Sense, Stroke, TextEdit, TopBottomPanel, ViewportCommand, pos2, vec2};
+use egui::viewport::ResizeDirection;
+
+use crate::{state::layout::CHROME_HEIGHT, theme};
+
+pub(crate) struct Chrome {
+    pub(crate) open: bool,
+    pub(crate) mode: ViewMode,
+    pub(crate) search_changed: bool,
+}
+
+pub(crate) fn title(ctx: &Context, mode: ViewMode, search: &mut String, focus_search: bool) -> Chrome {
+    let maximized = ctx.input(|input| input.viewport().maximized.unwrap_or(false));
+    TopBottomPanel::top("chrome").exact_height(CHROME_HEIGHT).frame(Frame::NONE.fill(theme::CHROME))
+        .show(ctx, |ui| {
+            ui.horizontal_centered(|ui| {
+                ui.add_space(10.0);
+                ui.strong("Cullr");
+                let open = ui.button("Open Folder…").clicked();
+                let mut chosen = mode;
+                for (value, name) in [(ViewMode::Loupe, "Loupe"), (ViewMode::Grid, "Grid")] {
+                    if ui.selectable_label(mode == value, name).clicked() {
+                        chosen = value;
+                    }
+                }
+                ui.add_space(8.0);
+                let id = Id::new("photo_search");
+                let query = ui.add(TextEdit::singleline(search).id(id).hint_text("Filter…").desired_width(144.0));
+                if focus_search {
+                    query.request_focus();
+                }
+                ui.allocate_ui_with_layout(ui.available_size(), Layout::right_to_left(Align::Center), |ui| {
+                    if button(ui, "close", "×", true) {
+                        ctx.send_viewport_cmd(ViewportCommand::Close);
+                    }
+                    if button(ui, "maximize", if maximized { "❐" } else { "□" }, false) {
+                        ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
+                    }
+                    if button(ui, "minimize", "−", false) {
+                        ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
+                    }
+                    let (_, drag) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
+                    if drag.double_clicked() {
+                        ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
+                    } else if drag.drag_started() {
+                        ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+                    }
+                });
+                Chrome { open, mode: chosen, search_changed: query.changed() }
+            }).inner
+        }).inner
+}
+
+fn button(ui: &mut egui::Ui, label: &str, icon: &str, danger: bool) -> bool {
+    let (rect, response) = ui.allocate_exact_size(vec2(46.0, CHROME_HEIGHT), Sense::click());
+    if response.hovered() {
+        ui.painter().rect_filled(rect, 0.0, if danger { theme::CLOSE_HOVER } else { theme::ELEVATED });
+    }
+    ui.painter().text(rect.center(), Align2::CENTER_CENTER, icon, FontId::proportional(16.0), theme::PRIMARY);
+    response.on_hover_text(label).clicked()
+}
+
+pub(crate) fn resize_edges(ctx: &Context) {
+    if ctx.input(|input| input.viewport().maximized.unwrap_or(false)) {
+        return;
+    }
+    let rect = ctx.content_rect();
+    let w = 6.0;
+    let left = rect.left();
+    let right = rect.right();
+    let top = rect.top();
+    let bottom = rect.bottom();
+    let edges = [
+        (pos2(left + w, top), pos2(right - w, top + w), ResizeDirection::North, CursorIcon::ResizeVertical),
+        (pos2(left + w, bottom - w), pos2(right - w, bottom), ResizeDirection::South, CursorIcon::ResizeVertical),
+        (pos2(left, top + w), pos2(left + w, bottom - w), ResizeDirection::West, CursorIcon::ResizeHorizontal),
+        (pos2(right - w, top + w), pos2(right, bottom - w), ResizeDirection::East, CursorIcon::ResizeHorizontal),
+        (pos2(left, top), pos2(left + w, top + w), ResizeDirection::NorthWest, CursorIcon::ResizeNwSe),
+        (pos2(right - w, top), pos2(right, top + w), ResizeDirection::NorthEast, CursorIcon::ResizeNeSw),
+        (pos2(left, bottom - w), pos2(left + w, bottom), ResizeDirection::SouthWest, CursorIcon::ResizeNeSw),
+        (pos2(right - w, bottom - w), pos2(right, bottom), ResizeDirection::SouthEast, CursorIcon::ResizeNwSe),
+    ];
+    for (index, (min, max, direction, icon)) in edges.into_iter().enumerate() {
+        interact_edge(ctx, index, min, max, direction, icon);
+    }
+}
+
+fn interact_edge(ctx: &Context, index: usize, min: Pos2, max: Pos2, direction: ResizeDirection, icon: CursorIcon) {
+    egui::Area::new(Id::new(("resize_edge", index))).order(Order::Foreground).fixed_pos(min).movable(false)
+        .show(ctx, |ui| {
+            let (_, response) = ui.allocate_exact_size(max - min, Sense::drag());
+            if response.on_hover_cursor(icon).drag_started() {
+                ctx.send_viewport_cmd(ViewportCommand::BeginResize(direction));
+            }
+        });
+}
+
+pub(crate) fn splitter(ui: &mut egui::Ui, id: &str, rect: Rect, x_axis: bool, size: &mut u16, bounds: (u16, u16), default: u16, sign: f32) {
+    let cursor = if x_axis { CursorIcon::ResizeHorizontal } else { CursorIcon::ResizeVertical };
+    let response = ui.interact(rect, ui.make_persistent_id(id), Sense::click_and_drag()).on_hover_cursor(cursor);
+    if response.double_clicked() {
+        *size = default;
+    } else if response.dragged() {
+        let delta = if x_axis { response.drag_motion().x } else { response.drag_motion().y };
+        *size = (f32::from(*size) + delta * sign).round().clamp(f32::from(bounds.0), f32::from(bounds.1)) as u16;
+    }
+    let line = if x_axis {
+        [pos2(rect.center().x, rect.top()), pos2(rect.center().x, rect.bottom())]
+    } else {
+        [pos2(rect.left(), rect.center().y), pos2(rect.right(), rect.center().y)]
+    };
+    ui.painter().line_segment(line, Stroke::new(1.0, theme::HAIRLINE));
+}

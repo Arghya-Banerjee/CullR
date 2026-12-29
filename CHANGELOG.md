@@ -13,3 +13,4 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Namespace-aware XMP reads and byte-preserving field-level updates with atomic replacement.
 - Bounded RAW preview discovery, photo decoding, EXIF summaries, image orientation, sRGB conversion, histograms and JPEG thumbnail encoding.
 - Background folder scanning and watching, priority decode jobs, RAM and SQLite thumbnail caches, XMP writeback, and safe file moves.
+- Desktop workspace with folders, Grid, Loupe, Filmstrip, culling shortcuts, search, filters and persisted layout.
