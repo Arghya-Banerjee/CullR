@@ -12,7 +12,9 @@ use image::{ExtendedColorType, codecs::jpeg::JpegEncoder};
 fn jpeg() -> Vec<u8> {
     let mut output = Vec::new();
     let data: Vec<_> = (0..64 * 48).flat_map(|i| [(i % 64) as u8 * 4, (i / 64) as u8 * 5, 100]).collect();
-    JpegEncoder::new(&mut output).encode(&data, 64, 48, ExtendedColorType::Rgb8).unwrap();
+    JpegEncoder::new(&mut output)
+        .encode(&data, 64, 48, ExtendedColorType::Rgb8)
+        .expect("encode the 64 by 48 RGB fixture");
     output
 }
 
@@ -27,7 +29,8 @@ fn tiff(jpeg: &[u8], little: bool) -> Vec<u8> {
     bytes.extend(long(1));
     bytes.extend(short(6));
     bytes.extend(short(0));
-    for (tag, value) in [(0x0201, 50), (0x0202, u32::try_from(jpeg.len()).unwrap())] {
+    let jpeg_len = u32::try_from(jpeg.len()).expect("fixture JPEG length fits in a TIFF LONG");
+    for (tag, value) in [(0x0201, 50), (0x0202, jpeg_len)] {
         bytes.extend(short(tag));
         bytes.extend(short(4));
         bytes.extend(long(1));
@@ -62,7 +65,8 @@ fn probes_both_tiff_byte_orders_and_applies_container_orientation() {
 
 fn iso_box(name: &[u8; 4], payload: &[u8]) -> Vec<u8> {
     let mut boxed = Vec::new();
-    boxed.extend(u32::try_from(payload.len() + 8).unwrap().to_be_bytes());
+    let size = u32::try_from(payload.len() + 8).expect("fixture box size fits in its 32-bit header");
+    boxed.extend(size.to_be_bytes());
     boxed.extend_from_slice(name);
     boxed.extend_from_slice(payload);
     boxed

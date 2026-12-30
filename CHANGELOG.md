@@ -15,6 +15,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Reject embedded JPEG previews whose byte ranges extend past the end of a RAW file.
 - Fix strict Clippy diagnostics in the catalog and XMP benchmarks and the read-only sidecar test.
 - Address strict Clippy diagnostics in fixed-width decoder and icon pixel processing.
+- Fix strict Clippy diagnostics in synthetic decoder test fixtures.
 
 ## [0.1.0] - 2026-12-29
 
