@@ -14,6 +14,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 ### Changed
 
 - Brand the README, window, executable and installer with the Cullr aperture artwork.
+- Move full shortcuts and configuration details into a dedicated user guide.
 - Expand the release guide with Windows packaging checks and GitHub publishing commands.
 
 ### Fixed
