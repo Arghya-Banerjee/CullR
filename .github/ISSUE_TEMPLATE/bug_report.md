@@ -9,14 +9,15 @@ Describe what you saw and what you expected.
 
 ## Steps to reproduce
 
-1.
+List the actions that lead to the problem. For an XMP handoff issue, describe the metadata edit, the file format, and how the metadata was read in the other application.
 
 ## Environment
 
 - Cullr version or commit
 - Windows version and build
-- File format and camera model, if relevant
+- File extension and camera model, if relevant
 - Folder type (local, removable, or network), if relevant
+- Lightroom Classic version and whether the file was already in its catalog, if relevant
 
 ## Diagnostics
 

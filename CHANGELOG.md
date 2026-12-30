@@ -9,11 +9,13 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 ### Added
 
 - Add Windows x64 portable and per-user installer packaging with SHA-256 checksums.
-- Add GitHub issue and pull request templates and a contribution guide.
+- Add GitHub issue and pull request templates, a contribution guide, and security reporting instructions.
+- Add a GitHub Pages site for downloads, quick start, and format and XMP compatibility.
 
 ### Changed
 
-- Brand the README, window, executable and installer with the Cullr aperture artwork.
+- Use the same Cullr aperture artwork in the README banner, window, executable, and installer.
+- Document the manually checked photo review features and the pending Lightroom Classic handoff checks.
 - Move full shortcuts and configuration details into a dedicated user guide.
 - Expand the release guide with Windows packaging checks and GitHub publishing commands.
 

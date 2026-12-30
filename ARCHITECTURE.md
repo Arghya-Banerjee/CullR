@@ -62,3 +62,7 @@ Add camera format detection and embedded preview locators in the decoder. Add do
 ## Windows distribution
 
 The app embeds a transparent PNG for the running window. On Windows MSVC builds, the app build script compiles the matching multi-size ICO as a PE resource for Explorer. The Windows packaging script stages the same executable and license notices for the portable ZIP and the Inno Setup installer, which also uses the ICO.
+
+## Project site
+
+GitHub Pages publishes the project site from `docs/`. Jekyll renders the download homepage and compatibility page with a shared layout. The site uses repository metadata for GitHub Releases and support links. Windows packages are distributed as release assets.
