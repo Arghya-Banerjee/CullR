@@ -106,7 +106,7 @@ pub(crate) enum SplitEdge {
 
 pub(crate) fn splitter(ui: &mut egui::Ui, rect: Rect, size: &mut u16, edge: SplitEdge) {
     let (id, x_axis, bounds, default, sign) = match edge {
-        SplitEdge::LeftRail => ("left_split", true, (160, 380), DEFAULT_LEFT, 1.0),
+        SplitEdge::LeftRail => ("left_split", true, (160_u16, 380_u16), DEFAULT_LEFT, 1.0),
         SplitEdge::RightRail => ("right_split", true, (220, 420), DEFAULT_RIGHT, -1.0),
         SplitEdge::Filmstrip => ("strip_split", false, (76, 240), DEFAULT_FILMSTRIP, -1.0),
     };
