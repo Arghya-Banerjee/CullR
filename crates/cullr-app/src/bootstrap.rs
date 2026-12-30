@@ -7,7 +7,10 @@ use egui::{Context, FontData, FontDefinitions, FontFamily, ViewportBuilder, pos2
 pub(crate) fn options(window: &WindowConfig) -> eframe::NativeOptions {
     let mut builder = ViewportBuilder::default().with_decorations(false).with_min_inner_size([960.0, 600.0])
         .with_inner_size([f32::from(window.width.max(960)), f32::from(window.height.max(600))])
-        .with_maximized(window.maximized).with_drag_and_drop(true).with_icon(crate::icon::make(256));
+        .with_maximized(window.maximized).with_drag_and_drop(true);
+    if let Some(icon) = crate::icon::load() {
+        builder = builder.with_icon(icon);
+    }
     let saved_position = (window.x, window.y) != (0, 0);
     if saved_position {
         builder = builder.with_position(pos2(window.x as f32, window.y as f32));
