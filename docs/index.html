@@ -1,0 +1,62 @@
+---
+layout: default
+title: Cullr
+description: Download Cullr for Windows and check photo format and XMP compatibility.
+---
+{% assign repo = site.github.repository_url %}
+<section class="hero shell" aria-labelledby="hero-title">
+  <h1 id="hero-title" class="visually-hidden">Cullr — RAW photo culling for Windows</h1>
+  <img class="hero-image" src="{{ '/assets/cullr-banner.jpg' | relative_url }}" width="1500" height="500" alt="">
+  <div class="hero-intro">
+    <p>Open a shoot, compare frames, and mark the keepers. Cullr is a native Windows photo reviewer that keeps your decisions in XMP sidecars beside the originals.</p>
+    <a class="button primary" href="#downloads">Get Cullr</a>
+  </div>
+</section>
+
+<section class="shell section" id="downloads" aria-labelledby="downloads-title">
+  <div class="section-heading">
+    <h2 id="downloads-title">Downloads</h2>
+    <p>Windows 10 build 19045 or later, or Windows 11, on x64.</p>
+  </div>
+  <div class="download-grid">
+    <article>
+      <h3>Windows installer</h3>
+      <p>Install for your Windows account, then launch Cullr from Start.</p>
+      <code>Cullr-Setup-x64.exe</code>
+    </article>
+    <article>
+      <h3>Portable ZIP</h3>
+      <p>Extract the archive and run <code>cullr.exe</code> from the extracted folder.</p>
+      <code>Cullr-Portable-x64.zip</code>
+    </article>
+  </div>
+  {% if repo and repo != empty %}
+  <div class="download-links">
+    <a class="button primary" href="{{ repo }}/releases">Browse GitHub Releases</a>
+    <a href="{{ repo }}/blob/main/README.md#build-from-source">Build from source</a>
+  </div>
+  <p class="fine-print">Published releases include <code>SHA256SUMS.txt</code>. If there are no release assets yet, use the source build instructions.</p>
+  {% else %}
+  <p class="fine-print">Open the Cullr repository’s Releases page to download a published build or see its README to build from source.</p>
+  {% endif %}
+</section>
+
+<section class="shell section" aria-labelledby="start-title">
+  <div class="section-heading">
+    <h2 id="start-title">Your first cull</h2>
+  </div>
+  <ol class="steps">
+    <li><strong>Open a folder</strong><span>Press <kbd>Ctrl</kbd>+<kbd>O</kbd> or drop a folder into the window.</span></li>
+    <li><strong>Review the frames</strong><span>Press <kbd>G</kbd> for Grid, <kbd>E</kbd> for Loupe, or <kbd>C</kbd> for Compare.</span></li>
+    <li><strong>Mark the keepers</strong><span>Press <kbd>1</kbd>–<kbd>5</kbd> to rate or <kbd>6</kbd>–<kbd>9</kbd> to apply a color label.</span></li>
+  </ol>
+  {% if repo and repo != empty %}<a href="{{ repo }}/blob/main/docs/USER_GUIDE.md">Read the full user guide</a>{% endif %}
+</section>
+
+<section class="shell section" aria-labelledby="status-title">
+  <div class="status-panel">
+    <h2 id="status-title">Compatibility and testing</h2>
+    <p>The maintainer has manually checked opening and viewing photos, star ratings, and color labels in Cullr. Lightroom Classic import of Cullr-written XMP has not been verified end to end.</p>
+    <a href="{{ '/compatibility/' | relative_url }}">See supported formats and XMP limits</a>
+  </div>
+</section>

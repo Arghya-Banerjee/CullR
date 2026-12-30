@@ -56,7 +56,9 @@ Click the purple label in the toolbar or bind it in the config. Auto-advance is 
 
 Cullr writes edits to a sidecar next to the original photo. **Saving…** indicates pending writes. **XMP synced** indicates that the active queue has drained. A read-only folder shows a banner. Cullr displays decode errors in the photo workspace and reports unsaved writes at exit.
 
-Lightroom Classic reads XMP sidecars next to proprietary RAW files. For JPEG, TIFF, PNG, DNG and HEIC it generally reads embedded metadata. Cullr keeps its changes in sidecars for these formats. Ratings, standard color labels, title, caption and keywords can transfer through supported RAW sidecars. Cullr records pick and reject flags in its own XMP namespace. Lightroom does not import those flags. Existing Camera Raw settings are preserved during Cullr’s field-level edits.
+The maintainer has manually checked opening and viewing photos, star ratings, and color labels in Cullr. Lightroom Classic import of Cullr-written XMP has not been verified end to end.
+
+For proprietary RAW files, ratings, standard color labels, title, caption and keywords are intended to travel in the XMP sidecar. Lightroom Classic generally reads embedded metadata for JPEG, TIFF, PNG, DNG and HEIC, so automatic handoff from Cullr’s sidecars should not be expected for those formats. Pick and reject flags are Cullr-only. Cullr makes field-level edits designed to preserve unrelated Camera Raw settings. See [compatibility](COMPATIBILITY.md) for expectations and limits.
 
 ## Configuration
 

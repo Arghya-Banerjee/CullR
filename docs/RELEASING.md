@@ -55,6 +55,8 @@ The build produces unsigned artifacts. If you sign the installer or executable, 
 
 ## Publish on GitHub
 
+For the public download and compatibility site, [enable GitHub Pages from main /docs](PAGES.md) after pushing the repository. Keep the release notes and the compatibility page aligned with the verification actually performed.
+
 For a new GitHub repository, replace `<owner>` with your GitHub user or organization. Run these commands from the checked and committed release checkout.
 
 ```powershell

@@ -1,0 +1,8 @@
+title: Cullr
+description: A native Windows RAW photo viewer and culling tool.
+markdown: kramdown
+exclude:
+  - PAGES.md
+  - QA.md
+  - RELEASING.md
+  - USER_GUIDE.md

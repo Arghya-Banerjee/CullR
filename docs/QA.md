@@ -157,9 +157,11 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 
 ## Lightroom Classic
 
+End-to-end import of Cullr-written XMP is pending verification. Record the Lightroom Classic version, RAW extension and camera model, XMP fields tested, and observed results.
+
 1. Make a disposable folder with about 20 proprietary RAW photos. Include a few edited in Lightroom with existing XMP sidecars, and keep copies of those sidecars.
 2. Open the folder in Cullr. Apply ratings, standard color labels, titles, captions, keywords and several reject flags. Close Cullr after writes finish.
-3. Import the folder in Lightroom Classic with **Add**. Verify ratings, colors, titles, captions and keywords. Reject flags remain in the Cullr namespace.
+3. Import the folder in Lightroom Classic with **Add**. Record which ratings, colors, titles, captions and keywords appear after import. Check that Cullr-only reject flags do not transfer.
 4. Compare the preserved Camera Raw settings with the originals. Diff each original and edited sidecar and inspect the `crs:` properties.
 
    ```powershell

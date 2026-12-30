@@ -6,6 +6,7 @@
   <a href="#get-cullr">Download</a> ·
   <a href="#your-first-cull">Quick start</a> ·
   <a href="docs/USER_GUIDE.md">User guide</a> ·
+  <a href="docs/COMPATIBILITY.md">Compatibility</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -47,7 +48,9 @@ Press <kbd>?</kbd> for your active shortcuts. The [user guide](docs/USER_GUIDE.m
 | Raster | JPEG, PNG, WebP, TIFF, BMP |
 | HEIF family | HEIC, HEIF, AVIF, with the appropriate [Windows image extensions](docs/USER_GUIDE.md#windows-requirements-and-troubleshooting) |
 
-Cullr saves metadata to `<basename>.xmp` beside the photo and preserves existing Camera Raw settings. Lightroom Classic can read ratings, standard color labels, titles, captions and keywords from supported proprietary RAW sidecars. Lightroom reads embedded metadata for many other formats, while Cullr saves metadata to sidecars for all formats. Pick and reject flags stay in Cullr’s XMP namespace.
+**The maintainer manually checked opening and viewing photos, star ratings, and color labels.**
+
+Cullr saves metadata to `<basename>.xmp` beside the photo. Handoff to Lightroom Classic through proprietary RAW sidecars **has not been verified end to end**. Lightroom Classic generally reads embedded metadata for formats such as JPEG and DNG, so automatic transfer from Cullr sidecars should not be expected for those files. Pick and reject flags are Cullr-only. See [compatibility](docs/COMPATIBILITY.md) for format requirements and XMP limits.
 
 ## Build from source
 
@@ -58,7 +61,7 @@ cargo build --release -p cullr-app
 .\target\release\cullr.exe
 ```
 
-The [architecture map](ARCHITECTURE.md) covers the workspace crates. See the [contribution guide](CONTRIBUTING.md) for development checks and the [release guide](docs/RELEASING.md) for building the installer and publishing both packages.
+The [architecture map](ARCHITECTURE.md) covers the workspace crates. See the [contribution guide](CONTRIBUTING.md) for development checks and the [release guide](docs/RELEASING.md) for building the installer and publishing both packages. The [GitHub Pages guide](docs/PAGES.md) covers publishing the download and compatibility site.
 
 ## License
 

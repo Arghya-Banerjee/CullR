@@ -1,0 +1,92 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #fbf1f7;
+  background: #130e17;
+  --muted: #cbbdcb;
+  --border: #48364c;
+  --panel: #211827;
+  --accent: #ffbb82;
+  --accent-ink: #201017;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.6; }
+a { color: var(--accent); text-underline-offset: 0.24em; }
+a:hover { color: #ffe0c4; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+h1, h2, h3 { line-height: 1.14; letter-spacing: -0.025em; margin: 0; }
+h1 { font-size: clamp(2.4rem, 7vw, 4.5rem); }
+h2 { font-size: clamp(1.65rem, 4vw, 2.4rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0; }
+img { display: block; max-width: 100%; }
+.shell { width: min(68rem, calc(100% - 2.5rem)); margin-inline: auto; }
+
+.visually-hidden, .skip-link:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link:focus { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1; background: var(--panel); padding: 0.5rem; }
+.site-header, .footer-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem 2rem;
+  flex-wrap: wrap;
+  padding-block: 1.25rem;
+}
+
+.site-header nav, .site-footer nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.site-header a, .site-footer a { color: inherit; text-decoration: none; }
+.site-header a:hover, .site-footer a:hover { color: var(--accent); }
+.wordmark { font-size: 1.35rem; font-weight: 750; letter-spacing: -0.04em; }
+.hero-image { width: 100%; height: auto; border: 1px solid var(--border); border-radius: 0.9rem; }
+
+.hero-intro {
+  padding: 1.4rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem 2rem;
+}
+
+.hero-intro p { max-width: 48rem; font-size: clamp(1.05rem, 2vw, 1.25rem); color: var(--muted); }
+.button { display: inline-block; padding: 0.65rem 1.1rem; border-radius: 0.4rem; text-decoration: none; font-weight: 700; }
+.primary, .primary:hover { background: var(--accent); color: var(--accent-ink); }
+.primary:hover { background: #ffe0c4; }
+
+.section { padding: clamp(1.8rem, 5vw, 3rem) 0 0; margin-top: clamp(1.8rem, 5vw, 3rem); border-top: 1px solid var(--border); }
+.section-heading { margin-bottom: 1.35rem; }
+.section-heading p, .fine-print { margin-top: 0.45rem; color: var(--muted); }
+.download-grid, .steps { display: grid; gap: 0.9rem; }
+.download-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.download-grid article, .status-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 0.6rem; padding: clamp(1rem, 3vw, 1.6rem); }
+.download-grid p, .status-panel p { margin-block: 0.55rem 0.85rem; color: var(--muted); }
+.download-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0.8rem 1.4rem; margin-top: 1.25rem; }
+.fine-print { font-size: 0.92rem; }
+code, kbd { font: inherit; font-size: 0.9em; padding: 0.12em 0.35em; border-radius: 0.25em; background: #38283d; overflow-wrap: anywhere; }
+.steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); margin: 0 0 1.2rem; padding-left: 1.5rem; column-gap: 2.6rem; }
+.steps span { display: block; margin-top: 0.3rem; color: var(--muted); }
+.steps li::marker { color: var(--accent); font-weight: 700; }
+
+.guide { max-width: 52rem; padding-top: clamp(1.25rem, 4vw, 2.75rem); }
+.guide h2 { margin: 2.1rem 0 0.85rem; }
+.guide p { margin: 0.85rem 0; }
+.guide table { width: 100%; border-collapse: collapse; margin-block: 1.25rem; }
+.guide th, .guide td { border: 1px solid var(--border); text-align: left; vertical-align: top; padding: 0.55rem 0.75rem; }
+.guide th { background: var(--panel); }
+.site-footer { margin-top: clamp(2rem, 6vw, 4.5rem); border-top: 1px solid var(--border); color: var(--muted); font-size: 0.92rem; }
+
+@media (max-width: 36rem) {
+  .shell { width: calc(100% - 1.5rem); }
+  .site-header nav, .site-footer nav { gap: 0.5rem 0.9rem; }
+  .guide th, .guide td { padding: 0.45rem; overflow-wrap: anywhere; }
+}
