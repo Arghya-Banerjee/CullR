@@ -54,7 +54,7 @@ mod tests {
         let pixels: Vec<_> = (0..6u8).flat_map(|value| [value, 0, 0, 255]).collect();
         for (orientation, expected) in (1..=8).zip(rows) {
             let actual = apply(pixels.clone(), (2, 3), orientation).unwrap();
-            assert_eq!(actual.chunks_exact(4).map(|pixel| pixel[0]).collect::<Vec<_>>(), expected);
+            assert_eq!(actual.as_chunks::<4>().0.iter().map(|pixel| pixel[0]).collect::<Vec<_>>(), expected);
         }
     }
 }

@@ -14,6 +14,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Address additional strict Clippy diagnostics in the decoder, worker engine, and desktop UI, including panel sizing and Windows-specific imports.
 - Reject embedded JPEG previews whose byte ranges extend past the end of a RAW file.
 - Fix strict Clippy diagnostics in the catalog and XMP benchmarks and the read-only sidecar test.
+- Address strict Clippy diagnostics in fixed-width decoder and icon pixel processing.
 
 ## [0.1.0] - 2026-12-29
 

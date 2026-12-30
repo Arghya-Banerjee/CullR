@@ -32,7 +32,7 @@ pub(crate) fn resize(pixels: Vec<u8>, dimensions: (u32, u32), target: Target) ->
     if dimensions == fitted {
         return Ok((pixels, fitted));
     }
-    let alpha = pixels.chunks_exact(4).any(|pixel| pixel[3] != 255);
+    let alpha = pixels.as_chunks::<4>().0.iter().any(|pixel| pixel[3] != 255);
     let src = Image::from_vec_u8(width, height, pixels, PixelType::U8x4).map_err(|error| DecodeError::corrupt(&error))?;
     let mut dst = Image::new(fitted.0, fitted.1, PixelType::U8x4);
     let filter = if matches!(target, Target::LongEdge(0..=1024)) { FilterType::Bilinear } else { FilterType::Lanczos3 };
@@ -43,7 +43,7 @@ pub(crate) fn resize(pixels: Vec<u8>, dimensions: (u32, u32), target: Target) ->
 
 /// Multiplies straight RGB samples by alpha after display color conversion.
 pub(crate) fn premultiply(pixels: &mut [u8]) {
-    for pixel in pixels.chunks_exact_mut(4) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
         let alpha = u16::from(pixel[3]);
         if alpha < 255 {
             for channel in &mut pixel[..3] {

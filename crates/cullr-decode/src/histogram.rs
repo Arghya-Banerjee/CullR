@@ -24,7 +24,7 @@ impl Default for Histogram {
 /// Computes RGB and luma histograms from display pixels.
 pub fn histogram(image: &DecodedImage) -> Histogram {
     let mut result = Histogram::default();
-    for pixel in image.pixels.chunks_exact(4) {
+    for pixel in image.pixels.as_chunks::<4>().0 {
         let [r, g, b, _] = [pixel[0], pixel[1], pixel[2], pixel[3]].map(usize::from);
         let y = (2126 * r + 7152 * g + 722 * b + 5000) / 10_000;
         result.red[r] += 1;

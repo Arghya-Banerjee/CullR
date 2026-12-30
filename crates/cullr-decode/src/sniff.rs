@@ -41,8 +41,11 @@ fn detect(header: &[u8], extension: FileFormat) -> Option<FileFormat> {
 fn brands(header: &[u8]) -> Option<FileFormat> {
     let size = usize::try_from(u32::from_be_bytes(header.get(..4)?.try_into().ok()?)).ok()?;
     let major = header.get(8..12)?;
-    let compatible = header.get(16..size.min(header.len())).unwrap_or_default().chunks_exact(4);
-    let has = |brand: &[u8]| major == brand || compatible.clone().any(|candidate| candidate == brand);
+    let (compatible, _) = header
+        .get(16..size.min(header.len()))
+        .unwrap_or_default()
+        .as_chunks::<4>();
+    let has = |brand: &[u8; 4]| major == brand || compatible.contains(brand);
     if has(b"crx ") {
         Some(FileFormat::Raw(RawKind::Cr3))
     } else if has(b"avif") || has(b"avis") {

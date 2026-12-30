@@ -11,7 +11,7 @@ pub fn encode_thumb_jpeg(image: &DecodedImage, quality: u8) -> Result<Vec<u8>> {
         return Err(DecodeError::Corrupt("incorrect thumbnail buffer length".into()));
     }
     let mut opaque = Vec::with_capacity(len / 4 * 3);
-    for pixel in image.pixels.chunks_exact(4) {
+    for pixel in image.pixels.as_chunks::<4>().0 {
         let matte = ((255 - u16::from(pixel[3])) * 0x12 + 127) / 255;
         opaque.extend(pixel[..3].iter().map(|&channel| channel.saturating_add(matte as u8)));
     }

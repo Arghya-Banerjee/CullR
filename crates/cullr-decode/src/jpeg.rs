@@ -56,7 +56,7 @@ fn scaled(bytes: &[u8], (width, height): (u32, u32)) -> Result<RgbaBuffer> {
     let mut rgba = Vec::with_capacity(len);
     match info.pixel_format {
         PixelFormat::RGB24 => {
-            for pixel in bytes.chunks_exact(3) {
+            for pixel in bytes.as_chunks::<3>().0 {
                 rgba.extend_from_slice(&[pixel[0], pixel[1], pixel[2], 255]);
             }
         }

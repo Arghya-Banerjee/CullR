@@ -55,13 +55,13 @@ pub(super) fn locate(file: &RangeFile, header: &[u8]) -> Result<(EmbeddedPreview
             .filter(|&count| count <= 4096).ok_or_else(|| invalid("invalid ifd entry count"))?;
         let table = read(file, header, at + 2, u64::from(count) * 12 + 4)?;
         let mut fields = BTreeMap::new();
-        for field in table[..usize::from(count) * 12].chunks_exact(12) {
+        for field in table[..usize::from(count) * 12].as_chunks::<12>().0 {
             let Some(tag) = order.short(field) else { continue };
             if matches!(tag, 0x002e | 0x00fe | 0x0100 | 0x0101 | 0x0103 | 0x0111 | 0x0112 | 0x0117 | 0x014a | 0x0201 | 0x0202 | 0x8769) {
                 fields.entry(tag).or_insert(field);
             }
         }
-        let value = |tag| fields.get(&tag).and_then(|field| first_value(order, field));
+        let value = |tag| fields.get(&tag).and_then(|&field| first_value(order, field));
         if seen.len() == 1 {
             previews.orientation = value(0x0112).and_then(|value| u16::try_from(value).ok()).filter(|value| (1..=8).contains(value));
         }
@@ -92,7 +92,7 @@ pub(super) fn locate(file: &RangeFile, header: &[u8]) -> Result<(EmbeddedPreview
         if let Some(offset) = value(0x8769) {
             todo.push((offset, depth + 1));
         }
-        if let Some(field) = fields.get(&0x014a) {
+        if let Some(&field) = fields.get(&0x014a) {
             let count = order.long(&field[4..]).filter(|&count| count <= 32)
                 .ok_or_else(|| invalid("invalid subifd count"))?;
             if count == 1 {
@@ -102,7 +102,7 @@ pub(super) fn locate(file: &RangeFile, header: &[u8]) -> Result<(EmbeddedPreview
             } else if count > 1 {
                 let offset = order.long(&field[8..]).ok_or_else(|| invalid("missing subifd offset"))?;
                 let entries = read(file, header, u64::from(offset), u64::from(count) * 4)?;
-                for entry in entries.chunks_exact(4) {
+                for entry in entries.as_chunks::<4>().0 {
                     if let Some(offset) = order.long(entry) {
                         todo.push((offset, depth + 1));
                     }
