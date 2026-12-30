@@ -123,11 +123,17 @@ impl CullrApp {
             }
             Action::NextPhoto => self.move_selection(1, extend),
             Action::PrevPhoto => self.move_selection(-1, extend),
-            Action::GridUp if self.config.view.mode == ViewMode::Grid => self.move_selection(-(self.layout.columns.max(1) as isize), extend),
-            Action::GridDown if self.config.view.mode == ViewMode::Grid => self.move_selection(self.layout.columns.max(1) as isize, extend),
+            Action::GridUp if self.config.view.mode == ViewMode::Grid => {
+                self.move_selection(-(self.layout.columns.max(1) as isize), extend);
+            }
+            Action::GridDown if self.config.view.mode == ViewMode::Grid => {
+                self.move_selection(self.layout.columns.max(1) as isize, extend);
+            }
             Action::ViewGrid => self.set_mode(ViewMode::Grid),
             Action::ViewCompare => self.set_mode(ViewMode::Compare),
-            Action::ToggleExifOverlay => self.config.ui.show_exif_overlay = !self.config.ui.show_exif_overlay,
+            Action::ToggleExifOverlay => {
+                self.config.ui.show_exif_overlay = !self.config.ui.show_exif_overlay;
+            }
             Action::ShowShortcutHelp => self.shortcut_help = !self.shortcut_help,
             Action::Delete => self.ask_delete(),
             Action::ViewLoupe | Action::OpenSelected => self.set_mode(ViewMode::Loupe),

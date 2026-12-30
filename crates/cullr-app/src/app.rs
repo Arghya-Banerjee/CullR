@@ -149,7 +149,9 @@ impl CullrApp {
 
         TopBottomPanel::bottom("status").exact_height(layout::STATUS_HEIGHT)
             .frame(Frame::NONE.fill(theme::CHROME).inner_margin(Margin::symmetric(8, 0)))
-            .show(ctx, |ui| workspace::photo_status(ui, &self.session, self.xmp_pending, self.read_only));
+            .show(ctx, |ui| {
+                workspace::photo_status(ui, &self.session, self.xmp_pending, self.read_only);
+            });
         let mut visible = Vec::new();
         let mut overscan = Vec::new();
         let mut thumb_size: f32 = 48.0;

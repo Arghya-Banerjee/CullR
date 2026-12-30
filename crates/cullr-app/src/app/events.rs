@@ -55,7 +55,9 @@ impl CullrApp {
                 self.xmp_pending = 0;
                 self.local_edits.clear();
             }
-            Event::ScanBatch { session, entries } if self.session.id == Some(session) => self.session.add(entries),
+            Event::ScanBatch { session, entries } if self.session.id == Some(session) => {
+                self.session.add(entries);
+            }
             Event::ScanFinished { session, total, .. } if self.session.id == Some(session) => {
                 self.session.total = total;
                 self.session.indexing = false;
@@ -110,7 +112,9 @@ impl CullrApp {
                     }
                 }
             }
-            Event::FolderReadOnly { session, .. } if self.session.id == Some(session) => self.show_read_only(),
+            Event::FolderReadOnly { session, .. } if self.session.id == Some(session) => {
+                self.show_read_only();
+            }
             Event::XmpWriteFailed { session, sidecar, read_only } => {
                 self.exit.failed(&sidecar);
                 if self.session.id == Some(session) {
