@@ -25,13 +25,11 @@ fn updates_only_when_needed_and_reports_read_only() {
     assert!(read_sidecar(&path).unwrap().is_none());
     assert!(apply_patch(&path, &patch, "0.1.0").unwrap().written);
     assert!(!apply_patch(&path, &patch, "0.1.0").unwrap().written);
-    let mut permissions = fs::metadata(&path).unwrap().permissions();
-    permissions.set_readonly(true);
-    fs::set_permissions(&path, permissions.clone()).unwrap();
-    assert!(matches!(write_atomic(&path, b"new"), Err(Error::ReadOnly { .. })));
-    #[cfg(windows)]
-    {
-        permissions.set_readonly(false);
-        fs::set_permissions(&path, permissions).unwrap();
-    }
+    let original = fs::metadata(&path).unwrap().permissions();
+    let mut read_only = original.clone();
+    read_only.set_readonly(true);
+    fs::set_permissions(&path, read_only).unwrap();
+    let result = write_atomic(&path, b"new");
+    fs::set_permissions(&path, original).unwrap();
+    assert!(matches!(result, Err(Error::ReadOnly { .. })));
 }
