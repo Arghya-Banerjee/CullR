@@ -177,7 +177,9 @@ impl Session {
             if !recent.own(&path, &bytes) {
                 match cullr_xmp::parse_xmp(&bytes) {
                     Ok(data) => sidecars_changed.push((path, Some(data))),
-                    Err(error) => tracing::warn!(%error, path = %path.display(), "invalid external sidecar"),
+                    Err(error) => {
+                        tracing::warn!(%error, path = %path.display(), "invalid external sidecar");
+                    }
                 }
             }
         }

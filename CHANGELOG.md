@@ -17,6 +17,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Address strict Clippy diagnostics in fixed-width decoder and icon pixel processing.
 - Fix strict Clippy diagnostics in synthetic decoder test fixtures.
 - Fix the Windows engine build by converting the storage seek-penalty flag to a Rust boolean and removing stale imports.
+- Fix strict Clippy diagnostics in engine startup, safe moves, and sidecar watching.
 
 ## [0.1.0] - 2026-12-29
 
