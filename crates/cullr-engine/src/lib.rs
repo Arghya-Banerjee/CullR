@@ -70,14 +70,14 @@ pub fn start(config: EngineConfig, notify: Notifier) -> (EngineHandle, Receiver<
     let (sender, requests) = unbounded();
     let (events, receiver) = unbounded();
     let actor_events = events.clone();
-    let actor_notify = notify.clone();
+    let startup_error_notify = notify.clone();
     let thread = match thread::Builder::new().name("cullr-coordinator".into())
-        .spawn(move || coordinator::run(config, actor_notify, actor_events, &requests))
+        .spawn(move || coordinator::run(config, notify, actor_events, &requests))
     {
         Ok(thread) => Some(thread),
         Err(error) => {
             let _ = events.send(Event::Error { message: format!("could not start the engine: {error}") });
-            notify();
+            startup_error_notify();
             None
         }
     };

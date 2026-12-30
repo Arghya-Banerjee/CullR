@@ -36,7 +36,7 @@ pub(crate) fn execute(
             paths.insert(first.sidecar_path.clone());
         }
         let moved = match mode {
-            DeleteMode::MoveToRejected => move_group(&first.path, paths),
+            DeleteMode::MoveToRejected => move_group(&first.path, &paths),
             DeleteMode::RecycleBin => trash::delete_all(paths).map_err(|error| error.to_string()),
         };
         match moved {
@@ -59,7 +59,7 @@ fn is_pair_format(format: FileFormat) -> bool {
     format.is_raw() || format == FileFormat::Jpeg
 }
 
-fn move_group(primary: &Path, paths: BTreeSet<PathBuf>) -> Result<(), String> {
+fn move_group(primary: &Path, paths: &BTreeSet<PathBuf>) -> Result<(), String> {
     let directory = primary.parent().unwrap_or_else(|| Path::new(".")).join("_Rejected");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     let stem = primary.file_stem().unwrap_or_default().to_string_lossy();
