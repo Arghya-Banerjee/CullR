@@ -4,6 +4,7 @@ use crate::io::{HEADER_BYTES, RangeFile};
 use crate::{DecodeError, Result};
 
 pub(crate) fn dimensions(file: &RangeFile, offset: u64, len: u64) -> Result<(u32, u32)> {
+    file.validate_range(offset, len)?;
     let prefix = file.read(offset, len.min(HEADER_BYTES))?;
     let read = |from: u64, buffer: &mut [u8]| {
         let end = from.checked_add(buffer.len() as u64).filter(|&end| end <= len)
@@ -74,5 +75,22 @@ mod tests {
             });
             assert_eq!(dimensions.unwrap(), (16, 8));
         }
+    }
+
+    #[test]
+    fn rejects_a_valid_header_in_a_preview_that_extends_past_eof() {
+        use std::io::Write;
+
+        let mut source = tempfile::NamedTempFile::new().unwrap();
+        let header = [0xff, 0xd8, 0xff, 0xc0, 0, 7, 8, 0, 8, 0, 16];
+        source.write_all(&header).unwrap();
+        source.as_file().set_len(HEADER_BYTES).unwrap();
+        let file = RangeFile::open(source.path()).unwrap();
+
+        assert_eq!(dimensions(&file, 0, HEADER_BYTES).unwrap(), (16, 8));
+        assert!(matches!(
+            dimensions(&file, 0, HEADER_BYTES + 1),
+            Err(DecodeError::Corrupt(_))
+        ));
     }
 }

@@ -11,6 +11,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Resolve strict Clippy failures from nested conditions and remove the unused direct Rayon workspace declaration.
 - Restore XMP parser compatibility with quick-xml 0.43.
 - Resolve strict Clippy diagnostics in XMP parsing and writing.
+- Address additional strict Clippy diagnostics in the decoder, worker engine, and desktop UI.
+- Reject embedded JPEG previews whose byte ranges extend past the end of a RAW file.
 
 ## [0.1.0] - 2026-12-29
 

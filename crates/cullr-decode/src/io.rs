@@ -29,13 +29,18 @@ impl RangeFile {
     }
 
     pub(crate) fn read(&self, offset: u64, length: u64) -> Result<Vec<u8>> {
-        if length > MAX_BUFFER || offset.checked_add(length).is_none_or(|end| end > self.len) {
-            return Err(DecodeError::Corrupt("file range exceeds limits".into()));
-        }
+        self.validate_range(offset, length)?;
         let length = usize::try_from(length).map_err(|_| DecodeError::Corrupt("range exceeds address space".into()))?;
         let mut buffer = vec![0; length];
         self.read_exact_at(offset, &mut buffer)?;
         Ok(buffer)
+    }
+
+    pub(crate) fn validate_range(&self, offset: u64, length: u64) -> Result<()> {
+        if length > MAX_BUFFER || offset.checked_add(length).is_none_or(|end| end > self.len) {
+            return Err(DecodeError::Corrupt("file range exceeds limits".into()));
+        }
+        Ok(())
     }
 
     pub(crate) fn read_exact_at(&self, mut offset: u64, mut bytes: &mut [u8]) -> Result<()> {
