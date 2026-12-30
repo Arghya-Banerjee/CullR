@@ -50,6 +50,7 @@ impl Folders {
         actions.rescan |= ui
             .checkbox(&mut settings.group_raw_jpeg, "Group RAW + JPEG")
             .changed();
+        ui.separator();
         for (heading, list) in [
             ("Pinned", settings.pinned_folders.clone()),
             ("Recent", settings.recent_folders.clone()),
@@ -107,7 +108,9 @@ impl Folders {
                     .file_name()
                     .unwrap_or(path.as_os_str())
                     .to_string_lossy();
-                let row = ui.selectable_label(active == Some(path), name);
+                let row = ui
+                    .selectable_label(active == Some(path), name)
+                    .on_hover_text(path.display().to_string());
                 if row.clicked() {
                     actions.open = Some(path.to_owned());
                 }

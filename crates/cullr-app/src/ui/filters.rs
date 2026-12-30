@@ -10,29 +10,29 @@ use crate::{theme, ui::photo::stars_input};
 
 pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
     let before = query.clone();
-    ui.label("Flags");
-    ui.horizontal_wrapped(|ui| {
-        for (flag, label) in [
-            (PickStatus::Picked, "Picked"),
-            (PickStatus::Unflagged, "Unflagged"),
-            (PickStatus::Rejected, "Rejected"),
-        ] {
-            if ui
-                .selectable_label(query.filter.flags.contains(&flag), label)
-                .clicked()
-                && !query.filter.flags.remove(&flag)
-            {
+    ui.strong("Flags");
+    for (flag, label) in [
+        (PickStatus::Picked, "Picked"),
+        (PickStatus::Unflagged, "Unflagged"),
+        (PickStatus::Rejected, "Rejected"),
+    ] {
+        let mut selected = query.filter.flags.contains(&flag);
+        if ui.checkbox(&mut selected, label).changed() {
+            if selected {
                 query.filter.flags.insert(flag);
+            } else {
+                query.filter.flags.remove(&flag);
             }
         }
-    });
-    ui.label("Rating");
+    }
+    ui.add_space(4.0);
+    ui.strong("Rating");
     let mut op = query.filter.rating.map(|(op, _)| op);
     let mut rating = query
         .filter
         .rating
         .map_or(Rating::ZERO, |(_, rating)| rating);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ComboBox::from_id_salt("rating_op")
             .selected_text(op.map_or("Any", operator))
             .show_ui(ui, |ui| {
@@ -49,7 +49,8 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
         }
     });
     query.filter.rating = op.map(|op| (op, rating));
-    ui.label("Color labels");
+    ui.add_space(4.0);
+    ui.strong("Color labels");
     ui.horizontal_wrapped(|ui| {
         for color in ColorLabel::ALL {
             let text = egui::RichText::new("■").color(theme::label(color));
@@ -63,7 +64,8 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
             }
         }
     });
-    ui.label("Formats");
+    ui.add_space(4.0);
+    ui.strong("Formats");
     ui.horizontal_wrapped(|ui| {
         for (format, name) in [
             (FormatClass::Raw, "RAW"),
@@ -71,18 +73,18 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
             (FormatClass::Jpeg, "JPEG"),
             (FormatClass::Other, "Other"),
         ] {
-            let mut selected = query.filter.formats.contains(&format);
-            if ui.checkbox(&mut selected, name).changed() {
-                if selected {
-                    query.filter.formats.insert(format);
-                } else {
-                    query.filter.formats.remove(&format);
-                }
+            if ui
+                .selectable_label(query.filter.formats.contains(&format), name)
+                .clicked()
+                && !query.filter.formats.remove(&format)
+            {
+                query.filter.formats.insert(format);
             }
         }
     });
-    ui.label("Sort by");
-    ui.horizontal(|ui| {
+    ui.separator();
+    ui.strong("Sort by");
+    ui.horizontal_wrapped(|ui| {
         ComboBox::from_id_salt("sort_key")
             .selected_text(sort_name(query.sort))
             .show_ui(ui, |ui| {

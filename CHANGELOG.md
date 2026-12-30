@@ -14,6 +14,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- Use the CullR wordmark and icon in the single-row desktop header.
+- Improve the grouping and narrow-width layout of folders, filters, and Grid sizing.
 - Separate folder opening, view switching, and photo search in the desktop title bar.
 - Give the left rail a dedicated resize target beside the folder controls.
 - Refine desktop typography and control states, clarify workspace boundaries,

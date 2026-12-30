@@ -1,5 +1,7 @@
 //! Custom title bar and undecorated-window resize edges.
 
+use std::path::Path;
+
 use cullr_core::ViewMode;
 use egui::viewport::ResizeDirection;
 use egui::{
@@ -20,6 +22,8 @@ pub(crate) struct Chrome {
 
 pub(crate) fn title(
     ctx: &Context,
+    icon: Option<&egui::TextureHandle>,
+    folder: Option<&Path>,
     mode: ViewMode,
     search: &mut String,
     focus_search: bool,
@@ -36,11 +40,20 @@ pub(crate) fn title(
             );
             ui.horizontal_centered(|ui| {
                 ui.add_space(12.0);
-                ui.label(RichText::new("Cullr").heading().strong());
-                ui.add_space(4.0);
-                let open = ui.button(RichText::new("Open Folder…").strong()).clicked();
-
-                ui.add_space(12.0);
+                if let Some(icon) = icon {
+                    ui.image((icon.id(), vec2(22.0, 22.0)));
+                }
+                ui.label(RichText::new("CullR").heading().strong());
+                ui.separator();
+                if let Some(folder) = folder {
+                    let name = folder.file_name().unwrap_or(folder.as_os_str());
+                    ui.add_sized(
+                        vec2(132.0, 22.0),
+                        egui::Label::new(name.to_string_lossy()).truncate(),
+                    )
+                    .on_hover_text(folder.display().to_string());
+                }
+                ui.add_space(8.0);
                 let chosen = Frame::NONE
                     .fill(theme::PANEL)
                     .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
@@ -71,13 +84,13 @@ pub(crate) fn title(
                         TextEdit::singleline(search)
                             .id(id)
                             .hint_text("Search photos…")
-                            .desired_width(204.0),
+                            .desired_width(176.0),
                     )
                     .on_hover_text("Search file names, titles, captions, and keywords");
                 if focus_search {
                     query.request_focus();
                 }
-                ui.allocate_ui_with_layout(
+                let window_controls = ui.allocate_ui_with_layout(
                     ui.available_size(),
                     Layout::right_to_left(Align::Center),
                     |ui| {
@@ -96,6 +109,9 @@ pub(crate) fn title(
                         if button(ui, "Minimize", "−", false) {
                             ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
                         }
+                        ui.add_space(8.0);
+                        let open = ui.button(RichText::new("Open Folder…").strong()).clicked();
+                        ui.add_space(6.0);
                         let (_, drag) =
                             ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
                         if drag.double_clicked() {
@@ -103,10 +119,11 @@ pub(crate) fn title(
                         } else if drag.drag_started() {
                             ctx.send_viewport_cmd(ViewportCommand::StartDrag);
                         }
+                        open
                     },
                 );
                 Chrome {
-                    open,
+                    open: window_controls.inner,
                     mode: chosen,
                     search_changed: query.changed(),
                 }

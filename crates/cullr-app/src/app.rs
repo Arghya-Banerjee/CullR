@@ -36,6 +36,7 @@ struct Open {
 }
 
 pub(crate) struct CullrApp {
+    pub(crate) title_icon: Option<egui::TextureHandle>,
     config: Config,
     persisted: Config,
     persistence: Persistence,
@@ -104,6 +105,7 @@ impl CullrApp {
             )
         });
         Self {
+            title_icon: None,
             keys,
             persisted: config.clone(),
             config,
@@ -209,6 +211,8 @@ impl CullrApp {
 
         let chrome = ui::chrome::title(
             ctx,
+            self.title_icon.as_ref(),
+            self.session.root.as_deref(),
             self.config.view.mode,
             &mut self.session.query.search,
             std::mem::take(&mut self.search_focus),
@@ -634,6 +638,7 @@ impl CullrApp {
                             self.open(Open { folder, select });
                         }
                     });
+                ui.separator();
                 egui::CollapsingHeader::new("Filters")
                     .default_open(true)
                     .show(ui, |ui| {
@@ -641,11 +646,16 @@ impl CullrApp {
                             self.session.mark_dirty();
                         }
                         if self.config.view.mode == ViewMode::Grid {
-                            ui.add(
-                                egui::Slider::new(&mut self.config.ui.grid_thumb_size, 80..=400)
-                                    .step_by(20.0)
-                                    .text("Thumb size"),
-                            );
+                            ui.separator();
+                            ui.strong("Grid size");
+                            ui.scope(|ui| {
+                                ui.spacing_mut().slider_width =
+                                    (ui.available_width() - 42.0).max(32.0);
+                                ui.add(
+                                    egui::Slider::new(&mut self.config.ui.grid_thumb_size, 80..=400)
+                                        .step_by(20.0),
+                                );
+                            });
                         }
                     });
             });

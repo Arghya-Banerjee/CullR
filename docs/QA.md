@@ -155,6 +155,13 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 82. Restart after changing layout, filters, and recent folders. The saved workspace and last folder restore.
 83. Build and copy the portable EXE to another folder. The application launches and writes logs to local app data.
 
+## Desktop redesign review
+
+The remaining review passes cover the right inspector, the culling controls
+and filmstrip, and the center workspace. Verify that Grid tile captions show
+a filename, five stars, a flag, and a compact square swatch for photos with
+a standard color label. Check a long filename at the smallest Grid size.
+
 ## Follow-up after the desktop redesign
 
 - Compare zoom sync. The Part 1 tester could not locate the checkbox. Verify
