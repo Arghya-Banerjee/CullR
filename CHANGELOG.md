@@ -6,6 +6,16 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- Add Windows x64 portable and per-user installer packaging with SHA-256 checksums.
+- Add GitHub issue and pull request templates and a contribution guide.
+
+### Changed
+
+- Brand the README, window, executable and installer with the Cullr aperture artwork.
+- Expand the release guide with Windows packaging checks and GitHub publishing commands.
+
 ### Fixed
 
 - Resolve strict Clippy failures from nested conditions and remove the unused direct Rayon workspace declaration.

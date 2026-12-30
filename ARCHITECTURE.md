@@ -2,7 +2,7 @@
 
 ## Crate map
 
-The workspace has a native window, the active-folder domain model and the XMP sidecar library. The arrows include the planned decoder, engine and UI integration.
+The workspace separates the desktop app, background engine, photo decoder, XMP sidecar library and active-folder domain model.
 
 ```text
 cullr-app → cullr-engine → cullr-decode → cullr-core
@@ -58,3 +58,7 @@ A viewport key event becomes a normalized chord and resolves through the active 
 Interactive display and full-resolution jobs precede neighbor prefetch, visible thumbnails, visible metadata, overscan and background jobs. Compare promotes both panes. The RAM cache retains decoded pixels and histograms. The optional SQLite cache stores 512-pixel JPEG thumbnails. Worker-side texture preparation registers flat textures and tiles on a per-frame budget.
 
 Add camera format detection and embedded preview locators in the decoder. Add domain fields and patch mappings before exposing new metadata controls. Platform-specific calls belong in the Windows volume or WIC adapters.
+
+## Windows distribution
+
+The app embeds a transparent PNG for the running window. On Windows MSVC builds, the app build script compiles the matching multi-size ICO as a PE resource for Explorer. The Windows packaging script stages the same executable and license notices for the portable ZIP and the Inno Setup installer, which also uses the ICO.

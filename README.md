@@ -1,112 +1,65 @@
+<p align="center">
+  <img src="docs/assets/cullr-banner.jpg" alt="Cullr — RAW photo culling for Windows" width="100%">
+</p>
+
+<p align="center">
+  <a href="#get-cullr">Download</a> ·
+  <a href="#your-first-cull">Quick start</a> ·
+  <a href="docs/USER_GUIDE.md">User guide</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+
 # Cullr
 
-Cullr is a Windows photo viewer for reviewing RAW and raster photos and saving culling decisions in XMP sidecars.
+**Open a shoot, compare the close calls, and mark the keepers.** Cullr is a native Windows photo reviewer built in Rust. Browse photos where they already live, including an SD card or external drive, and save your decisions in XMP sidecars alongside the originals.
 
-## Open and review a folder
+## Get Cullr
 
-Use **Open Folder…** or drop a folder onto the window. Dropping a photo opens its parent folder and selects the file when it is visible. The Folders rail shows pinned and recent folders and available drives. Expand a folder to see immediate child folders and their photo counts. Right-click a folder to pin it or open it in Explorer. **Include subfolders** adds photos from nested directories. **Group RAW + JPEG** shows matching files together and keeps their metadata shared.
+Open this repository’s **Releases** page and choose a Windows x64 download.
 
-- **Grid** is the contact sheet. Click a photo to select it, use Ctrl+Click to toggle selection, or use Shift+Click to select a range. Double-click or press Enter to open the Loupe.
-- **Loupe** shows one photo. Choose Fit, Fill or 1:1, scroll to zoom around the pointer, and drag to pan. The Navigator shows the visible portion of the image.
-- **Compare** places the Select and Candidate side by side. Left and Right move the Candidate, Up swaps the photos, and clicking a pane focuses it. Sync links zoom and pan. Drag the divider to resize the panes.
-- **Filmstrip** follows the active item across views. Its thumbnail size is independent of the Grid.
-- The **Histogram** shows RGB and encoded luma for the display image. The File and Camera panel shows the source information and EXIF.
+| Download | What to do |
+| --- | --- |
+| **Cullr-Setup-x64.exe** | Run the installer, then open Cullr from Start. |
+| **Cullr-Portable-x64.zip** | Extract the ZIP and run `cullr.exe` from the extracted folder. No installation required. |
 
-## Cull and filter
+Windows 10 build 19045 or later, or Windows 11, on x64. If release downloads are unavailable, [build from source](#build-from-source).
 
-Ratings, flags, colors, metadata and keywords apply to the Grid selection or to the active Loupe or Compare photo. **Auto-advance** moves to the following image after a single-photo culling edit. Undo and redo apply to ratings, flags, labels and library metadata. Keyword suggestions come from the folder and recent keyword history.
+## Your first cull
 
-The Filter field searches file names, titles, captions and keywords. Every search word must appear. The Filters rail combines flags, rating, colors and format. Sort by capture time, file name, rating, size or modification time. **Clear filters** also clears the search field and preserves the sort.
+1. **Open a folder.** Press <kbd>Ctrl</kbd>+<kbd>O</kbd> or drag a folder onto Cullr. Enable **Group RAW + JPEG** to review same-stem pairs together.
+2. **Review the frames.** Use <kbd>G</kbd> for the contact sheet, <kbd>E</kbd> for the Loupe, or <kbd>C</kbd> for side-by-side Compare. Press <kbd>Z</kbd> to toggle Fit and 1:1.
+3. **Make your picks.** Press <kbd>P</kbd> to pick, <kbd>X</kbd> to reject, or <kbd>1</kbd>–<kbd>5</kbd> to rate. Enable **Auto-advance** for a keyboard-led pass. Use filters to narrow the grid to your keepers.
 
-Select photos and press Delete to confirm a safe move. The dialog offers the Windows Recycle Bin on eligible fixed volumes and **Move to _Rejected folder** for local moves. Removable and network volumes offer the folder move. Matching RAW and JPEG companions and unshared XMP sidecars move with the photos. Cullr's Undo history covers metadata edits. Use the Windows Recycle Bin or Explorer to recover files after a move.
+| In the workspace | What you can do |
+| --- | --- |
+| **Review** | Browse a virtualized grid and filmstrip, zoom into a single photo, or link zoom and pan across two Compare panes. |
+| **Cull** | Set ratings, flags and color labels on one photo or a selection, with undo and redo for metadata edits. |
+| **Organize** | Search file names, titles, captions and keywords. Combine filters and sort by capture time, rating, and more. |
+| **Inspect** | Read camera and lens details, exposure settings and an RGB/luma histogram. |
 
-## Shortcuts
-
-| Shortcut | Action |
-|---|---|
-| ← / → | Previous or next photo, or move Candidate in Compare |
-| ↑ / ↓ | Move one row in Grid. Up swaps the Compare panes |
-| Shift + arrows | Extend the Grid selection |
-| E / G / C | Loupe / Grid / Compare |
-| Enter | Open the selected photo in Loupe |
-| Z or Space | Toggle Fit and 1:1 |
-| 1–5 / 0 | Set or clear the star rating |
-| P / X / U | Pick / reject / unflag |
-| 6 / 7 / 8 / 9 | Toggle red / yellow / green / blue |
-| [ / ] | Shrink or grow thumbnails in the current view |
-| Tab | Toggle Focus Mode |
-| I | Toggle the EXIF overlay |
-| Ctrl+O | Open Folder |
-| Ctrl+F | Focus the search field |
-| Ctrl+A | Select all visible photos |
-| Ctrl+Z | Undo |
-| Ctrl+Y or Ctrl+Shift+Z | Redo |
-| Esc | Clear selection or close a dialog |
-| Delete | Confirm a safe move |
-| ? | Show current shortcuts |
-| F12 | Toggle the performance overlay |
-
-Click the purple label in the toolbar or bind it in the config. Auto-advance is also bindable.
+Press <kbd>?</kbd> for your active shortcuts. The [user guide](docs/USER_GUIDE.md) covers all shortcuts, configuration, and safe moves.
 
 ## Formats and XMP
 
-- Camera RAW — ARW, CR3, CR2, NEF, NRW, RAF, RW2, ORF, DNG, PEF and SRW
-- Raster — JPG/JPEG, PNG, WebP, TIF/TIFF and BMP
-- HEIF family — HEIC, HEIF and AVIF
+| Format | Extensions |
+| --- | --- |
+| Camera RAW | ARW, CR3, CR2, NEF, NRW, RAF, RW2, ORF, DNG, PEF, SRW |
+| Raster | JPEG, PNG, WebP, TIFF, BMP |
+| HEIF family | HEIC, HEIF, AVIF, with the appropriate [Windows image extensions](docs/USER_GUIDE.md#windows-requirements-and-troubleshooting) |
 
-Cullr writes edits to a sidecar next to the original photo. **Saving…** indicates pending writes. **XMP synced** indicates that the active queue has drained. A read-only folder shows a banner. Cullr displays decode errors in the photo workspace and reports unsaved writes at exit.
-
-Lightroom Classic reads XMP sidecars next to proprietary RAW files. For JPEG, TIFF, PNG, DNG and HEIC it generally reads embedded metadata. Cullr keeps its changes in sidecars for these formats. Ratings, standard color labels, title, caption and keywords can transfer through supported RAW sidecars. Cullr records pick and reject flags in its own XMP namespace. Lightroom does not import those flags. Existing Camera Raw settings are preserved during Cullr’s field-level edits.
-
-## Configuration
-
-Settings are stored in `%APPDATA%\Cullr\config.toml`. Close Cullr before editing the file. A malformed file is backed up beside the config and defaults are loaded.
-
-| Section | Keys and defaults |
-|---|---|
-| `ui` | `left_rail_width = 230` (160–380), `right_rail_width = 275` (220–420), `filmstrip_height = 108` (76–240), `grid_thumb_size = 180` (80–400, step 20), `filmstrip_thumb_size = 92` (48 to the available tray height), `auto_advance = false`, `dim_rejected_opacity = 0.55` (0–1) |
-| `ui` | `left_rail_collapsed = false`, `right_rail_collapsed = false`, `filmstrip_collapsed = false`, `focus_hides_filmstrip = true`, `show_exif_overlay = false`, `compare_split = 0.5` (0.2–0.8 in Compare) |
-| `cache` | `max_ram_mb = 1536` (512–8192 MiB), `prefetch_ahead = 3`, `prefetch_behind = 2`, `enable_disk_thumb_cache = true` |
-| `files` | `group_raw_jpeg = true`, `include_subfolders = false`, `recent_folders = []` (15 entries), `pinned_folders = []`, `restore_last_folder = true`, `last_folder = ""`, `recent_keywords = []` (200 entries) |
-| `window` | `x = 0`, `y = 0`, `width = 1280`, `height = 800`, `maximized = false` |
-| `view` | `mode = "grid"` (`grid`, `loupe`, `compare`), `sort_key = "capture_time"` (`capture_time`, `file_name`, `rating`, `file_size`, `modified`), `sort_descending = false` |
-| `view` | `filter_flags = []` (`picked`, `unflagged`, `rejected`), `filter_rating_op = ""` (`at_least`, `exactly`, `at_most`), `filter_rating = 0` (0–5), `filter_labels = []` (`red`, `yellow`, `green`, `blue`, `purple`), `filter_formats = []` (`raw`, `heif`, `jpeg`, `other`) |
-| `keymap` | Action names mapped to shortcut strings. The default table is empty. |
-
-Use `Ctrl`, `Shift`, and `Alt` before the key, separated by `+`. An empty string clears the action's bindings. If custom entries share a chord, the later entry takes precedence. Open shortcut help with **?** to see the active map.
-
-```toml
-[keymap]
-label_purple = "Shift+9"
-toggle_auto_advance = "A"
-```
-
-| Group | Available action names |
-|---|---|
-| Navigation | `next_photo`, `prev_photo`, `grid_up`, `grid_down`, `open_selected`, `select_all` |
-| Culling | `rating_0` through `rating_5`, `pick`, `reject`, `unflag`, `label_red`, `label_yellow`, `label_green`, `label_blue`, `label_purple`, `undo`, `redo`, `toggle_auto_advance` |
-| Views | `view_loupe`, `view_grid`, `view_compare`, `toggle_zoom`, `grow_thumbnails`, `shrink_thumbnails`, `toggle_focus_mode`, `toggle_exif_overlay` |
-| Files and workspace | `open_folder`, `delete`, `focus_search`, `escape`, `show_shortcut_help`, `toggle_performance_overlay` |
-
-## Windows requirements and troubleshooting
-
-- Windows 10 build 19045 or later, or Windows 11, on x64.
-- HEIC/HEIF requires Microsoft's HEIF Image Extensions and HEVC Video Extensions. AVIF requires the AV1 Video Extension.
-- The optional thumbnail cache is in `%LOCALAPPDATA%\Cullr\cache\thumbs.sqlite3`. The release log is in `%LOCALAPPDATA%\Cullr\logs\cullr.log`.
-- If a folder goes offline, reconnect the volume and watch for the reconnect banner. For a decode problem, include the file format, Windows build, and relevant log lines.
+Cullr saves metadata to `<basename>.xmp` beside the photo and preserves existing Camera Raw settings. Lightroom Classic can read ratings, standard color labels, titles, captions and keywords from supported proprietary RAW sidecars. Lightroom reads embedded metadata for many other formats, while Cullr saves metadata to sidecars for all formats. Pick and reject flags stay in Cullr’s XMP namespace.
 
 ## Build from source
 
-Install rustup and Visual Studio 2022 Build Tools with **Desktop development with C++**, then run:
+Use [rustup](https://rustup.rs/) and Visual Studio 2022 Build Tools with **Desktop development with C++** and a Windows SDK. On Windows x64, run these commands from the repository root.
 
 ```powershell
-cargo run --release -p cullr-app -- "<folder>"
+cargo build --release -p cullr-app
+.\target\release\cullr.exe
 ```
 
-See [Releasing](docs/RELEASING.md) and the [Windows QA checklist](docs/QA.md).
+The [architecture map](ARCHITECTURE.md) covers the workspace crates. See the [contribution guide](CONTRIBUTING.md) for development checks and the [release guide](docs/RELEASING.md) for building the installer and publishing both packages.
 
 ## License
 
-Licensed under either the [MIT license](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE) at your option.
-
-Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in Cullr by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option.
