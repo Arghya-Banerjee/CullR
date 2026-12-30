@@ -19,6 +19,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Fix the Windows engine build by converting the storage seek-penalty flag to a Rust boolean and removing stale imports.
 - Fix strict Clippy diagnostics in engine startup, safe moves, and sidecar watching.
 - Fix desktop warnings for stroke widths, statement formatting, and ownership.
+- Preserve third-party attribute line endings when editing adjacent XMP fields.
 
 ## [0.1.0] - 2026-12-29
 

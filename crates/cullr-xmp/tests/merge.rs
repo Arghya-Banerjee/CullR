@@ -64,6 +64,28 @@ fn applies_the_patch_matrix_and_preserves_third_party_lines() {
 }
 
 #[test]
+fn preserves_crlf_before_adjacent_edited_attributes() {
+    let source = concat!(
+        r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">"#, "\r\n",
+        r#"  <rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:other="urn:other""#, "\r\n",
+        "    other:mark='intact'  \r\n",
+        r#"    xmp:Rating="4" xmp:Label="Green"/>"#, "\r\n",
+        "</rdf:RDF>",
+    );
+    let patch = XmpPatch {
+        rating: Some(Rating::try_from(5).unwrap()),
+        label: Some(Label::None),
+        ..XmpPatch::default()
+    };
+    let merged = merge_into(source.as_bytes(), &patch, "0.1.0").unwrap();
+    let xml = std::str::from_utf8(&merged.bytes).unwrap();
+    assert!(xml.contains("    other:mark='intact'  \r\n"));
+    let updated = parse_xmp(&merged.bytes).unwrap();
+    assert_eq!(updated.rating, Some(5));
+    assert_eq!(updated.label, None);
+}
+
+#[test]
 fn retains_other_languages_and_resolves_conflicting_prefixes() {
     let title = XmpPatch { title: Some("Updated".into()), ..XmpPatch::default() };
     let original = include_bytes!("fixtures/multilang_title.xmp");

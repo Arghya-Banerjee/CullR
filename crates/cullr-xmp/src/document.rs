@@ -87,8 +87,12 @@ impl<'a> Document<'a> {
                             .map_err(|error| malformed(cursor, &error))?
                             .into_owned();
                         let (resolved, _) = reader.resolver().resolve_attribute(attribute.key);
-                        let start = cursor;
-                        cursor += bytes[cursor..end].iter().position(|&byte| byte == b'=')
+                        let remaining = &bytes[cursor..end];
+                        let leading = &remaining[..remaining.len() - remaining.trim_ascii_start().len()];
+                        // An attribute edit must leave the preceding line and its ending intact.
+                        let start = leading.iter().rposition(|&byte| matches!(byte, b'\r' | b'\n'))
+                            .map_or(cursor, |line_end| cursor + line_end + 1);
+                        cursor += remaining.iter().position(|&byte| byte == b'=')
                             .ok_or_else(|| malformed(cursor, "missing equals after attribute"))? + 1;
                         cursor += bytes[cursor..end].iter().take_while(|byte| byte.is_ascii_whitespace()).count();
                         cursor += attribute.value.len() + 2;
