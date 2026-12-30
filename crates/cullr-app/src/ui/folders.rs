@@ -25,6 +25,7 @@ pub(crate) struct FolderActions {
     pub(crate) rescan: bool,
 }
 
+#[derive(Clone, Copy)]
 struct FolderRow<'a> {
     path: &'a Path,
     count: Option<u32>,

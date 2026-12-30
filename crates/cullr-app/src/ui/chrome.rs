@@ -98,6 +98,7 @@ fn interact_edge(ctx: &Context, index: usize, min: Pos2, max: Pos2, direction: R
         });
 }
 
+#[derive(Clone, Copy)]
 pub(crate) enum SplitEdge {
     LeftRail,
     RightRail,

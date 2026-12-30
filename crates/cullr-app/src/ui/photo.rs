@@ -25,6 +25,7 @@ pub(crate) fn filmstrip(ui: &mut Ui, session: &mut Session, textures: &Textures,
     gallery(ui, session, textures, Gallery { size, columns: 1, dim, keep_active, strip: true, markers })
 }
 
+#[derive(Clone, Copy)]
 struct Gallery {
     size: f32,
     columns: usize,
