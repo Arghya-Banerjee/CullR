@@ -1,6 +1,6 @@
 //! Loupe, culling toolbar, read-only photo info and status.
 
-use cullr_core::{Action, ColorLabel, PickStatus, Rating, ViewMode};
+use cullr_core::{Action, ColorLabel, Label, LibraryMetadata, PickStatus, Rating, ViewMode};
 use egui::{Align, Align2, Color32, FontId, Frame, Layout, Rect, RichText, Sense, Ui, vec2};
 
 use crate::{
@@ -46,9 +46,15 @@ pub(crate) fn loupe(ui: &mut Ui, viewport: &mut Viewport, texture: Option<&Textu
 }
 
 pub(crate) fn toolbar(
-    ui: &mut Ui, mode: ViewMode, rating: Rating, pick: PickStatus, label: Option<ColorLabel>,
+    ui: &mut Ui, mode: ViewMode, metadata: Option<&LibraryMetadata>,
     auto_advance: &mut bool, viewport: &mut Viewport, percent: Option<f32>,
 ) -> Option<Action> {
+    let rating = metadata.map_or(Rating::ZERO, |meta| meta.rating);
+    let pick = metadata.map_or(PickStatus::Unflagged, |meta| meta.pick);
+    let label = metadata.and_then(|meta| match &meta.label {
+        Label::Color(color) => Some(*color),
+        _ => None,
+    });
     ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
         let mut action = stars_input(ui, rating, "Set star rating").map(Action::SetRating);
         ui.separator();

@@ -25,6 +25,12 @@ pub(crate) struct FolderActions {
     pub(crate) rescan: bool,
 }
 
+struct FolderRow<'a> {
+    path: &'a Path,
+    count: Option<u32>,
+    expandable: bool,
+}
+
 impl Folders {
     pub(crate) fn show(&mut self, ui: &mut Ui, settings: &mut FilesConfig, active: Option<&Path>) -> FolderActions {
         let mut actions = FolderActions::default();
@@ -38,7 +44,7 @@ impl Folders {
             ui.push_id(heading, |ui| {
                 egui::CollapsingHeader::new(heading).default_open(true).show(ui, |ui| {
                     for path in &list {
-                        self.row(ui, settings, active, path, None, true, &mut actions);
+                        self.row(ui, settings, active, FolderRow { path, count: None, expandable: true }, &mut actions);
                     }
                 });
             });
@@ -47,9 +53,10 @@ impl Folders {
     }
 
     fn row(
-        &mut self, ui: &mut Ui, settings: &mut FilesConfig, active: Option<&Path>, path: &Path,
-        count: Option<u32>, expandable: bool, actions: &mut FolderActions,
+        &mut self, ui: &mut Ui, settings: &mut FilesConfig, active: Option<&Path>,
+        row: FolderRow<'_>, actions: &mut FolderActions,
     ) {
+        let FolderRow { path, count, expandable } = row;
         let expanded = self.expanded.contains(path);
         ui.push_id(path, |ui| {
             ui.horizontal(|ui| {
@@ -73,8 +80,11 @@ impl Folders {
                     }
                     let pinned = settings.pinned_folders.iter().any(|pinned| pinned == path);
                     if ui.button(if pinned { "Unpin" } else { "Pin" }).clicked() {
-                        if pinned { settings.pinned_folders.retain(|pinned| pinned != path) }
-                        else { settings.pinned_folders.push(path.to_owned()) }
+                        if pinned {
+                            settings.pinned_folders.retain(|pinned| pinned != path);
+                        } else {
+                            settings.pinned_folders.push(path.to_owned());
+                        }
                         ui.close();
                     }
                     if ui.button("Show in Explorer").clicked() {
@@ -87,7 +97,7 @@ impl Folders {
                 if let Some(children) = self.children.get(path).cloned() {
                     ui.indent("children", |ui| {
                         for child in &children {
-                            self.row(ui, settings, active, &child.path, Some(child.image_count), child.has_children, actions);
+                            self.row(ui, settings, active, FolderRow { path: &child.path, count: Some(child.image_count), expandable: child.has_children }, actions);
                         }
                     });
                 } else if self.requested.insert(path.to_owned()) {

@@ -4,7 +4,7 @@ use cullr_core::ViewMode;
 use egui::{Align, Align2, Context, CursorIcon, FontId, Frame, Id, Layout, Order, Pos2, Rect, Sense, Stroke, TextEdit, TopBottomPanel, ViewportCommand, pos2, vec2};
 use egui::viewport::ResizeDirection;
 
-use crate::{state::layout::CHROME_HEIGHT, theme};
+use crate::{state::layout::{CHROME_HEIGHT, DEFAULT_FILMSTRIP, DEFAULT_LEFT, DEFAULT_RIGHT}, theme};
 
 pub(crate) struct Chrome {
     pub(crate) open: bool,
@@ -98,7 +98,18 @@ fn interact_edge(ctx: &Context, index: usize, min: Pos2, max: Pos2, direction: R
         });
 }
 
-pub(crate) fn splitter(ui: &mut egui::Ui, id: &str, rect: Rect, x_axis: bool, size: &mut u16, bounds: (u16, u16), default: u16, sign: f32) {
+pub(crate) enum SplitEdge {
+    LeftRail,
+    RightRail,
+    Filmstrip,
+}
+
+pub(crate) fn splitter(ui: &mut egui::Ui, rect: Rect, size: &mut u16, edge: SplitEdge) {
+    let (id, x_axis, bounds, default, sign) = match edge {
+        SplitEdge::LeftRail => ("left_split", true, (160, 380), DEFAULT_LEFT, 1.0),
+        SplitEdge::RightRail => ("right_split", true, (220, 420), DEFAULT_RIGHT, -1.0),
+        SplitEdge::Filmstrip => ("strip_split", false, (76, 240), DEFAULT_FILMSTRIP, -1.0),
+    };
     let cursor = if x_axis { CursorIcon::ResizeHorizontal } else { CursorIcon::ResizeVertical };
     let response = ui.interact(rect, ui.make_persistent_id(id), Sense::click_and_drag()).on_hover_cursor(cursor);
     if response.double_clicked() {

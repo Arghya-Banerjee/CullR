@@ -1,6 +1,6 @@
 //! Virtualized photo lists and the shared zero-radius tile painter.
 
-use cullr_core::{Catalog, ImageId, Label, PickStatus, Rating};
+use cullr_core::{ImageId, Label, PickStatus, Rating};
 use egui::{Align, Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, ScrollArea, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use crate::{state::session::Session, textures::{Texture, Textures}, theme};
@@ -35,7 +35,7 @@ struct Gallery {
 }
 
 fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gallery) -> Shown {
-    let Gallery { size, columns, dim, keep_active, strip, markers } = options;
+    let Gallery { size, columns, keep_active, strip, markers, .. } = options;
     let mut shown = Shown { visible: Vec::new(), overscan: Vec::new(), columns, open: false };
     let axis = if strip { ScrollArea::horizontal() } else { ScrollArea::vertical() };
     let row_height = size + if strip { STRIP_CAPTION } else { GRID_CAPTION };
@@ -54,14 +54,16 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
             let (first, end_index) = if strip { (group, group + 1) } else { (group * columns, ((group + 1) * columns).min(session.view.len())) };
             for index in first..end_index {
                 let id = session.view[index];
-                if (start..end).contains(&group) { shown.visible.push(id) } else { shown.overscan.push(id) }
-                tile(ui.painter(), cell(rect.min, index, columns, size, row_height, strip), size, strip,
-                    &session.catalog, id, textures.thumb(id), session.selection.active() == Some(id),
-                    session.selection.selected_contains(id), dim, session.query.grouped);
+                if (start..end).contains(&group) {
+                    shown.visible.push(id);
+                } else {
+                    shown.overscan.push(id);
+                }
+                let bounds = cell(rect.min, index, columns, size, row_height, strip);
+                tile(ui.painter(), bounds, &options, session, id, textures.thumb(id));
                 if let Some((select, candidate)) = markers {
                     let marker = if id == select { Some("S") } else if id == candidate { Some("C") } else { None };
                     if let Some(marker) = marker {
-                        let bounds = cell(rect.min, index, columns, size, row_height, strip);
                         ui.painter().rect_filled(Rect::from_min_size(bounds.min + vec2(2.0, 2.0), vec2(15.0, 15.0)), 0.0, theme::MATTE);
                         ui.painter().text(bounds.min + vec2(9.5, 9.5), Align2::CENTER_CENTER, marker, FontId::proportional(10.0), theme::PRIMARY);
                     }
@@ -106,14 +108,16 @@ fn cell(origin: Pos2, index: usize, columns: usize, size: f32, row_height: f32, 
 }
 
 fn tile(
-    painter: &Painter, rect: Rect, size: f32, strip: bool, catalog: &Catalog, id: ImageId,
-    texture: Option<&Texture>, active: bool, selected: bool, rejected_alpha: f32, grouped: bool,
+    painter: &Painter, rect: Rect, gallery: &Gallery, session: &Session, id: ImageId,
+    texture: Option<&Texture>,
 ) {
-    let Some(entry) = catalog.entry(id) else { return };
-    let Some(metadata) = catalog.metadata(id) else { return };
-    let alpha = if metadata.pick == PickStatus::Rejected { rejected_alpha } else { 1.0 };
+    let Some(entry) = session.catalog.entry(id) else { return };
+    let Some(metadata) = session.catalog.metadata(id) else { return };
+    let active = session.selection.active() == Some(id);
+    let selected = session.selection.selected_contains(id);
+    let alpha = if metadata.pick == PickStatus::Rejected { gallery.dim } else { 1.0 };
     let tile = rect.shrink(1.0);
-    let frame = Rect::from_min_max(tile.min, pos2(tile.right(), tile.top() + size - 2.0));
+    let frame = Rect::from_min_max(tile.min, pos2(tile.right(), tile.top() + gallery.size - 2.0));
     painter.rect_filled(tile, 0.0, if selected { theme::ELEVATED } else { theme::PANEL });
     painter.rect_filled(frame, 0.0, theme::CHROME);
     if let Some(texture) = texture {
@@ -123,10 +127,10 @@ fn tile(
         clipped_text(painter, frame.shrink(5.0), message, theme::SECONDARY, Align2::CENTER_CENTER);
     }
     let caption = Rect::from_min_max(pos2(tile.left() + 4.0, frame.bottom()), tile.max);
-    if !strip {
+    if !gallery.strip {
         let name = Rect::from_min_size(caption.min, vec2((caption.width() - 4.0).max(1.0), 17.0));
         clipped_text(painter, name, &entry.file_name, if active { theme::PRIMARY } else { theme::SECONDARY }, Align2::LEFT_CENTER);
-        if grouped && entry.companion.is_some() && caption.width() >= 96.0 {
+        if session.query.grouped && entry.companion.is_some() && caption.width() >= 96.0 {
             painter.text(pos2(caption.right() - 4.0, caption.bottom() - 8.0), Align2::RIGHT_CENTER,
                 "RAW+JPG", FontId::proportional(9.0), theme::SECONDARY);
         }
@@ -145,8 +149,7 @@ fn tile(
 }
 
 pub(crate) fn clipped_text(painter: &Painter, area: Rect, text: &str, color: Color32, align: Align2) {
-    let job = egui::text::LayoutJob::simple_singleline(text.to_owned(), FontId::proportional(11.0), color);
-    let mut job = job;
+    let mut job = egui::text::LayoutJob::simple_singleline(text.to_owned(), FontId::proportional(11.0), color);
     job.wrap.max_width = area.width();
     job.wrap.max_rows = 1;
     let galley = painter.layout_job(job);

@@ -158,8 +158,8 @@ impl CullrApp {
             TopBottomPanel::bottom("filmstrip").exact_height(f32::from(size))
                 .frame(Frame::NONE.fill(theme::CHROME)).show(ctx, |ui| {
                     let body = ui.max_rect();
-                    ui::chrome::splitter(ui, "strip_split", Rect::from_min_max(body.min, pos2(body.right(), body.top() + 5.0)),
-                        false, &mut self.config.ui.filmstrip_height, (76, 240), layout::DEFAULT_FILMSTRIP, -1.0);
+                    ui::chrome::splitter(ui, Rect::from_min_max(body.min, pos2(body.right(), body.top() + 5.0)),
+                        &mut self.config.ui.filmstrip_height, ui::chrome::SplitEdge::Filmstrip);
                     ui.horizontal(|ui| {
                         if ui.small_button("▾").on_hover_text("Collapse filmstrip").clicked() {
                             self.config.ui.filmstrip_collapsed = true;
@@ -245,11 +245,8 @@ impl CullrApp {
                 }
             });
             let active = self.session.selection.active().and_then(|id| self.session.catalog.metadata(id));
-            let rating = active.map_or(cullr_core::Rating::ZERO, |meta| meta.rating);
-            let pick = active.map_or(cullr_core::PickStatus::Unflagged, |meta| meta.pick);
-            let label = active.and_then(|meta| match &meta.label { cullr_core::Label::Color(color) => Some(*color), _ => None });
             let percent = self.display_texture().map(|texture| self.loupe.scale(self.loupe_rect, vec2(texture.dimensions.0 as f32, texture.dimensions.1 as f32), ctx.pixels_per_point()) * ctx.pixels_per_point() * 100.0);
-            if let Some(action) = workspace::toolbar(ui, self.config.view.mode, rating, pick, label, &mut self.config.ui.auto_advance, &mut self.loupe, percent) {
+            if let Some(action) = workspace::toolbar(ui, self.config.view.mode, active, &mut self.config.ui.auto_advance, &mut self.loupe, percent) {
                 self.action(ctx, action, false);
             }
             if self.config.view.mode == ViewMode::Compare {
@@ -299,8 +296,8 @@ impl CullrApp {
             SidePanel::left("left_rail").exact_width(width).resizable(false).show(ctx, |ui| {
                 self.folders_panel(ui);
                 let rect = ui.max_rect();
-                ui::chrome::splitter(ui, "left_split", Rect::from_min_max(pos2(rect.right() - 3.0, rect.top()), pos2(rect.right() + 2.0, rect.bottom())),
-                    true, &mut self.config.ui.left_rail_width, (160, 380), layout::DEFAULT_LEFT, 1.0);
+                ui::chrome::splitter(ui, Rect::from_min_max(pos2(rect.right() - 3.0, rect.top()), pos2(rect.right() + 2.0, rect.bottom())),
+                    &mut self.config.ui.left_rail_width, ui::chrome::SplitEdge::LeftRail);
             });
         }
         if self.config.ui.right_rail_collapsed {
@@ -326,8 +323,8 @@ impl CullrApp {
                     }
                 });
                 let rect = ui.max_rect();
-                ui::chrome::splitter(ui, "right_split", Rect::from_min_max(pos2(rect.left() - 2.0, rect.top()), pos2(rect.left() + 3.0, rect.bottom())),
-                    true, &mut self.config.ui.right_rail_width, (220, 420), layout::DEFAULT_RIGHT, -1.0);
+                ui::chrome::splitter(ui, Rect::from_min_max(pos2(rect.left() - 2.0, rect.top()), pos2(rect.left() + 3.0, rect.bottom())),
+                    &mut self.config.ui.right_rail_width, ui::chrome::SplitEdge::RightRail);
             });
         }
     }
@@ -364,11 +361,9 @@ impl CullrApp {
                 }
                 if let Some(folder) = actions.open {
                     self.open(Open { folder, select: None });
-                } else if actions.rescan {
-                    if let Some(folder) = self.session.root.clone() {
-                        let select = self.session.selection.active().and_then(|id| self.session.catalog.entry(id)).map(|entry| entry.path.clone());
-                        self.open(Open { folder, select });
-                    }
+                } else if actions.rescan && let Some(folder) = self.session.root.clone() {
+                    let select = self.session.selection.active().and_then(|id| self.session.catalog.entry(id)).map(|entry| entry.path.clone());
+                    self.open(Open { folder, select });
                 }
             });
             egui::CollapsingHeader::new("Filters").default_open(true).show(ui, |ui| {
