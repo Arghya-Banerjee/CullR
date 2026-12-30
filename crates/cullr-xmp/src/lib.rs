@@ -41,7 +41,10 @@ pub fn read_sidecar(path: &Path) -> Result<Option<XmpData>> {
 
 /// Reads the current sidecar, merges only changed fields and atomically saves it.
 pub fn apply_patch(path: &Path, patch: &XmpPatch, toolkit: &str) -> Result<ApplyOutcome> {
-    let unchanged = ApplyOutcome { written: false, hash: None };
+    let unchanged = ApplyOutcome {
+        written: false,
+        hash: None,
+    };
     if patch.is_empty() {
         return Ok(unchanged);
     }
@@ -56,13 +59,19 @@ pub fn apply_patch(path: &Path, patch: &XmpPatch, toolkit: &str) -> Result<Apply
         None => render_new(patch, toolkit).into_bytes(),
     };
     let outcome = write_atomic(path, &bytes)?;
-    Ok(ApplyOutcome { written: true, hash: Some(outcome.hash) })
+    Ok(ApplyOutcome {
+        written: true,
+        hash: Some(outcome.hash),
+    })
 }
 
 fn read_bytes(path: &Path) -> Result<Option<Vec<u8>>> {
     match fs::read(path) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(source) => Err(Error::Io { path: path.to_owned(), source }),
+        Err(source) => Err(Error::Io {
+            path: path.to_owned(),
+            source,
+        }),
     }
 }

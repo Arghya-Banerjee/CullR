@@ -1,8 +1,10 @@
 //! Coordinator ownership, request dispatch and result batching.
 
 use std::{
-    collections::{HashMap, HashSet}, path::PathBuf,
-    sync::atomic::Ordering, time::{Duration, Instant, SystemTime},
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+    sync::atomic::Ordering,
+    time::{Duration, Instant, SystemTime},
 };
 
 use crossbeam_channel::{Receiver, Sender, select, tick, unbounded};
@@ -11,9 +13,14 @@ use cullr_decode::DecodeError;
 
 use crate::{
     Command, EngineConfig, Event, FolderInfo, MetadataItem, Notifier, Request, ShutdownReport,
-    cache::{Cache, Pixels}, delete, diskcache, jobs::{self, Finished, Outcome, Work}, platform,
-    scheduler::{Job, Key, Kind, Lane, Scheduler}, session::{Notices, Session},
-    watcher::RecentWrites, xmp_writer::{self, Writer},
+    cache::{Cache, Pixels},
+    delete, diskcache,
+    jobs::{self, Finished, Outcome, Work},
+    platform,
+    scheduler::{Job, Key, Kind, Lane, Scheduler},
+    session::{Notices, Session},
+    watcher::RecentWrites,
+    xmp_writer::{self, Writer},
 };
 
 mod changes;
@@ -51,19 +58,40 @@ struct State {
     folders: FolderCache,
 }
 
-pub(crate) fn run(config: EngineConfig, notify: Notifier, events: Sender<Event>, requests: &Receiver<Request>) {
+pub(crate) fn run(
+    config: EngineConfig,
+    notify: Notifier,
+    events: Sender<Event>,
+    requests: &Receiver<Request>,
+) {
     let recent = RecentWrites::default();
-    let write = xmp_writer::start(config.toolkit.clone(), recent.clone(), events.clone(), notify.clone()).ok();
+    let write = xmp_writer::start(
+        config.toolkit.clone(),
+        recent.clone(),
+        events.clone(),
+        notify.clone(),
+    )
+    .ok();
     let (work, worker_requests) = unbounded();
     let (worker_output, results) = unbounded();
     let disk = config.disk_cache.clone().and_then(diskcache::start);
-    let requested_workers = config.workers.unwrap_or_else(|| {
-        std::thread::available_parallelism().map_or(2, |count| count.get().saturating_sub(1)).clamp(2, 12)
-    }).clamp(1, 12);
+    let requested_workers = config
+        .workers
+        .unwrap_or_else(|| {
+            std::thread::available_parallelism()
+                .map_or(2, |count| count.get().saturating_sub(1))
+                .clamp(2, 12)
+        })
+        .clamp(1, 12);
     let mut workers = Vec::new();
     for index in 0..requested_workers {
         let client = disk.as_ref().map(|(client, _)| client.clone());
-        match jobs::spawn(index + 1, worker_requests.clone(), worker_output.clone(), client) {
+        match jobs::spawn(
+            index + 1,
+            worker_requests.clone(),
+            worker_output.clone(),
+            client,
+        ) {
             Ok(worker) => workers.push(worker),
             Err(error) => tracing::warn!(%error, "could not start a decode worker"),
         }
@@ -71,10 +99,24 @@ pub(crate) fn run(config: EngineConfig, notify: Notifier, events: Sender<Event>,
     drop(worker_requests);
     drop(worker_output);
     let mut state = State {
-        cache: Cache::new(config.ram_budget_bytes), config, notify, events, recent, write, work,
-        session: None, next_session: 0, scheduler: Scheduler::default(), worker_count: workers.len(),
-        busy: 0, navigation: None, visible: None, meta: Vec::new(), last_poll: Instant::now(),
-        folders: HashMap::new(), metadata_loaded: HashSet::new(),
+        cache: Cache::new(config.ram_budget_bytes),
+        config,
+        notify,
+        events,
+        recent,
+        write,
+        work,
+        session: None,
+        next_session: 0,
+        scheduler: Scheduler::default(),
+        worker_count: workers.len(),
+        busy: 0,
+        navigation: None,
+        visible: None,
+        meta: Vec::new(),
+        last_poll: Instant::now(),
+        folders: HashMap::new(),
+        metadata_loaded: HashSet::new(),
     };
     let timer = tick(Duration::from_millis(16));
     let reply = loop {
@@ -104,8 +146,14 @@ pub(crate) fn run(config: EngineConfig, notify: Notifier, events: Sender<Event>,
         state.dispatch();
     };
     state.close();
-    let deadline = reply.as_ref().map_or_else(|| Instant::now() + Duration::from_secs(3), |(deadline, _)| *deadline);
-    let report = state.write.take().map_or_else(ShutdownReport::default, |writer| writer.stop(deadline));
+    let deadline = reply.as_ref().map_or_else(
+        || Instant::now() + Duration::from_secs(3),
+        |(deadline, _)| *deadline,
+    );
+    let report = state
+        .write
+        .take()
+        .map_or_else(ShutdownReport::default, |writer| writer.stop(deadline));
     drop(state.work);
     for worker in workers {
         let _ = worker.join();
@@ -132,31 +180,80 @@ impl State {
 
     fn command(&mut self, command: Command) {
         match command {
-            Command::OpenFolder { path, include_subfolders, group_raw_jpeg: _ } => self.open(path, include_subfolders),
+            Command::OpenFolder {
+                path,
+                include_subfolders,
+                group_raw_jpeg: _,
+            } => self.open(path, include_subfolders),
             Command::CloseFolder => self.close(),
             Command::Rescan => self.reconcile(Notices::rescan()),
-            Command::Navigate { session, active, mut neighbors, display_long_edge, want_full, compare_candidate } => {
+            Command::Navigate {
+                session,
+                active,
+                mut neighbors,
+                display_long_edge,
+                want_full,
+                compare_candidate,
+            } => {
                 if let Some(folder) = self.session.as_ref().filter(|folder| folder.id == session) {
                     let epoch = folder.nav.fetch_add(1, Ordering::Relaxed) + 1;
-                    neighbors.truncate(usize::from(self.config.prefetch_ahead) + usize::from(self.config.prefetch_behind));
-                    self.navigation = Some(Navigation { active, neighbors, edge: display_long_edge.max(1), full: want_full, candidate: compare_candidate, epoch });
+                    neighbors.truncate(
+                        usize::from(self.config.prefetch_ahead)
+                            + usize::from(self.config.prefetch_behind),
+                    );
+                    self.navigation = Some(Navigation {
+                        active,
+                        neighbors,
+                        edge: display_long_edge.max(1),
+                        full: want_full,
+                        candidate: compare_candidate,
+                        epoch,
+                    });
                     self.schedule_navigation();
                 }
             }
-            Command::VisibleThumbs { session, visible, overscan, bucket } => {
-                if self.session.as_ref().is_some_and(|folder| folder.id == session) {
+            Command::VisibleThumbs {
+                session,
+                visible,
+                overscan,
+                bucket,
+            } => {
+                if self
+                    .session
+                    .as_ref()
+                    .is_some_and(|folder| folder.id == session)
+                {
                     self.scheduler.demote_thumbnails();
                     self.visible = Some((visible, overscan, bucket));
                     self.schedule_visible();
                 }
             }
-            Command::WriteXmp { session, sidecar, patch } => self.queue_write(session, sidecar, patch),
-            Command::Delete { session, items, mode } => self.delete(session, &items, mode),
-            Command::ListDrives => self.send(Event::Drives { drives: platform::list_drives() }),
+            Command::WriteXmp {
+                session,
+                sidecar,
+                patch,
+            } => self.queue_write(session, sidecar, patch),
+            Command::Delete {
+                session,
+                items,
+                mode,
+            } => self.delete(session, &items, mode),
+            Command::ListDrives => self.send(Event::Drives {
+                drives: platform::list_drives(),
+            }),
             Command::ListSubfolders { path } => {
-                let modified = std::fs::metadata(&path).and_then(|metadata| metadata.modified()).ok();
-                if let Some((_, children)) = self.folders.get(&path).filter(|(timestamp, _)| Some(*timestamp) == modified) {
-                    self.send(Event::Subfolders { path, children: children.clone() });
+                let modified = std::fs::metadata(&path)
+                    .and_then(|metadata| metadata.modified())
+                    .ok();
+                if let Some((_, children)) = self
+                    .folders
+                    .get(&path)
+                    .filter(|(timestamp, _)| Some(*timestamp) == modified)
+                {
+                    self.send(Event::Subfolders {
+                        path,
+                        children: children.clone(),
+                    });
                 } else {
                     let _ = self.work.send(Work::Folders(path));
                 }
@@ -174,19 +271,34 @@ impl State {
         self.next_session = self.next_session.wrapping_add(1);
         let id = SessionId(self.next_session);
         let mut session = Session::open(id, root.clone(), recursive, self.worker_count);
-        self.send(Event::FolderOpened { session: id, root: root.clone() });
+        self.send(Event::FolderOpened {
+            session: id,
+            root: root.clone(),
+        });
         if session.read_only {
             self.send(Event::FolderReadOnly { session: id, root });
         }
         if let Err(error) = session.scan_initial(|event| self.send(event)) {
-            self.error(format!("could not scan {}: {error}", session.root.display()));
+            self.error(format!(
+                "could not scan {}: {error}",
+                session.root.display()
+            ));
         }
-        let ids: Vec<_> = session.entries.iter().flatten().map(|entry| entry.id).collect();
+        let ids: Vec<_> = session
+            .entries
+            .iter()
+            .flatten()
+            .map(|entry| entry.id)
+            .collect();
         self.session = Some(session);
         for id in ids {
             self.request(id, Kind::Metadata, Lane::Background);
             if self.config.disk_cache.is_some() {
-                self.request(id, Kind::Pixels(Product::Thumb(ThumbBucket::M512)), Lane::Background);
+                self.request(
+                    id,
+                    Kind::Pixels(Product::Thumb(ThumbBucket::M512)),
+                    Lane::Background,
+                );
             }
         }
     }
@@ -239,8 +351,12 @@ impl State {
         if kind == Kind::Metadata && self.metadata_loaded.contains(&id) {
             return;
         }
-        let Some(session) = self.session.as_ref() else { return };
-        let Some(entry) = session.lookup(id) else { return };
+        let Some(session) = self.session.as_ref() else {
+            return;
+        };
+        let Some(entry) = session.lookup(id) else {
+            return;
+        };
         if let Kind::Pixels(product) = kind
             && let Some(pixels) = self.cache.get((session.id, id, product))
         {
@@ -248,19 +364,38 @@ impl State {
             return;
         }
         let epoch = if lane <= Lane::Prefetch {
-            self.navigation.as_ref().map(|nav| (session.nav.clone(), nav.epoch))
+            self.navigation
+                .as_ref()
+                .map(|nav| (session.nav.clone(), nav.epoch))
         } else {
             None
         };
-        let key = Key { session: session.id, id, kind };
-        self.scheduler.push(Job { key, entry: entry.clone(), lane, epoch });
+        let key = Key {
+            session: session.id,
+            id,
+            kind,
+        };
+        self.scheduler.push(Job {
+            key,
+            entry: entry.clone(),
+            lane,
+            epoch,
+        });
     }
 
     fn dispatch(&mut self) {
-        let Some(session) = self.session.as_ref().filter(|session| !session.offline) else { return };
+        let Some(session) = self.session.as_ref().filter(|session| !session.offline) else {
+            return;
+        };
         while self.busy < self.worker_count {
-            let Some(job) = self.scheduler.pop() else { break };
-            if self.work.send(Work::Photo(job, session.gate.clone())).is_err() {
+            let Some(job) = self.scheduler.pop() else {
+                break;
+            };
+            if self
+                .work
+                .send(Work::Photo(job, session.gate.clone()))
+                .is_err()
+            {
                 break;
             }
             self.busy += 1;
@@ -273,7 +408,9 @@ impl State {
             Finished::Folders(path, children) => {
                 match children {
                     Ok(children) => {
-                        if let Ok(time) = std::fs::metadata(&path).and_then(|metadata| metadata.modified()) {
+                        if let Ok(time) =
+                            std::fs::metadata(&path).and_then(|metadata| metadata.modified())
+                        {
                             self.folders.insert(path.clone(), (time, children.clone()));
                         }
                         self.send(Event::Subfolders { path, children });
@@ -286,10 +423,17 @@ impl State {
         self.busy = self.busy.saturating_sub(1);
         let key = job.key;
         self.scheduler.finish(key);
-        let Some(folder) = self.session.as_ref().filter(|folder| folder.id == key.session) else { return };
+        let Some(folder) = self
+            .session
+            .as_ref()
+            .filter(|folder| folder.id == key.session)
+        else {
+            return;
+        };
         let valid = folder.lookup(key.id).is_some_and(|current| {
             current.file.modified == job.entry.file.modified
-                && current.file.size == job.entry.file.size && current.file.path == job.entry.file.path
+                && current.file.size == job.entry.file.size
+                && current.file.path == job.entry.file.path
         });
         if !valid {
             self.schedule_navigation();
@@ -310,7 +454,8 @@ impl State {
                     return;
                 }
                 let provisional = !pixels.image.is_final();
-                self.cache.put((key.session, key.id, product), pixels.clone());
+                self.cache
+                    .put((key.session, key.id, product), pixels.clone());
                 self.emit_pixels(key.session, key.id, product, pixels);
                 if let Product::Display(edge) = product
                     && provisional
@@ -330,7 +475,10 @@ impl State {
                 }
                 if !matches!(key.kind, Kind::Develop(_)) {
                     self.send(Event::DecodeFailed {
-                        session: key.session, id: key.id, reason: error.to_string(), codec_missing: matches!(error, DecodeError::CodecMissing(_)),
+                        session: key.session,
+                        id: key.id,
+                        reason: error.to_string(),
+                        codec_missing: matches!(error, DecodeError::CodecMissing(_)),
                     });
                 }
             }
@@ -339,13 +487,28 @@ impl State {
 
     fn emit_pixels(&self, session: SessionId, id: ImageId, product: Product, pixels: Pixels) {
         match product {
-            Product::Thumb(bucket) => self.send(Event::Thumb { session, id, bucket, image: pixels.image }),
+            Product::Thumb(bucket) => self.send(Event::Thumb {
+                session,
+                id,
+                bucket,
+                image: pixels.image,
+            }),
             Product::Display(_) => {
                 if let Some(histogram) = pixels.histogram {
-                    self.send(Event::Display { session, id, is_final: pixels.image.is_final(), image: pixels.image, histogram });
+                    self.send(Event::Display {
+                        session,
+                        id,
+                        is_final: pixels.image.is_final(),
+                        image: pixels.image,
+                        histogram,
+                    });
                 }
             }
-            Product::Full => self.send(Event::Full { session, id, image: pixels.image }),
+            Product::Full => self.send(Event::Full {
+                session,
+                id,
+                image: pixels.image,
+            }),
         }
     }
 

@@ -5,7 +5,11 @@ use cullr_core::{FileFormat, RawKind};
 pub(crate) fn format(header: &[u8], extension: FileFormat) -> FileFormat {
     let detected = detect(header, extension).unwrap_or(extension);
     if detected != extension {
-        tracing::debug!(?extension, ?detected, "file signature differs from extension");
+        tracing::debug!(
+            ?extension,
+            ?detected,
+            "file signature differs from extension"
+        );
     }
     detected
 }
@@ -23,11 +27,18 @@ fn detect(header: &[u8], extension: FileFormat) -> Option<FileFormat> {
         FileFormat::Raw(RawKind::Raf)
     } else if header.starts_with(b"IIU\0") {
         FileFormat::Raw(RawKind::Rw2)
-    } else if [b"IIRO", b"IIRS", b"MMOR"].iter().any(|tag| header.starts_with(*tag)) {
+    } else if [b"IIRO", b"IIRS", b"MMOR"]
+        .iter()
+        .any(|tag| header.starts_with(*tag))
+    {
         FileFormat::Raw(RawKind::Orf)
     } else if header.starts_with(b"II*\0") || header.starts_with(b"MM\0*") {
         match extension {
-            FileFormat::Raw(kind) if !matches!(kind, RawKind::Cr3 | RawKind::Raf | RawKind::Rw2) => extension,
+            FileFormat::Raw(kind)
+                if !matches!(kind, RawKind::Cr3 | RawKind::Raf | RawKind::Rw2) =>
+            {
+                extension
+            }
             _ => FileFormat::Tiff,
         }
     } else if header.get(4..8) == Some(b"ftyp") {

@@ -19,7 +19,10 @@ const FIXTURES: &[&[u8]] = &[
 fn applies_the_patch_matrix_and_preserves_third_party_lines() {
     let rating = Rating::try_from(5).unwrap();
     let patches = [
-        XmpPatch { rating: Some(rating), ..XmpPatch::default() },
+        XmpPatch {
+            rating: Some(rating),
+            ..XmpPatch::default()
+        },
         XmpPatch {
             rating: Some(rating),
             label: Some(Label::Custom("O'Connor & \"Partners\"".into())),
@@ -66,10 +69,13 @@ fn applies_the_patch_matrix_and_preserves_third_party_lines() {
 #[test]
 fn preserves_crlf_before_adjacent_edited_attributes() {
     let source = concat!(
-        r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">"#, "\r\n",
-        r#"  <rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:other="urn:other""#, "\r\n",
+        r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">"#,
+        "\r\n",
+        r#"  <rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:other="urn:other""#,
+        "\r\n",
         "    other:mark='intact'  \r\n",
-        r#"    xmp:Rating="4" xmp:Label="Green"/>"#, "\r\n",
+        r#"    xmp:Rating="4" xmp:Label="Green"/>"#,
+        "\r\n",
         "</rdf:RDF>",
     );
     let patch = XmpPatch {
@@ -87,14 +93,23 @@ fn preserves_crlf_before_adjacent_edited_attributes() {
 
 #[test]
 fn retains_other_languages_and_resolves_conflicting_prefixes() {
-    let title = XmpPatch { title: Some("Updated".into()), ..XmpPatch::default() };
+    let title = XmpPatch {
+        title: Some("Updated".into()),
+        ..XmpPatch::default()
+    };
     let original = include_bytes!("fixtures/multilang_title.xmp");
     let merged = merge_into(original, &title, "0.1.0").unwrap();
     let text = std::str::from_utf8(&merged.bytes).unwrap();
     assert!(text.contains(r#"<rdf:li xml:lang="de-DE">Ein Titel</rdf:li>"#));
-    assert_eq!(parse_xmp(&merged.bytes).unwrap().title.x_default(), Some("Updated"));
+    assert_eq!(
+        parse_xmp(&merged.bytes).unwrap().title.x_default(),
+        Some("Updated")
+    );
 
-    let flag = XmpPatch { pick: Some(PickStatus::Picked), ..XmpPatch::default() };
+    let flag = XmpPatch {
+        pick: Some(PickStatus::Picked),
+        ..XmpPatch::default()
+    };
     let original = include_bytes!("fixtures/rebound_prefix.xmp");
     let merged = merge_into(original, &flag, "0.1.0").unwrap();
     let text = std::str::from_utf8(&merged.bytes).unwrap();
@@ -108,9 +123,15 @@ fn prunes_removed_keywords_and_skips_empty_or_repeated_patches() {
     let no_op = merge_into(fixture, &XmpPatch::default(), "0.1.0").unwrap();
     assert!(!no_op.changed);
     assert_eq!(no_op.bytes.as_slice(), fixture);
-    let patch = XmpPatch { subject: Some(vec!["Portrait".into()]), ..XmpPatch::default() };
+    let patch = XmpPatch {
+        subject: Some(vec!["Portrait".into()]),
+        ..XmpPatch::default()
+    };
     let output = merge_into(fixture, &patch, "0.1.0").unwrap();
-    assert_eq!(parse_xmp(&output.bytes).unwrap().hierarchical_subject, ["People|Portrait"]);
+    assert_eq!(
+        parse_xmp(&output.bytes).unwrap().hierarchical_subject,
+        ["People|Portrait"]
+    );
     assert!(!merge_into(&output.bytes, &patch, "0.1.0").unwrap().changed);
 }
 

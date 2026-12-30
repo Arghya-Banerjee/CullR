@@ -12,7 +12,9 @@ pub struct LangAlt {
 impl LangAlt {
     /// Returns the first x-default value.
     pub fn x_default(&self) -> Option<&str> {
-        self.alternatives.iter().find(|(lang, _)| lang.eq_ignore_ascii_case("x-default"))
+        self.alternatives
+            .iter()
+            .find(|(lang, _)| lang.eq_ignore_ascii_case("x-default"))
             .map(|(_, value)| value.as_str())
     }
 }
@@ -43,10 +45,17 @@ pub struct XmpData {
 impl XmpData {
     /// Converts sidecar values into the catalog's editable metadata.
     pub fn to_library_metadata(&self) -> LibraryMetadata {
-        let rating = self.rating.and_then(|stars| u8::try_from(stars).ok())
-            .and_then(|stars| Rating::try_from(stars).ok()).unwrap_or_default();
+        let rating = self
+            .rating
+            .and_then(|stars| u8::try_from(stars).ok())
+            .and_then(|stars| Rating::try_from(stars).ok())
+            .unwrap_or_default();
         let pick = self.pick.unwrap_or_else(|| {
-            if self.rating == Some(-1) { PickStatus::Rejected } else { PickStatus::Unflagged }
+            if self.rating == Some(-1) {
+                PickStatus::Rejected
+            } else {
+                PickStatus::Unflagged
+            }
         });
         let label = match self.label.as_deref() {
             Some(value) if !value.is_empty() => ColorLabel::from_lightroom_name(value)
@@ -62,8 +71,16 @@ impl XmpData {
             title: self.title.x_default().unwrap_or_default().to_owned(),
             caption: self.description.x_default().unwrap_or_default().to_owned(),
             keywords,
-            creator: self.creator.first().filter(|value| !value.is_empty()).cloned(),
-            copyright: self.rights.x_default().filter(|value| !value.is_empty()).map(str::to_owned),
+            creator: self
+                .creator
+                .first()
+                .filter(|value| !value.is_empty())
+                .cloned(),
+            copyright: self
+                .rights
+                .x_default()
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned),
         }
     }
 }

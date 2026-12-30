@@ -4,24 +4,42 @@ use cullr_core::{Action, ColorLabel, Label, LibraryMetadata, PickStatus, Rating,
 use egui::{Align, Align2, Color32, FontId, Frame, Layout, Rect, RichText, Sense, Ui, vec2};
 
 use crate::{
-    state::{session::Session, viewport::{Viewport, Zoom}},
+    state::{
+        session::Session,
+        viewport::{Viewport, Zoom},
+    },
     textures::Texture,
     theme,
     ui::photo::stars_input,
 };
 
-pub(crate) fn loupe(ui: &mut Ui, viewport: &mut Viewport, texture: Option<&Texture>, fallback: &str, click_zoom: bool) -> Rect {
+pub(crate) fn loupe(
+    ui: &mut Ui,
+    viewport: &mut Viewport,
+    texture: Option<&Texture>,
+    fallback: &str,
+    click_zoom: bool,
+) -> Rect {
     let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
     let painter = ui.painter().with_clip_rect(area);
     painter.rect_filled(area, 0.0, theme::MATTE);
     let Some(texture) = texture else {
         if !fallback.is_empty() {
-            painter.text(area.center(), Align2::CENTER_CENTER, fallback, FontId::proportional(13.0), theme::SECONDARY);
+            painter.text(
+                area.center(),
+                Align2::CENTER_CENTER,
+                fallback,
+                FontId::proportional(13.0),
+                theme::SECONDARY,
+            );
         }
         return area;
     };
     let dpi = ui.ctx().pixels_per_point();
-    let dims = vec2(texture.dimensions.0.max(1) as f32, texture.dimensions.1.max(1) as f32);
+    let dims = vec2(
+        texture.dimensions.0.max(1) as f32,
+        texture.dimensions.1.max(1) as f32,
+    );
     if response.hovered() {
         let wheel = ui.input(|input| input.smooth_scroll_delta.y);
         if wheel.abs() > 0.1 {
@@ -37,17 +55,34 @@ pub(crate) fn loupe(ui: &mut Ui, viewport: &mut Viewport, texture: Option<&Textu
     }
     let rect = viewport.image_rect(area, dims, dpi);
     texture.paint(&painter, rect, 1.0);
-    let scarce = rect.width() * dpi > texture.pixels.0 as f32 + 1.0 && texture.pixels != texture.dimensions;
-    let note = if !texture.final_quality { Some("Preview") } else if scarce { Some("Loading 1:1…") } else { None };
+    let scarce =
+        rect.width() * dpi > texture.pixels.0 as f32 + 1.0 && texture.pixels != texture.dimensions;
+    let note = if !texture.final_quality {
+        Some("Preview")
+    } else if scarce {
+        Some("Loading 1:1…")
+    } else {
+        None
+    };
     if let Some(note) = note {
-        painter.text(area.right_bottom() - vec2(12.0, 12.0), Align2::RIGHT_BOTTOM, note, FontId::proportional(11.0), theme::SECONDARY);
+        painter.text(
+            area.right_bottom() - vec2(12.0, 12.0),
+            Align2::RIGHT_BOTTOM,
+            note,
+            FontId::proportional(11.0),
+            theme::SECONDARY,
+        );
     }
     area
 }
 
 pub(crate) fn toolbar(
-    ui: &mut Ui, mode: ViewMode, metadata: Option<&LibraryMetadata>,
-    auto_advance: &mut bool, viewport: &mut Viewport, percent: Option<f32>,
+    ui: &mut Ui,
+    mode: ViewMode,
+    metadata: Option<&LibraryMetadata>,
+    auto_advance: &mut bool,
+    viewport: &mut Viewport,
+    percent: Option<f32>,
 ) -> Option<Action> {
     let rating = metadata.map_or(Rating::ZERO, |meta| meta.rating);
     let pick = metadata.map_or(PickStatus::Unflagged, |meta| meta.pick);
@@ -70,7 +105,11 @@ pub(crate) fn toolbar(
         ui.separator();
         for color in ColorLabel::ALL {
             let swatch = RichText::new("■").color(theme::label(color)).size(13.0);
-            if ui.selectable_label(label == Some(color), swatch).on_hover_text(color.lightroom_name()).clicked() {
+            if ui
+                .selectable_label(label == Some(color), swatch)
+                .on_hover_text(color.lightroom_name())
+                .clicked()
+            {
                 action = Some(Action::ToggleLabel(color));
             }
         }
@@ -83,7 +122,8 @@ pub(crate) fn toolbar(
             }
         }
         action
-    }).inner
+    })
+    .inner
 }
 
 pub(crate) fn zoom_buttons(ui: &mut Ui, viewport: &mut Viewport) {
@@ -93,24 +133,52 @@ pub(crate) fn zoom_buttons(ui: &mut Ui, viewport: &mut Viewport) {
 }
 
 pub(crate) fn info(ui: &mut Ui, session: &Session) {
-    let Some(entry) = session.selection.active().and_then(|id| session.catalog.entry(id)) else { return };
+    let Some(entry) = session
+        .selection
+        .active()
+        .and_then(|id| session.catalog.entry(id))
+    else {
+        return;
+    };
     ui.label(RichText::new(&entry.file_name).strong());
     row(ui, "Format", &format!("{:?}", entry.format));
-    row(ui, "File size", &format!("{:.1} MB", entry.size as f64 / 1_000_000.0));
+    row(
+        ui,
+        "File size",
+        &format!("{:.1} MB", entry.size as f64 / 1_000_000.0),
+    );
     if let Some(exif) = &entry.exif {
         if exif.dimensions != (0, 0) {
-            row(ui, "Dimensions", &format!("{} × {}", exif.dimensions.0, exif.dimensions.1));
+            row(
+                ui,
+                "Dimensions",
+                &format!("{} × {}", exif.dimensions.0, exif.dimensions.1),
+            );
         }
-        for (key, value) in [("Make", &exif.make), ("Camera", &exif.model), ("Lens", &exif.lens)] {
+        for (key, value) in [
+            ("Make", &exif.make),
+            ("Camera", &exif.model),
+            ("Lens", &exif.lens),
+        ] {
             if let Some(value) = value {
                 row(ui, key, value);
             }
         }
-        if let Some(value) = exif.focal_length_mm { row(ui, "Focal length", &format!("{value:.1} mm")); }
-        if let Some(value) = exif.aperture { row(ui, "Aperture", &format!("f/{value:.1}")); }
-        if let Some(value) = exif.exposure { row(ui, "Exposure", &value.to_string()); }
-        if let Some(value) = exif.iso { row(ui, "ISO", &value.to_string()); }
-        if let Some(value) = exif.capture_time { row(ui, "Capture time", &value.to_string()); }
+        if let Some(value) = exif.focal_length_mm {
+            row(ui, "Focal length", &format!("{value:.1} mm"));
+        }
+        if let Some(value) = exif.aperture {
+            row(ui, "Aperture", &format!("f/{value:.1}"));
+        }
+        if let Some(value) = exif.exposure {
+            row(ui, "Exposure", &value.to_string());
+        }
+        if let Some(value) = exif.iso {
+            row(ui, "ISO", &value.to_string());
+        }
+        if let Some(value) = exif.capture_time {
+            row(ui, "Capture time", &value.to_string());
+        }
     }
 }
 
@@ -122,36 +190,55 @@ fn row(ui: &mut Ui, label: &str, value: &str) {
 }
 
 pub(crate) fn banner(ui: &mut Ui, message: &str) -> bool {
-    Frame::NONE.fill(theme::ELEVATED).show(ui, |ui| {
-        ui.set_min_height(26.0);
-        ui.horizontal_centered(|ui| {
-            ui.label(message);
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.small_button("×").clicked()).inner
-        }).inner
-    }).inner
+    Frame::NONE
+        .fill(theme::ELEVATED)
+        .show(ui, |ui| {
+            ui.set_min_height(26.0);
+            ui.horizontal_centered(|ui| {
+                ui.label(message);
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui.small_button("×").clicked()
+                })
+                .inner
+            })
+            .inner
+        })
+        .inner
 }
 
 pub(crate) fn photo_status(ui: &mut Ui, session: &Session, pending: usize, read_only: bool) {
     ui.horizontal_centered(|ui| {
         if let Some(root) = &session.root {
             let path = root.display().to_string();
-            ui.label(RichText::new(&path).color(theme::SECONDARY)).on_hover_text(path);
+            ui.label(RichText::new(&path).color(theme::SECONDARY))
+                .on_hover_text(path);
         }
         ui.label(format!("{} photos", session.view.len()));
-        if session.view.len() < session.total && session.query.filter != cullr_core::Filter::default() {
+        if session.view.len() < session.total
+            && session.query.filter != cullr_core::Filter::default()
+        {
             ui.label("Filtered");
         }
         if session.indexing {
             ui.label("Indexing…");
         } else if session.loaded_metadata < session.total {
-            ui.label(format!("Reading metadata {} / {}", session.loaded_metadata, session.total));
+            ui.label(format!(
+                "Reading metadata {} / {}",
+                session.loaded_metadata, session.total
+            ));
         }
         let selected = session.selection.selected().len();
         if selected > 1 {
             ui.label(format!("{selected} selected"));
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let status = if read_only { "XMP read-only" } else if pending > 0 { "Saving…" } else { "XMP synced" };
+            let status = if read_only {
+                "XMP read-only"
+            } else if pending > 0 {
+                "Saving…"
+            } else {
+                "XMP synced"
+            };
             ui.label(RichText::new(status).color(theme::SECONDARY));
         });
     });

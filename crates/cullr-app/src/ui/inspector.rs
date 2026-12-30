@@ -2,24 +2,36 @@
 
 use cullr_core::{ExifSummary, ImageId};
 use cullr_decode::Histogram;
-use egui::{Align2, FontId, Mesh, Painter, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{
+    Align2, FontId, Mesh, Painter, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2,
+};
 
 use crate::{
-    state::{session::Session, viewport::{Viewport, Zoom}},
+    state::{
+        session::Session,
+        viewport::{Viewport, Zoom},
+    },
     textures::Texture,
     theme,
     ui::{photo, workspace},
 };
 
-pub(crate) fn navigator(ui: &mut Ui, texture: Option<&Texture>, viewport: &mut Viewport, loupe: Rect) {
+pub(crate) fn navigator(
+    ui: &mut Ui,
+    texture: Option<&Texture>,
+    viewport: &mut Viewport,
+    loupe: Rect,
+) {
     ui.horizontal(|ui| workspace::zoom_buttons(ui, viewport));
     let Some(texture) = texture else { return };
-    let (canvas, response) = ui.allocate_exact_size(vec2(ui.available_width(), 160.0), Sense::click_and_drag());
+    let (canvas, response) =
+        ui.allocate_exact_size(vec2(ui.available_width(), 160.0), Sense::click_and_drag());
     let area = photo::fit(canvas, texture.pixels);
     let painter = ui.painter().with_clip_rect(canvas);
     painter.rect_filled(canvas, 0.0, theme::MATTE);
     texture.paint(&painter, area, 1.0);
-    if (response.clicked() || response.dragged()) && area.is_positive()
+    if (response.clicked() || response.dragged())
+        && area.is_positive()
         && let Some(pos) = response.interact_pointer_pos()
     {
         viewport.center = ((pos - area.min) / area.size()).clamp(vec2(0.0, 0.0), vec2(1.0, 1.0));
@@ -33,7 +45,12 @@ pub(crate) fn navigator(ui: &mut Ui, texture: Option<&Texture>, viewport: &mut V
                 area.min + (focus.min - image_rect.min) / image_rect.size() * area.size(),
                 area.min + (focus.max - image_rect.min) / image_rect.size() * area.size(),
             );
-            painter.rect_stroke(rect, 0.0, Stroke::new(1.0_f32, theme::PRIMARY), StrokeKind::Inside);
+            painter.rect_stroke(
+                rect,
+                0.0,
+                Stroke::new(1.0_f32, theme::PRIMARY),
+                StrokeKind::Inside,
+            );
         }
     }
 }
@@ -44,13 +61,29 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
     painter.rect_filled(area, 0.0, theme::MATTE);
     if let Some(histogram) = histogram {
         // Label colors double as channel colors in the histogram.
-        let high = [&histogram.red, &histogram.green, &histogram.blue, &histogram.luma]
-            .into_iter().flatten().copied().max().unwrap_or(1).max(1) as f32;
-        let point = |index: usize, count: u32| pos2(
-            area.left() + area.width() * index as f32 / 255.0,
-            area.bottom() - area.height() * count as f32 / high,
-        );
-        for (bins, color) in [(&histogram.red, theme::RED), (&histogram.green, theme::GREEN), (&histogram.blue, theme::BLUE)] {
+        let high = [
+            &histogram.red,
+            &histogram.green,
+            &histogram.blue,
+            &histogram.luma,
+        ]
+        .into_iter()
+        .flatten()
+        .copied()
+        .max()
+        .unwrap_or(1)
+        .max(1) as f32;
+        let point = |index: usize, count: u32| {
+            pos2(
+                area.left() + area.width() * index as f32 / 255.0,
+                area.bottom() - area.height() * count as f32 / high,
+            )
+        };
+        for (bins, color) in [
+            (&histogram.red, theme::RED),
+            (&histogram.green, theme::GREEN),
+            (&histogram.blue, theme::BLUE),
+        ] {
             let mut mesh = Mesh::default();
             let tint = color.gamma_multiply(0.35);
             for (index, &count) in bins.iter().enumerate() {
@@ -65,7 +98,15 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
             }
             painter.add(Shape::mesh(mesh));
         }
-        painter.add(Shape::line(histogram.luma.iter().enumerate().map(|(index, &count)| point(index, count)).collect(), Stroke::new(1.0_f32, theme::SECONDARY)));
+        painter.add(Shape::line(
+            histogram
+                .luma
+                .iter()
+                .enumerate()
+                .map(|(index, &count)| point(index, count))
+                .collect(),
+            Stroke::new(1.0_f32, theme::SECONDARY),
+        ));
     }
     if let Some(exif) = exif {
         ui.small(exposure(exif));
@@ -74,39 +115,83 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
 
 fn exposure(exif: &ExifSummary) -> String {
     let mut values = Vec::new();
-    if let Some(mm) = exif.focal_length_mm { values.push(format!("{mm:.1} mm")); }
-    if let Some(f) = exif.aperture { values.push(format!("f/{f:.1}")); }
-    if let Some(shutter) = exif.exposure { values.push(shutter.to_string()); }
-    if let Some(iso) = exif.iso { values.push(format!("ISO {iso}")); }
+    if let Some(mm) = exif.focal_length_mm {
+        values.push(format!("{mm:.1} mm"));
+    }
+    if let Some(f) = exif.aperture {
+        values.push(format!("f/{f:.1}"));
+    }
+    if let Some(shutter) = exif.exposure {
+        values.push(shutter.to_string());
+    }
+    if let Some(iso) = exif.iso {
+        values.push(format!("ISO {iso}"));
+    }
     values.join(" · ")
 }
 
 pub(crate) fn overlay(painter: &Painter, area: Rect, session: &Session, id: ImageId) {
-    let Some(entry) = session.catalog.entry(id) else { return };
+    let Some(entry) = session.catalog.entry(id) else {
+        return;
+    };
     let image = entry.exif.as_ref();
     let mut first = entry.file_name.clone();
-    if let Some((w, h)) = image.map(|exif| exif.dimensions).filter(|&(w, h)| w != 0 && h != 0) {
+    if let Some((w, h)) = image
+        .map(|exif| exif.dimensions)
+        .filter(|&(w, h)| w != 0 && h != 0)
+    {
         first.push_str(&format!(" · {w} × {h}"));
     }
     let mut second = Vec::new();
     if let Some(exif) = image {
-        second.extend([exif.model.as_deref(), exif.lens.as_deref()].into_iter().flatten().map(str::to_owned));
+        second.extend(
+            [exif.model.as_deref(), exif.lens.as_deref()]
+                .into_iter()
+                .flatten()
+                .map(str::to_owned),
+        );
         let values = exposure(exif);
-        if !values.is_empty() { second.push(values); }
-        if let Some(time) = exif.capture_time { second.push(time.to_string()); }
+        if !values.is_empty() {
+            second.push(values);
+        }
+        if let Some(time) = exif.capture_time {
+            second.push(time.to_string());
+        }
     }
     let second = second.join(" · ");
-    let size = vec2(area.width().min(500.0) - 12.0, if second.is_empty() { 26.0 } else { 43.0 });
-    if size.x <= 0.0 { return; }
+    let size = vec2(
+        area.width().min(500.0) - 12.0,
+        if second.is_empty() { 26.0 } else { 43.0 },
+    );
+    if size.x <= 0.0 {
+        return;
+    }
     let box_rect = Rect::from_min_size(area.min + vec2(6.0, 6.0), size);
     let painter = painter.with_clip_rect(box_rect.intersect(area));
     painter.rect_filled(box_rect, 0.0, theme::MATTE.gamma_multiply(0.8));
-    painter.text(pos(box_rect, 7.0, 4.0), Align2::LEFT_TOP, first, FontId::proportional(12.0), theme::PRIMARY);
+    painter.text(
+        pos(box_rect, 7.0, 4.0),
+        Align2::LEFT_TOP,
+        first,
+        FontId::proportional(12.0),
+        theme::PRIMARY,
+    );
     if let Some(metadata) = session.catalog.metadata(id) {
-        photo::stars(&painter, Rect::from_min_size(pos(box_rect, size.x - 72.0, 5.0), vec2(66.0, 13.0)), metadata.rating, 1.0);
+        photo::stars(
+            &painter,
+            Rect::from_min_size(pos(box_rect, size.x - 72.0, 5.0), vec2(66.0, 13.0)),
+            metadata.rating,
+            1.0,
+        );
     }
     if !second.is_empty() {
-        painter.text(pos(box_rect, 7.0, 23.0), Align2::LEFT_TOP, second, FontId::proportional(11.0), theme::PRIMARY);
+        painter.text(
+            pos(box_rect, 7.0, 23.0),
+            Align2::LEFT_TOP,
+            second,
+            FontId::proportional(11.0),
+            theme::PRIMARY,
+        );
     }
 }
 

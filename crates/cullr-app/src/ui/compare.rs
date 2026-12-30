@@ -11,7 +11,10 @@ use crate::{
 };
 
 #[derive(Clone, Copy, Eq, PartialEq)]
-enum Pane { Select, Candidate }
+enum Pane {
+    Select,
+    Candidate,
+}
 
 pub(crate) struct Compare {
     pub(crate) select: Option<ImageId>,
@@ -25,8 +28,12 @@ pub(crate) struct Compare {
 impl Default for Compare {
     fn default() -> Self {
         Self {
-            select: None, candidate: None, synchronized: true, focus: Pane::Select,
-            select_view: Viewport::default(), candidate_view: Viewport::default(),
+            select: None,
+            candidate: None,
+            synchronized: true,
+            focus: Pane::Select,
+            select_view: Viewport::default(),
+            candidate_view: Viewport::default(),
         }
     }
 }
@@ -44,7 +51,10 @@ impl Compare {
         if self.select.is_none_or(|id| !items.contains(&id)) {
             self.select = items.first().copied();
         }
-        if self.candidate.is_none_or(|id| Some(id) == self.select || !items.contains(&id)) {
+        if self
+            .candidate
+            .is_none_or(|id| Some(id) == self.select || !items.contains(&id))
+        {
             self.candidate = adjacent(items, self.select, None, 1);
         }
     }
@@ -74,7 +84,11 @@ impl Compare {
     }
 
     pub(crate) fn active(&self) -> Option<ImageId> {
-        if self.focus == Pane::Candidate { self.candidate.or(self.select) } else { self.select }
+        if self.focus == Pane::Candidate {
+            self.candidate.or(self.select)
+        } else {
+            self.select
+        }
     }
 
     pub(crate) fn pair(&self) -> Option<(ImageId, ImageId)> {
@@ -82,19 +96,42 @@ impl Compare {
     }
 
     pub(crate) fn viewport(&self) -> Viewport {
-        if self.focus == Pane::Candidate { self.candidate_view } else { self.select_view }
+        if self.focus == Pane::Candidate {
+            self.candidate_view
+        } else {
+            self.select_view
+        }
     }
 
     pub(crate) fn set_viewport(&mut self, viewport: Viewport) {
-        if self.synchronized || self.focus == Pane::Select { self.select_view = viewport; }
-        if self.synchronized || self.focus == Pane::Candidate { self.candidate_view = viewport; }
+        if self.synchronized || self.focus == Pane::Select {
+            self.select_view = viewport;
+        }
+        if self.synchronized || self.focus == Pane::Candidate {
+            self.candidate_view = viewport;
+        }
     }
 
-    pub(crate) fn show(&mut self, ui: &mut Ui, session: &Session, textures: &Textures, split: &mut f32, overlay: bool) -> Rect {
+    pub(crate) fn show(
+        &mut self,
+        ui: &mut Ui,
+        session: &Session,
+        textures: &Textures,
+        split: &mut f32,
+        overlay: bool,
+    ) -> Rect {
         let (area, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
         let split_x = area.left() + area.width() * split.clamp(0.2, 0.8);
-        let divider = Rect::from_min_max(pos2(split_x - 2.5, area.top()), pos2(split_x + 2.5, area.bottom()));
-        let control = ui.interact(divider, ui.make_persistent_id("compare_split"), Sense::click_and_drag())
+        let divider = Rect::from_min_max(
+            pos2(split_x - 2.5, area.top()),
+            pos2(split_x + 2.5, area.bottom()),
+        );
+        let control = ui
+            .interact(
+                divider,
+                ui.make_persistent_id("compare_split"),
+                Sense::click_and_drag(),
+            )
             .on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
         if control.double_clicked() {
             *split = 0.5;
@@ -102,37 +139,82 @@ impl Compare {
             *split = (*split + control.drag_motion().x / area.width()).clamp(0.2, 0.8);
         }
         let panes = [
-            (Pane::Select, Rect::from_min_max(area.min, pos2(split_x - 3.0, area.bottom())), self.select, "Select"),
-            (Pane::Candidate, Rect::from_min_max(pos2(split_x + 3.0, area.top()), area.max), self.candidate, "Candidate"),
+            (
+                Pane::Select,
+                Rect::from_min_max(area.min, pos2(split_x - 3.0, area.bottom())),
+                self.select,
+                "Select",
+            ),
+            (
+                Pane::Candidate,
+                Rect::from_min_max(pos2(split_x + 3.0, area.top()), area.max),
+                self.candidate,
+                "Candidate",
+            ),
         ];
         for (index, (pane, rect, id, title)) in panes.into_iter().enumerate() {
             let choice = ui.input(|input| {
-                input.pointer.primary_clicked() && input.pointer.interact_pos().is_some_and(|pos| rect.contains(pos))
+                input.pointer.primary_clicked()
+                    && input
+                        .pointer
+                        .interact_pos()
+                        .is_some_and(|pos| rect.contains(pos))
             });
             if choice && id.is_some() {
                 self.focus = pane;
             }
-            let old = if pane == Pane::Select { self.select_view } else { self.candidate_view };
+            let old = if pane == Pane::Select {
+                self.select_view
+            } else {
+                self.candidate_view
+            };
             let mut viewport = old;
-            ui.scope_builder(UiBuilder::new().id_salt(("compare_pane", index)).max_rect(rect), |ui| {
-                ui.set_min_size(rect.size());
-                ui.set_max_size(rect.size());
-                workspace::loupe(ui, &mut viewport, id.and_then(|id| texture(textures, id)),
-                    if id.is_some() { "" } else { "No comparison photo" }, false);
-            });
+            ui.scope_builder(
+                UiBuilder::new()
+                    .id_salt(("compare_pane", index))
+                    .max_rect(rect),
+                |ui| {
+                    ui.set_min_size(rect.size());
+                    ui.set_max_size(rect.size());
+                    workspace::loupe(
+                        ui,
+                        &mut viewport,
+                        id.and_then(|id| texture(textures, id)),
+                        if id.is_some() {
+                            ""
+                        } else {
+                            "No comparison photo"
+                        },
+                        false,
+                    );
+                },
+            );
             if viewport != old {
-                if self.synchronized || pane == Pane::Select { self.select_view = viewport; }
-                if self.synchronized || pane == Pane::Candidate { self.candidate_view = viewport; }
+                if self.synchronized || pane == Pane::Select {
+                    self.select_view = viewport;
+                }
+                if self.synchronized || pane == Pane::Candidate {
+                    self.candidate_view = viewport;
+                }
                 ui.ctx().request_repaint();
             }
             let painter = ui.painter().with_clip_rect(rect);
             if self.focus == pane {
-                painter.rect_stroke(rect, 0.0, Stroke::new(1.0_f32, theme::PRIMARY), StrokeKind::Inside);
+                painter.rect_stroke(
+                    rect,
+                    0.0,
+                    Stroke::new(1.0_f32, theme::PRIMARY),
+                    StrokeKind::Inside,
+                );
             }
-            painter.text(rect.right_top() + vec2(-8.0, 7.0), Align2::RIGHT_TOP, title, FontId::proportional(12.0), theme::PRIMARY);
-            if overlay
-                && let Some(id) = id
-            {
+            painter.text(
+                rect.right_top() + vec2(-8.0, 7.0),
+                Align2::RIGHT_TOP,
+                title,
+                FontId::proportional(12.0),
+                theme::PRIMARY,
+            );
+            if overlay && let Some(id) = id {
                 inspector::overlay(&painter, rect, session, id);
             }
         }
@@ -145,15 +227,34 @@ impl Compare {
 }
 
 pub(crate) fn texture(textures: &Textures, id: ImageId) -> Option<&Texture> {
-    textures.get(id, Product::Full).or_else(|| textures.get(id, Product::Display(0))).or_else(|| textures.thumb(id))
+    textures
+        .get(id, Product::Full)
+        .or_else(|| textures.get(id, Product::Display(0)))
+        .or_else(|| textures.thumb(id))
 }
 
-fn adjacent(items: &[ImageId], select: Option<ImageId>, candidate: Option<ImageId>, direction: isize) -> Option<ImageId> {
-    let start = candidate.or(select).and_then(|id| items.iter().position(|&item| item == id))?;
+fn adjacent(
+    items: &[ImageId],
+    select: Option<ImageId>,
+    candidate: Option<ImageId>,
+    direction: isize,
+) -> Option<ImageId> {
+    let start = candidate
+        .or(select)
+        .and_then(|id| items.iter().position(|&item| item == id))?;
     let next = if direction > 0 {
-        items.get(start.saturating_add(1)..)?.iter().copied().find(|&id| Some(id) != select)
+        items
+            .get(start.saturating_add(1)..)?
+            .iter()
+            .copied()
+            .find(|&id| Some(id) != select)
     } else {
-        items.get(..start)?.iter().rev().copied().find(|&id| Some(id) != select)
+        items
+            .get(..start)?
+            .iter()
+            .rev()
+            .copied()
+            .find(|&id| Some(id) != select)
     };
     if candidate.is_none() {
         next.or_else(|| items.iter().copied().find(|&id| Some(id) != select))
@@ -181,7 +282,10 @@ mod tests {
     #[test]
     fn synchronized_panes_hold_the_same_normalized_focus() {
         let mut view = Compare::default();
-        view.set_viewport(Viewport { center: vec2(0.4, 0.6), ..Viewport::default() });
+        view.set_viewport(Viewport {
+            center: vec2(0.4, 0.6),
+            ..Viewport::default()
+        });
         assert_eq!(view.select_view.center, view.candidate_view.center);
         view.synchronized = false;
         view.set_viewport(Viewport::default());

@@ -1,6 +1,12 @@
 //! In-memory priority queues with deduplication and promotion.
 
-use std::{collections::{HashMap, HashSet, VecDeque}, sync::{Arc, atomic::{AtomicU64, Ordering}}};
+use std::{
+    collections::{HashMap, HashSet, VecDeque},
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
+};
 
 use cullr_core::{ImageId, Product, SessionId};
 
@@ -40,7 +46,9 @@ pub(crate) struct Job {
 
 impl Job {
     pub(crate) fn cancelled(&self) -> bool {
-        self.epoch.as_ref().is_some_and(|(epoch, captured)| epoch.load(Ordering::Relaxed) != *captured)
+        self.epoch
+            .as_ref()
+            .is_some_and(|(epoch, captured)| epoch.load(Ordering::Relaxed) != *captured)
     }
 }
 
@@ -67,7 +75,11 @@ impl Scheduler {
     pub(crate) fn pop(&mut self) -> Option<Job> {
         for (index, lane) in self.lanes.iter_mut().enumerate() {
             while let Some(key) = lane.pop_front() {
-                if self.queued.get(&key).is_some_and(|job| job.lane as usize == index) {
+                if self
+                    .queued
+                    .get(&key)
+                    .is_some_and(|job| job.lane as usize == index)
+                {
                     let job = self.queued.remove(&key)?;
                     if !job.cancelled() {
                         self.inflight.insert(key);
@@ -100,7 +112,9 @@ impl Scheduler {
 
     pub(crate) fn demote_thumbnails(&mut self) {
         for (key, job) in &mut self.queued {
-            if matches!(job.key.kind, Kind::Pixels(Product::Thumb(_))) && job.lane != Lane::Background {
+            if matches!(job.key.kind, Kind::Pixels(Product::Thumb(_)))
+                && job.lane != Lane::Background
+            {
                 job.lane = Lane::Background;
                 job.epoch = None;
                 self.lanes[Lane::Background as usize].push_back(*key);
@@ -109,10 +123,10 @@ impl Scheduler {
     }
 
     pub(crate) fn remove(&mut self, session: SessionId, id: ImageId) {
-        self.queued.retain(|key, _| key.session != session || key.id != id);
+        self.queued
+            .retain(|key, _| key.session != session || key.id != id);
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -122,7 +136,11 @@ mod tests {
     fn job(id: u32, lane: Lane) -> Job {
         let id = ImageId(id);
         Job {
-            key: Key { session: SessionId(1), id, kind: Kind::Metadata },
+            key: Key {
+                session: SessionId(1),
+                id,
+                kind: Kind::Metadata,
+            },
             entry: ScannedEntry {
                 id,
                 file: NewEntry {

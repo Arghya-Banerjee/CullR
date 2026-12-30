@@ -2,8 +2,6 @@
   <img src="docs/assets/cullr-banner.jpg" alt="Cullr — RAW photo culling for Windows" width="100%">
 </p>
 
-<h1 align="center">Cullr</h1>
-
 <p align="center"><strong>A folder-first RAW photo viewer and culling tool for Windows.</strong></p>
 
 <p align="center">

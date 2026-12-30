@@ -130,7 +130,10 @@ pub struct DecodeOptions {
 
 impl Default for DecodeOptions {
     fn default() -> Self {
-        Self { allow_raw_develop: true, min_preview_ratio: 0.9 }
+        Self {
+            allow_raw_develop: true,
+            min_preview_ratio: 0.9,
+        }
     }
 }
 
@@ -139,5 +142,6 @@ pub(crate) fn rgba_len(width: u32, height: u32) -> Result<usize> {
     if pixels == 0 || pixels > 128 * 1024 * 1024 {
         return Err(DecodeError::Corrupt("pixel count exceeds limits".into()));
     }
-    usize::try_from(pixels * 4).map_err(|_| DecodeError::Corrupt("image exceeds address space".into()))
+    usize::try_from(pixels * 4)
+        .map_err(|_| DecodeError::Corrupt("image exceeds address space".into()))
 }

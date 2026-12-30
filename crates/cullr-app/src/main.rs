@@ -52,30 +52,50 @@ fn main() -> anyhow::Result<()> {
     });
     let repaint = Arc::new(Mutex::new(None::<egui::Context>));
     let notify = repaint.clone();
-    let (engine, events) = cullr_engine::start(EngineConfig {
-        ram_budget_bytes: u64::from(config.cache.max_ram_mb) * 1024 * 1024,
-        disk_cache: config.cache.enable_disk_thumb_cache.then_some(paths.database),
-        prefetch_ahead: u8::try_from(config.cache.prefetch_ahead).unwrap_or(u8::MAX),
-        prefetch_behind: u8::try_from(config.cache.prefetch_behind).unwrap_or(u8::MAX),
-        ..EngineConfig::default()
-    }, Arc::new(move || {
-        if let Some(ctx) = notify.lock().as_ref() {
-            ctx.request_repaint();
-        }
-    }));
+    let (engine, events) = cullr_engine::start(
+        EngineConfig {
+            ram_budget_bytes: u64::from(config.cache.max_ram_mb) * 1024 * 1024,
+            disk_cache: config
+                .cache
+                .enable_disk_thumb_cache
+                .then_some(paths.database),
+            prefetch_ahead: u8::try_from(config.cache.prefetch_ahead).unwrap_or(u8::MAX),
+            prefetch_behind: u8::try_from(config.cache.prefetch_behind).unwrap_or(u8::MAX),
+            ..EngineConfig::default()
+        },
+        Arc::new(move || {
+            if let Some(ctx) = notify.lock().as_ref() {
+                ctx.request_repaint();
+            }
+        }),
+    );
     if let Some(path) = &folder {
         engine.send(Command::OpenFolder {
-            path: path.clone(), include_subfolders: config.files.include_subfolders,
+            path: path.clone(),
+            include_subfolders: config.files.include_subfolders,
             group_raw_jpeg: config.files.group_raw_jpeg,
         });
     }
     let options = bootstrap::options(&config.window);
     let fonts = bootstrap::read_fonts();
-    eframe::run_native("Cullr", options, Box::new(move |cc| {
-        *repaint.lock() = Some(cc.egui_ctx.clone());
-        bootstrap::apply(&cc.egui_ctx, fonts);
-        Ok(Box::new(app::CullrApp::new(config, store, engine, events, folder, started, &cc.egui_ctx)))
-    })).map_err(|error| anyhow::anyhow!("{error}"))
+    eframe::run_native(
+        "Cullr",
+        options,
+        Box::new(move |cc| {
+            *repaint.lock() = Some(cc.egui_ctx.clone());
+            bootstrap::apply(&cc.egui_ctx, fonts);
+            Ok(Box::new(app::CullrApp::new(
+                config,
+                store,
+                engine,
+                events,
+                folder,
+                started,
+                &cc.egui_ctx,
+            )))
+        }),
+    )
+    .map_err(|error| anyhow::anyhow!("{error}"))
 }
 
 fn args() -> anyhow::Result<(Option<PathBuf>, Option<String>)> {
@@ -83,7 +103,9 @@ fn args() -> anyhow::Result<(Option<PathBuf>, Option<String>)> {
     let mut args = std::env::args_os().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--log" {
-            let value = args.next().and_then(|value| value.into_string().ok())
+            let value = args
+                .next()
+                .and_then(|value| value.into_string().ok())
                 .ok_or_else(|| anyhow::anyhow!("--log requires a UTF-8 filter"))?;
             filter = Some(value);
         } else if arg.to_string_lossy().starts_with('-') || folder.is_some() {
@@ -96,19 +118,31 @@ fn args() -> anyhow::Result<(Option<PathBuf>, Option<String>)> {
 }
 
 fn logging(paths: &paths::Paths, override_filter: Option<&str>) {
-    let filter = EnvFilter::builder().with_env_var("CULLR_LOG")
+    let filter = EnvFilter::builder()
+        .with_env_var("CULLR_LOG")
         .with_default_directive(tracing::level_filters::LevelFilter::INFO.into());
-    let filter = override_filter.map_or_else(|| filter.from_env_lossy(), |value| filter.parse_lossy(value));
+    let filter = override_filter.map_or_else(
+        || filter.from_env_lossy(),
+        |value| filter.parse_lossy(value),
+    );
     let builder = tracing_subscriber::fmt().with_env_filter(filter);
     if !cfg!(debug_assertions) {
         let log = &paths.log;
         let open = || {
             fs::create_dir_all(log.parent().unwrap_or_else(|| std::path::Path::new(".")))?;
             let truncate = fs::metadata(log).is_ok_and(|metadata| metadata.len() > 5 * 1024 * 1024);
-            fs::OpenOptions::new().create(true).write(true).append(!truncate).truncate(truncate).open(log)
+            fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .append(!truncate)
+                .truncate(truncate)
+                .open(log)
         };
         if let Ok(file) = open() {
-            builder.with_ansi(false).with_writer(std::sync::Mutex::new(file)).init();
+            builder
+                .with_ansi(false)
+                .with_writer(std::sync::Mutex::new(file))
+                .init();
             return;
         }
     }

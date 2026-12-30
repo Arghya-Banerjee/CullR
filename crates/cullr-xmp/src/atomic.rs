@@ -29,7 +29,10 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<WriteOutcome> {
     let mut temp_name = path.as_os_str().to_owned();
     temp_name.push(".tmp");
     let temp = Path::new(&temp_name);
-    let mut file = OpenOptions::new().write(true).create_new(true).open(temp)
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(temp)
         .map_err(|source| write_error(path, source))?;
     let result = flush(&mut file, bytes);
     drop(file);
@@ -41,7 +44,9 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<WriteOutcome> {
         return Err(write_error(path, source));
     }
 
-    Ok(WriteOutcome { hash: xxh3_64(bytes) })
+    Ok(WriteOutcome {
+        hash: xxh3_64(bytes),
+    })
 }
 
 fn flush(file: &mut File, bytes: &[u8]) -> io::Result<()> {

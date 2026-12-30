@@ -1,15 +1,27 @@
 //! Main-thread frame orchestration for the culling workspace.
 
-use std::{collections::{HashMap, HashSet}, path::PathBuf, sync::Arc, time::{Duration, Instant}};
+use std::{
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use cullr_core::{Action, Config, ConfigStore, ImageId, Keymap, Product, ViewMode};
 use cullr_engine::{Command, EngineHandle, Event, Stats};
-use egui::{Align2, CentralPanel, Context, Frame, Margin, Rect, SidePanel, TopBottomPanel, pos2, vec2};
+use egui::{
+    Align2, CentralPanel, Context, Frame, Margin, Rect, SidePanel, TopBottomPanel, pos2, vec2,
+};
 
 use crate::{
-    bridge::Bridge, input, persist::Persistence, state::{layout, session::Session, viewport::Viewport},
-    textures::Textures, theme, ui::{self, folders::Folders, workspace},
+    bridge::Bridge,
+    input,
+    persist::Persistence,
+    state::{layout, session::Session, viewport::Viewport},
+    textures::Textures,
+    theme,
+    ui::{self, folders::Folders, workspace},
 };
 
 mod actions;
@@ -70,8 +82,13 @@ pub(crate) struct CullrApp {
 
 impl CullrApp {
     pub(crate) fn new(
-        config: Config, store: ConfigStore, engine: EngineHandle, events: Receiver<Event>,
-        requested: Option<PathBuf>, started: Instant, ctx: &Context,
+        config: Config,
+        store: ConfigStore,
+        engine: EngineHandle,
+        events: Receiver<Event>,
+        requested: Option<PathBuf>,
+        started: Instant,
+        ctx: &Context,
     ) -> Self {
         let (open_sender, open_receiver) = unbounded();
         let session = Session::new(&config);
@@ -79,19 +96,56 @@ impl CullrApp {
         for warning in &warnings {
             tracing::warn!("{warning}");
         }
-        let banner = (!warnings.is_empty()).then(|| format!("{} shortcut entries need attention. See the log.", warnings.len()));
+        let banner = (!warnings.is_empty()).then(|| {
+            format!(
+                "{} shortcut entries need attention. See the log.",
+                warnings.len()
+            )
+        });
         Self {
-            keys, persisted: config.clone(), config, persistence: Persistence::new(store),
-            engine: Some(engine), events, session, bridge: Bridge::default(), folders: Folders::default(),
-            textures: Textures::new(ctx), layout: layout::Layout::default(), loupe: Viewport::default(),
-            loupe_rect: Rect::NOTHING, search_focus: false, helpers: Vec::new(), open_sender, open_receiver, requested,
-            select_after_open: None, banner, codec_notice: false, read_only: false, xmp_pending: 0,
-            compare: ui::compare::Compare::default(), metadata: ui::metadata::MetadataEditor::default(),
-            histogram: HashMap::new(), shortcut_help: false, delete_dialog: None, exit: exit::Exit::default(),
-            local_edits: HashSet::new(), stats: Stats::default(), perf: false, drained: 0, started,
-            first_frame: true, painted_folder: false, frame_ms: 0.0,
-            frame_peak_ms: 0.0, peak_since: started, first_frame_ms: 0, folder_ms: None,
-            advance_started: None, advance_ms: None,
+            keys,
+            persisted: config.clone(),
+            config,
+            persistence: Persistence::new(store),
+            engine: Some(engine),
+            events,
+            session,
+            bridge: Bridge::default(),
+            folders: Folders::default(),
+            textures: Textures::new(ctx),
+            layout: layout::Layout::default(),
+            loupe: Viewport::default(),
+            loupe_rect: Rect::NOTHING,
+            search_focus: false,
+            helpers: Vec::new(),
+            open_sender,
+            open_receiver,
+            requested,
+            select_after_open: None,
+            banner,
+            codec_notice: false,
+            read_only: false,
+            xmp_pending: 0,
+            compare: ui::compare::Compare::default(),
+            metadata: ui::metadata::MetadataEditor::default(),
+            histogram: HashMap::new(),
+            shortcut_help: false,
+            delete_dialog: None,
+            exit: exit::Exit::default(),
+            local_edits: HashSet::new(),
+            stats: Stats::default(),
+            perf: false,
+            drained: 0,
+            started,
+            first_frame: true,
+            painted_folder: false,
+            frame_ms: 0.0,
+            frame_peak_ms: 0.0,
+            peak_since: started,
+            first_frame_ms: 0,
+            folder_ms: None,
+            advance_started: None,
+            advance_ms: None,
         }
     }
 
@@ -115,7 +169,9 @@ impl CullrApp {
         self.handle_drops(ctx);
         for (action, extend) in input::actions(ctx, &self.keys) {
             if self.shortcut_help {
-                if matches!(action, Action::Escape | Action::ShowShortcutHelp) { self.shortcut_help = false; }
+                if matches!(action, Action::Escape | Action::ShowShortcutHelp) {
+                    self.shortcut_help = false;
+                }
             } else if self.delete_dialog.is_none() {
                 self.action(ctx, action, extend);
             }
@@ -131,13 +187,31 @@ impl CullrApp {
         if keep_visible && self.config.view.mode != ViewMode::Grid {
             self.advance_started = active.map(|id| (id, frame_start));
         }
-        let pinned: HashSet<_> = active.into_iter().flat_map(|id| {
-            let index = self.session.view.iter().position(|&item| item == id).unwrap_or(0);
-            self.session.view.get(index.saturating_sub(1)..(index + 2).min(self.session.view.len())).unwrap_or_default().iter().copied()
-        }).collect();
+        let pinned: HashSet<_> = active
+            .into_iter()
+            .flat_map(|id| {
+                let index = self
+                    .session
+                    .view
+                    .iter()
+                    .position(|&item| item == id)
+                    .unwrap_or(0);
+                self.session
+                    .view
+                    .get(index.saturating_sub(1)..(index + 2).min(self.session.view.len()))
+                    .unwrap_or_default()
+                    .iter()
+                    .copied()
+            })
+            .collect();
         self.textures.begin_frame(ctx, &pinned);
 
-        let chrome = ui::chrome::title(ctx, self.config.view.mode, &mut self.session.query.search, std::mem::take(&mut self.search_focus));
+        let chrome = ui::chrome::title(
+            ctx,
+            self.config.view.mode,
+            &mut self.session.query.search,
+            std::mem::take(&mut self.search_focus),
+        );
         if chrome.open {
             self.open_dialog(ctx);
         }
@@ -147,40 +221,78 @@ impl CullrApp {
             self.session.rebuild();
         }
 
-        TopBottomPanel::bottom("status").exact_height(layout::STATUS_HEIGHT)
-            .frame(Frame::NONE.fill(theme::CHROME).inner_margin(Margin::symmetric(8, 0)))
+        TopBottomPanel::bottom("status")
+            .exact_height(layout::STATUS_HEIGHT)
+            .frame(
+                Frame::NONE
+                    .fill(theme::CHROME)
+                    .inner_margin(Margin::symmetric(8, 0)),
+            )
             .show(ctx, |ui| {
                 workspace::photo_status(ui, &self.session, self.xmp_pending, self.read_only);
             });
         let mut visible = Vec::new();
         let mut overscan = Vec::new();
         let mut thumb_size: f32 = 48.0;
-        if !self.config.ui.filmstrip_collapsed && !(self.layout.focus && self.config.ui.focus_hides_filmstrip) {
+        if !self.config.ui.filmstrip_collapsed
+            && !(self.layout.focus && self.config.ui.focus_hides_filmstrip)
+        {
             let size = self.config.ui.filmstrip_height;
-            TopBottomPanel::bottom("filmstrip").exact_height(f32::from(size))
-                .frame(Frame::NONE.fill(theme::CHROME)).show(ctx, |ui| {
+            TopBottomPanel::bottom("filmstrip")
+                .exact_height(f32::from(size))
+                .frame(Frame::NONE.fill(theme::CHROME))
+                .show(ctx, |ui| {
                     let body = ui.max_rect();
-                    ui::chrome::splitter(ui, Rect::from_min_max(body.min, pos2(body.right(), body.top() + 5.0)),
-                        &mut self.config.ui.filmstrip_height, ui::chrome::SplitEdge::Filmstrip);
+                    ui::chrome::splitter(
+                        ui,
+                        Rect::from_min_max(body.min, pos2(body.right(), body.top() + 5.0)),
+                        &mut self.config.ui.filmstrip_height,
+                        ui::chrome::SplitEdge::Filmstrip,
+                    );
                     ui.horizontal(|ui| {
-                        if ui.small_button("▾").on_hover_text("Collapse filmstrip").clicked() {
+                        if ui
+                            .small_button("▾")
+                            .on_hover_text("Collapse filmstrip")
+                            .clicked()
+                        {
                             self.config.ui.filmstrip_collapsed = true;
                         }
                         let maximum = size.saturating_sub(36).max(48);
-                        ui.add(egui::Slider::new(&mut self.config.ui.filmstrip_thumb_size, 48..=maximum).text("Thumb size"));
-                        let index = self.session.selection.active().and_then(|id| self.session.view.iter().position(|&item| item == id)).map_or(0, |index| index + 1);
+                        ui.add(
+                            egui::Slider::new(
+                                &mut self.config.ui.filmstrip_thumb_size,
+                                48..=maximum,
+                            )
+                            .text("Thumb size"),
+                        );
+                        let index = self
+                            .session
+                            .selection
+                            .active()
+                            .and_then(|id| self.session.view.iter().position(|&item| item == id))
+                            .map_or(0, |index| index + 1);
                         ui.label(format!("{index} / {}", self.session.view.len()));
                         if self.session.view.len() < self.session.total {
                             ui.label(format!("of {}", self.session.total));
                         }
                     });
-                    let size = f32::from(self.config.ui.filmstrip_thumb_size).min((ui.available_height() - 16.0).max(24.0));
+                    let size = f32::from(self.config.ui.filmstrip_thumb_size)
+                        .min((ui.available_height() - 16.0).max(24.0));
                     let compare = self.config.view.mode == ViewMode::Compare;
                     let markers = compare.then(|| self.compare.pair()).flatten();
                     let before = self.session.selection.active();
-                    let shown = ui::photo::filmstrip(ui, &mut self.session, &self.textures, size, self.config.ui.dim_rejected_opacity, keep_visible, markers);
+                    let shown = ui::photo::filmstrip(
+                        ui,
+                        &mut self.session,
+                        &self.textures,
+                        size,
+                        self.config.ui.dim_rejected_opacity,
+                        keep_visible,
+                        markers,
+                    );
                     let after = self.session.selection.active();
-                    if compare && before != after
+                    if compare
+                        && before != after
                         && let Some(id) = after
                     {
                         self.compare.choose_candidate(id);
@@ -193,7 +305,9 @@ impl CullrApp {
                     }
                 });
         } else if self.config.ui.filmstrip_collapsed && !self.layout.focus {
-            TopBottomPanel::bottom("filmstrip_toggle").exact_height(20.0).frame(workspace::background(theme::CHROME))
+            TopBottomPanel::bottom("filmstrip_toggle")
+                .exact_height(20.0)
+                .frame(workspace::background(theme::CHROME))
                 .show(ctx, |ui| {
                     if ui.small_button("▴ Filmstrip").clicked() {
                         self.config.ui.filmstrip_collapsed = false;
@@ -202,60 +316,109 @@ impl CullrApp {
         }
 
         self.rails(ctx);
-        CentralPanel::default().frame(workspace::background(theme::MATTE)).show(ctx, |ui| {
-            if let Some(message) = &self.banner
-                && workspace::banner(ui, message)
-            {
-                self.banner = None;
-            }
-            let height = (ui.available_height() - layout::TOOLBAR_HEIGHT - ui.spacing().item_spacing.y).max(0.0);
-            ui.allocate_ui(vec2(ui.available_width(), height), |ui| {
-                ui.set_min_height(height);
-                ui.set_max_height(height);
-                match self.config.view.mode {
-                    ViewMode::Grid => {
-                        let size = f32::from(self.config.ui.grid_thumb_size);
-                        let shown = ui::photo::grid(ui, &mut self.session, &self.textures, size, self.config.ui.dim_rejected_opacity, keep_visible);
-                        self.layout.columns = shown.columns;
-                        thumb_size = thumb_size.max(size);
-                        visible.extend(shown.visible);
-                        overscan.extend(shown.overscan);
-                        if shown.open {
-                            self.set_mode(ViewMode::Loupe);
+        CentralPanel::default()
+            .frame(workspace::background(theme::MATTE))
+            .show(ctx, |ui| {
+                if let Some(message) = &self.banner
+                    && workspace::banner(ui, message)
+                {
+                    self.banner = None;
+                }
+                let height =
+                    (ui.available_height() - layout::TOOLBAR_HEIGHT - ui.spacing().item_spacing.y)
+                        .max(0.0);
+                ui.allocate_ui(vec2(ui.available_width(), height), |ui| {
+                    ui.set_min_height(height);
+                    ui.set_max_height(height);
+                    match self.config.view.mode {
+                        ViewMode::Grid => {
+                            let size = f32::from(self.config.ui.grid_thumb_size);
+                            let shown = ui::photo::grid(
+                                ui,
+                                &mut self.session,
+                                &self.textures,
+                                size,
+                                self.config.ui.dim_rejected_opacity,
+                                keep_visible,
+                            );
+                            self.layout.columns = shown.columns;
+                            thumb_size = thumb_size.max(size);
+                            visible.extend(shown.visible);
+                            overscan.extend(shown.overscan);
+                            if shown.open {
+                                self.set_mode(ViewMode::Loupe);
+                            }
+                        }
+                        ViewMode::Loupe => {
+                            let active = self.session.selection.active();
+                            let texture = active.and_then(|id| {
+                                self.textures
+                                    .get(id, Product::Full)
+                                    .or_else(|| self.textures.get(id, Product::Display(0)))
+                                    .or_else(|| self.textures.thumb(id))
+                            });
+                            let fallback = active
+                                .and_then(|id| self.session.catalog.entry(id))
+                                .and_then(|entry| entry.decode_failed.as_deref())
+                                .unwrap_or(if self.session.root.is_none() {
+                                    "Open a folder to start culling"
+                                } else {
+                                    ""
+                                });
+                            self.loupe_rect =
+                                workspace::loupe(ui, &mut self.loupe, texture, fallback, true);
+                            if self.config.ui.show_exif_overlay
+                                && let Some(id) = active
+                            {
+                                ui::inspector::overlay(
+                                    ui.painter(),
+                                    self.loupe_rect,
+                                    &self.session,
+                                    id,
+                                );
+                            }
+                        }
+                        ViewMode::Compare => {
+                            self.loupe_rect = self.compare.show(
+                                ui,
+                                &self.session,
+                                &self.textures,
+                                &mut self.config.ui.compare_split,
+                                self.config.ui.show_exif_overlay,
+                            );
+                            self.loupe = self.compare.viewport();
+                            self.sync_compare_focus();
                         }
                     }
-                    ViewMode::Loupe => {
-                        let active = self.session.selection.active();
-                        let texture = active.and_then(|id| {
-                            self.textures.get(id, Product::Full).or_else(|| self.textures.get(id, Product::Display(0)))
-                                .or_else(|| self.textures.thumb(id))
-                        });
-                        let fallback = active.and_then(|id| self.session.catalog.entry(id)).and_then(|entry| entry.decode_failed.as_deref())
-                            .unwrap_or(if self.session.root.is_none() { "Open a folder to start culling" } else { "" });
-                        self.loupe_rect = workspace::loupe(ui, &mut self.loupe, texture, fallback, true);
-                        if self.config.ui.show_exif_overlay
-                            && let Some(id) = active
-                        {
-                            ui::inspector::overlay(ui.painter(), self.loupe_rect, &self.session, id);
-                        }
-                    }
-                    ViewMode::Compare => {
-                        self.loupe_rect = self.compare.show(ui, &self.session, &self.textures, &mut self.config.ui.compare_split, self.config.ui.show_exif_overlay);
-                        self.loupe = self.compare.viewport();
-                        self.sync_compare_focus();
-                    }
+                });
+                let active = self
+                    .session
+                    .selection
+                    .active()
+                    .and_then(|id| self.session.catalog.metadata(id));
+                let percent = self.display_texture().map(|texture| {
+                    self.loupe.scale(
+                        self.loupe_rect,
+                        vec2(texture.dimensions.0 as f32, texture.dimensions.1 as f32),
+                        ctx.pixels_per_point(),
+                    ) * ctx.pixels_per_point()
+                        * 100.0
+                });
+                if let Some(action) = workspace::toolbar(
+                    ui,
+                    self.config.view.mode,
+                    active,
+                    &mut self.config.ui.auto_advance,
+                    &mut self.loupe,
+                    percent,
+                ) {
+                    self.action(ctx, action, false);
+                }
+                if self.config.view.mode == ViewMode::Compare {
+                    self.compare.set_viewport(self.loupe);
+                    ui.checkbox(&mut self.compare.synchronized, "Sync compare zoom");
                 }
             });
-            let active = self.session.selection.active().and_then(|id| self.session.catalog.metadata(id));
-            let percent = self.display_texture().map(|texture| self.loupe.scale(self.loupe_rect, vec2(texture.dimensions.0 as f32, texture.dimensions.1 as f32), ctx.pixels_per_point()) * ctx.pixels_per_point() * 100.0);
-            if let Some(action) = workspace::toolbar(ui, self.config.view.mode, active, &mut self.config.ui.auto_advance, &mut self.loupe, percent) {
-                self.action(ctx, action, false);
-            }
-            if self.config.view.mode == ViewMode::Compare {
-                self.compare.set_viewport(self.loupe);
-                ui.checkbox(&mut self.compare.synchronized, "Sync compare zoom");
-            }
-        });
         if !self.painted_folder && !self.session.view.is_empty() {
             self.painted_folder = true;
             let elapsed = self.started.elapsed().as_millis();
@@ -290,102 +453,195 @@ impl CullrApp {
             return;
         }
         if self.config.ui.left_rail_collapsed {
-            SidePanel::left("folders_collapsed").exact_width(20.0).show(ctx, |ui| {
-                if ui.small_button("▸").clicked() { self.config.ui.left_rail_collapsed = false; }
-            });
-        } else {
-            let width = f32::from(self.config.ui.left_rail_width);
-            SidePanel::left("left_rail").exact_width(width).resizable(false).show(ctx, |ui| {
-                self.folders_panel(ui);
-                let rect = ui.max_rect();
-                ui::chrome::splitter(ui, Rect::from_min_max(pos2(rect.right() - 3.0, rect.top()), pos2(rect.right() + 2.0, rect.bottom())),
-                    &mut self.config.ui.left_rail_width, ui::chrome::SplitEdge::LeftRail);
-            });
-        }
-        if self.config.ui.right_rail_collapsed {
-            SidePanel::right("info_collapsed").exact_width(20.0).show(ctx, |ui| {
-                if ui.small_button("◂").clicked() { self.config.ui.right_rail_collapsed = false; }
-            });
-        } else {
-            let width = f32::from(self.config.ui.right_rail_width);
-            SidePanel::right("right_rail").exact_width(width).resizable(false).show(ctx, |ui| {
-                if ui.small_button("▸").on_hover_text("Collapse right rail").clicked() { self.config.ui.right_rail_collapsed = true; }
-                egui::ScrollArea::vertical().id_salt("info_scroll").show(ui, |ui| {
-                    let active = self.session.selection.active();
-                    egui::CollapsingHeader::new("Histogram").default_open(true).show(ui, |ui| {
-                        let data = active.and_then(|id| self.histogram.get(&id)).map(Arc::as_ref);
-                        let exif = active.and_then(|id| self.session.catalog.entry(id)).and_then(|entry| entry.exif.as_ref());
-                        ui::inspector::histogram(ui, data, exif);
-                    });
-                    egui::CollapsingHeader::new("File and camera").default_open(true).show(ui, |ui| workspace::info(ui, &self.session));
-                    let targets = self.session.targets(self.config.view.mode);
-                    let edits = self.metadata.show(ui, &self.session, &targets, &mut self.config.files.recent_keywords);
-                    for edit in edits {
-                        self.commit_edit(edit);
+            SidePanel::left("folders_collapsed")
+                .exact_width(20.0)
+                .show(ctx, |ui| {
+                    if ui.small_button("▸").clicked() {
+                        self.config.ui.left_rail_collapsed = false;
                     }
                 });
-                let rect = ui.max_rect();
-                ui::chrome::splitter(ui, Rect::from_min_max(pos2(rect.left() - 2.0, rect.top()), pos2(rect.left() + 3.0, rect.bottom())),
-                    &mut self.config.ui.right_rail_width, ui::chrome::SplitEdge::RightRail);
-            });
+        } else {
+            let width = f32::from(self.config.ui.left_rail_width);
+            SidePanel::left("left_rail")
+                .exact_width(width)
+                .resizable(false)
+                .show(ctx, |ui| {
+                    self.folders_panel(ui);
+                    let rect = ui.max_rect();
+                    ui::chrome::splitter(
+                        ui,
+                        Rect::from_min_max(
+                            pos2(rect.right() - 3.0, rect.top()),
+                            pos2(rect.right() + 2.0, rect.bottom()),
+                        ),
+                        &mut self.config.ui.left_rail_width,
+                        ui::chrome::SplitEdge::LeftRail,
+                    );
+                });
+        }
+        if self.config.ui.right_rail_collapsed {
+            SidePanel::right("info_collapsed")
+                .exact_width(20.0)
+                .show(ctx, |ui| {
+                    if ui.small_button("◂").clicked() {
+                        self.config.ui.right_rail_collapsed = false;
+                    }
+                });
+        } else {
+            let width = f32::from(self.config.ui.right_rail_width);
+            SidePanel::right("right_rail")
+                .exact_width(width)
+                .resizable(false)
+                .show(ctx, |ui| {
+                    if ui
+                        .small_button("▸")
+                        .on_hover_text("Collapse right rail")
+                        .clicked()
+                    {
+                        self.config.ui.right_rail_collapsed = true;
+                    }
+                    egui::ScrollArea::vertical()
+                        .id_salt("info_scroll")
+                        .show(ui, |ui| {
+                            let active = self.session.selection.active();
+                            egui::CollapsingHeader::new("Histogram")
+                                .default_open(true)
+                                .show(ui, |ui| {
+                                    let data = active
+                                        .and_then(|id| self.histogram.get(&id))
+                                        .map(Arc::as_ref);
+                                    let exif = active
+                                        .and_then(|id| self.session.catalog.entry(id))
+                                        .and_then(|entry| entry.exif.as_ref());
+                                    ui::inspector::histogram(ui, data, exif);
+                                });
+                            egui::CollapsingHeader::new("File and camera")
+                                .default_open(true)
+                                .show(ui, |ui| workspace::info(ui, &self.session));
+                            let targets = self.session.targets(self.config.view.mode);
+                            let edits = self.metadata.show(
+                                ui,
+                                &self.session,
+                                &targets,
+                                &mut self.config.files.recent_keywords,
+                            );
+                            for edit in edits {
+                                self.commit_edit(edit);
+                            }
+                        });
+                    let rect = ui.max_rect();
+                    ui::chrome::splitter(
+                        ui,
+                        Rect::from_min_max(
+                            pos2(rect.left() - 2.0, rect.top()),
+                            pos2(rect.left() + 3.0, rect.bottom()),
+                        ),
+                        &mut self.config.ui.right_rail_width,
+                        ui::chrome::SplitEdge::RightRail,
+                    );
+                });
         }
     }
 
     fn folders_panel(&mut self, ui: &mut egui::Ui) {
-        if ui.small_button("◂").on_hover_text("Collapse left rail").clicked() {
+        if ui
+            .small_button("◂")
+            .on_hover_text("Collapse left rail")
+            .clicked()
+        {
             self.config.ui.left_rail_collapsed = true;
         }
-        egui::ScrollArea::vertical().id_salt("folders_scroll").show(ui, |ui| {
-            if self.config.view.mode != ViewMode::Grid {
-                egui::CollapsingHeader::new("Navigator").default_open(true).show(ui, |ui| {
-                    let texture = self.session.selection.active().and_then(|id| ui::compare::texture(&self.textures, id));
-                    ui::inspector::navigator(ui, texture, &mut self.loupe, self.loupe_rect);
-                    if self.config.view.mode == ViewMode::Compare {
-                        self.compare.set_viewport(self.loupe);
-                    }
-                });
-            }
-            egui::CollapsingHeader::new("Folders").default_open(true).show(ui, |ui| {
-                let now = Instant::now();
-                if self.folders.last_drives.is_none_or(|last| now.duration_since(last) >= Duration::from_secs(5)) {
-                    self.send(Command::ListDrives);
-                    self.folders.last_drives = Some(now);
+        egui::ScrollArea::vertical()
+            .id_salt("folders_scroll")
+            .show(ui, |ui| {
+                if self.config.view.mode != ViewMode::Grid {
+                    egui::CollapsingHeader::new("Navigator")
+                        .default_open(true)
+                        .show(ui, |ui| {
+                            let texture = self
+                                .session
+                                .selection
+                                .active()
+                                .and_then(|id| ui::compare::texture(&self.textures, id));
+                            ui::inspector::navigator(ui, texture, &mut self.loupe, self.loupe_rect);
+                            if self.config.view.mode == ViewMode::Compare {
+                                self.compare.set_viewport(self.loupe);
+                            }
+                        });
                 }
-                ui.ctx().request_repaint_after(Duration::from_secs(5));
-                let actions = self.folders.show(ui, &mut self.config.files, self.session.root.as_deref());
-                for path in actions.list {
-                    self.send(Command::ListSubfolders { path });
-                }
-                if let Some(path) = actions.explorer {
-                    self.spawn_helper("cullr-explorer", move || {
-                        let _ = std::process::Command::new("explorer.exe").arg(path).spawn();
+                egui::CollapsingHeader::new("Folders")
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        let now = Instant::now();
+                        if self
+                            .folders
+                            .last_drives
+                            .is_none_or(|last| now.duration_since(last) >= Duration::from_secs(5))
+                        {
+                            self.send(Command::ListDrives);
+                            self.folders.last_drives = Some(now);
+                        }
+                        ui.ctx().request_repaint_after(Duration::from_secs(5));
+                        let actions = self.folders.show(
+                            ui,
+                            &mut self.config.files,
+                            self.session.root.as_deref(),
+                        );
+                        for path in actions.list {
+                            self.send(Command::ListSubfolders { path });
+                        }
+                        if let Some(path) = actions.explorer {
+                            self.spawn_helper("cullr-explorer", move || {
+                                let _ =
+                                    std::process::Command::new("explorer.exe").arg(path).spawn();
+                            });
+                        }
+                        if let Some(folder) = actions.open {
+                            self.open(Open {
+                                folder,
+                                select: None,
+                            });
+                        } else if actions.rescan
+                            && let Some(folder) = self.session.root.clone()
+                        {
+                            let select = self
+                                .session
+                                .selection
+                                .active()
+                                .and_then(|id| self.session.catalog.entry(id))
+                                .map(|entry| entry.path.clone());
+                            self.open(Open { folder, select });
+                        }
                     });
-                }
-                if let Some(folder) = actions.open {
-                    self.open(Open { folder, select: None });
-                } else if actions.rescan && let Some(folder) = self.session.root.clone() {
-                    let select = self.session.selection.active().and_then(|id| self.session.catalog.entry(id)).map(|entry| entry.path.clone());
-                    self.open(Open { folder, select });
-                }
+                egui::CollapsingHeader::new("Filters")
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        if ui::filters::show(ui, &mut self.session.query) {
+                            self.session.mark_dirty();
+                        }
+                        if self.config.view.mode == ViewMode::Grid {
+                            ui.add(
+                                egui::Slider::new(&mut self.config.ui.grid_thumb_size, 80..=400)
+                                    .step_by(20.0)
+                                    .text("Thumb size"),
+                            );
+                        }
+                    });
             });
-            egui::CollapsingHeader::new("Filters").default_open(true).show(ui, |ui| {
-                if ui::filters::show(ui, &mut self.session.query) {
-                    self.session.mark_dirty();
-                }
-                if self.config.view.mode == ViewMode::Grid {
-                    ui.add(egui::Slider::new(&mut self.config.ui.grid_thumb_size, 80..=400).step_by(20.0).text("Thumb size"));
-                }
-            });
-        });
     }
 }
 
-
 impl CullrApp {
     fn performance(&self, ctx: &Context) {
-        egui::Window::new("Performance").anchor(Align2::RIGHT_TOP, [-10.0, 48.0])
-            .collapsible(false).resizable(false).show(ctx, |ui| {
-                ui.monospace(format!("Frame {:.1} ms   Peak {:.1} ms   Events {}", self.frame_ms, self.frame_peak_ms, self.drained));
+        egui::Window::new("Performance")
+            .anchor(Align2::RIGHT_TOP, [-10.0, 48.0])
+            .collapsible(false)
+            .resizable(false)
+            .show(ctx, |ui| {
+                ui.monospace(format!(
+                    "Frame {:.1} ms   Peak {:.1} ms   Events {}",
+                    self.frame_ms, self.frame_peak_ms, self.drained
+                ));
                 ui.monospace(format!("Startup {} ms", self.first_frame_ms));
                 if let Some(folder) = self.folder_ms {
                     ui.monospace(format!("Folder {folder} ms"));
@@ -393,11 +649,20 @@ impl CullrApp {
                 if let Some(latency) = self.advance_ms {
                     ui.monospace(format!("Loupe advance {latency:.1} ms"));
                 }
-                ui.monospace(format!("GPU {:.1} / 512 MiB", self.textures.bytes as f64 / 1_048_576.0));
-                ui.monospace(format!("Uploads {:.1} MiB", self.textures.uploaded as f64 / 1_048_576.0));
+                ui.monospace(format!(
+                    "GPU {:.1} / 512 MiB",
+                    self.textures.bytes as f64 / 1_048_576.0
+                ));
+                ui.monospace(format!(
+                    "Uploads {:.1} MiB",
+                    self.textures.uploaded as f64 / 1_048_576.0
+                ));
                 let total = self.stats.hits + self.stats.misses;
                 let hit_rate = self.stats.hits as f64 / total.max(1) as f64 * 100.0;
-                ui.monospace(format!("RAM {:.1} MiB   Hits {hit_rate:.0}%", self.stats.bytes as f64 / 1_048_576.0));
+                ui.monospace(format!(
+                    "RAM {:.1} MiB   Hits {hit_rate:.0}%",
+                    self.stats.bytes as f64 / 1_048_576.0
+                ));
                 ui.monospace(format!("Queues {:?}", self.stats.queued));
             });
     }

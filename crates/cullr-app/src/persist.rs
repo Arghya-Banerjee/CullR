@@ -1,6 +1,9 @@
 //! Coalesced config saves on a dedicated thread.
 
-use std::{thread::{self, JoinHandle}, time::{Duration, Instant}};
+use std::{
+    thread::{self, JoinHandle},
+    time::{Duration, Instant},
+};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
 use cullr_core::{Config, ConfigStore};
@@ -15,9 +18,15 @@ impl Persistence {
     pub(crate) fn new(store: ConfigStore) -> Self {
         let (sender, receiver) = unbounded();
         let worker_store = store.clone();
-        let thread = thread::Builder::new().name("cullr-config".into())
-            .spawn(move || run(&worker_store, &receiver)).ok();
-        Self { store, sender: Some(sender), thread }
+        let thread = thread::Builder::new()
+            .name("cullr-config".into())
+            .spawn(move || run(&worker_store, &receiver))
+            .ok();
+        Self {
+            store,
+            sender: Some(sender),
+            thread,
+        }
     }
 
     pub(crate) fn schedule(&self, config: &Config) {

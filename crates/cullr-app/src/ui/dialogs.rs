@@ -13,9 +13,17 @@ pub(crate) fn delete_targets(session: &Session, mode: ViewMode) -> (Vec<ImageId>
     if !targets.is_empty() {
         return (targets, false);
     }
-    let rejected = session.view.iter().copied().filter(|&id| {
-        session.catalog.metadata(id).is_some_and(|metadata| metadata.pick == PickStatus::Rejected)
-    }).collect();
+    let rejected = session
+        .view
+        .iter()
+        .copied()
+        .filter(|&id| {
+            session
+                .catalog
+                .metadata(id)
+                .is_some_and(|metadata| metadata.pick == PickStatus::Rejected)
+        })
+        .collect();
     (rejected, true)
 }
 
@@ -25,13 +33,24 @@ pub(crate) struct DeleteDialog {
     pub(crate) recycle_bin: bool,
 }
 
-pub(crate) enum DeleteDecision { Stay, Cancel, Move(DeleteMode) }
+pub(crate) enum DeleteDecision {
+    Stay,
+    Cancel,
+    Move(DeleteMode),
+}
 
 pub(crate) fn confirm(ctx: &Context, dialog: &DeleteDialog) -> DeleteDecision {
     let mut decision = DeleteDecision::Stay;
     Modal::new(Id::new("safe_delete")).show(ctx, |ui| {
-        ui.heading(if dialog.rejected { "Move rejected photos" } else { "Move selected photos" });
-        ui.label(format!("{} photos, including RAW+JPEG companions and eligible XMP sidecars.", dialog.ids.len()));
+        ui.heading(if dialog.rejected {
+            "Move rejected photos"
+        } else {
+            "Move selected photos"
+        });
+        ui.label(format!(
+            "{} photos, including RAW+JPEG companions and eligible XMP sidecars.",
+            dialog.ids.len()
+        ));
         if !dialog.recycle_bin {
             ui.label("This volume has no available Recycle Bin.");
         }
@@ -57,7 +76,12 @@ pub(crate) fn confirm(ctx: &Context, dialog: &DeleteDialog) -> DeleteDecision {
 pub(crate) fn help(ctx: &Context, keymap: &Keymap) -> bool {
     let mut groups = BTreeMap::<&str, BTreeMap<&str, Vec<String>>>::new();
     for (chord, action) in keymap.bindings() {
-        groups.entry(group(action)).or_default().entry(action.config_name()).or_default().push(chord.to_string());
+        groups
+            .entry(group(action))
+            .or_default()
+            .entry(action.config_name())
+            .or_default()
+            .push(chord.to_string());
     }
     let mut close = false;
     Modal::new(Id::new("shortcut_help")).show(ctx, |ui| {
@@ -82,9 +106,23 @@ pub(crate) fn help(ctx: &Context, keymap: &Keymap) -> bool {
 
 fn group(action: Action) -> &'static str {
     match action {
-        Action::NextPhoto | Action::PrevPhoto | Action::GridUp | Action::GridDown | Action::OpenSelected => "Navigation",
-        Action::SetRating(_) | Action::ToggleLabel(_) | Action::Pick | Action::Reject | Action::Unflag | Action::Undo | Action::Redo => "Culling",
-        Action::ViewGrid | Action::ViewLoupe | Action::ViewCompare | Action::ToggleZoom | Action::ToggleExifOverlay => "Views",
+        Action::NextPhoto
+        | Action::PrevPhoto
+        | Action::GridUp
+        | Action::GridDown
+        | Action::OpenSelected => "Navigation",
+        Action::SetRating(_)
+        | Action::ToggleLabel(_)
+        | Action::Pick
+        | Action::Reject
+        | Action::Unflag
+        | Action::Undo
+        | Action::Redo => "Culling",
+        Action::ViewGrid
+        | Action::ViewLoupe
+        | Action::ViewCompare
+        | Action::ToggleZoom
+        | Action::ToggleExifOverlay => "Views",
         Action::OpenFolder | Action::Delete => "Files",
         _ => "Workspace",
     }

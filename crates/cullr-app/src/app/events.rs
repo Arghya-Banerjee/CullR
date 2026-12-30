@@ -17,7 +17,9 @@ impl CullrApp {
         let started = Instant::now();
         self.drained = 0;
         while self.drained < 256 && started.elapsed() < Duration::from_millis(4) {
-            let Ok(event) = self.events.try_recv() else { break };
+            let Ok(event) = self.events.try_recv() else {
+                break;
+            };
             self.event(event);
             self.drained += 1;
         }
@@ -35,7 +37,9 @@ impl CullrApp {
     fn event(&mut self, event: Event) {
         match event {
             Event::FolderOpened { session, root } => {
-                if self.requested.as_ref().is_some_and(|path| path != &root) { return; }
+                if self.requested.as_ref().is_some_and(|path| path != &root) {
+                    return;
+                }
                 self.requested = None;
                 self.config.files.remember_folder(&root);
                 if self.session.id.is_some() {
@@ -63,7 +67,8 @@ impl CullrApp {
                 self.session.indexing = false;
             }
             Event::MetadataBatch { session, items } if self.session.id == Some(session) => {
-                self.session.loaded_metadata = (self.session.loaded_metadata + items.len()).min(self.session.total);
+                self.session.loaded_metadata =
+                    (self.session.loaded_metadata + items.len()).min(self.session.total);
                 for (id, exif, xmp) in items {
                     if let Some(exif) = exif {
                         self.session.catalog.set_exif(id, exif);
@@ -72,21 +77,41 @@ impl CullrApp {
                         }
                     }
                     if let Some(xmp) = xmp
-                        && let Some(sidecar) = self.session.catalog.entry(id).map(|entry| entry.sidecar)
+                        && let Some(sidecar) =
+                            self.session.catalog.entry(id).map(|entry| entry.sidecar)
                         && !self.local_edits.contains(&sidecar)
                     {
-                        self.session.catalog.set_metadata_from_disk(sidecar, xmp.to_library_metadata());
+                        self.session
+                            .catalog
+                            .set_metadata_from_disk(sidecar, xmp.to_library_metadata());
                         self.session.mark_dirty();
                     }
                 }
             }
-            Event::Thumb { session, id, bucket, image } if self.session.id == Some(session) => {
+            Event::Thumb {
+                session,
+                id,
+                bucket,
+                image,
+            } if self.session.id == Some(session) => {
                 self.textures.queue((id, Product::Thumb(bucket)), image);
             }
-            Event::Display { session, id, image, histogram, .. } if self.session.id == Some(session) => {
+            Event::Display {
+                session,
+                id,
+                image,
+                histogram,
+                ..
+            } if self.session.id == Some(session) => {
                 if self.histogram.len() >= 256 && !self.histogram.contains_key(&id) {
-                    let victim = self.histogram.keys().copied().find(|&item| Some(item) != self.session.selection.active());
-                    if let Some(victim) = victim { self.histogram.remove(&victim); }
+                    let victim = self
+                        .histogram
+                        .keys()
+                        .copied()
+                        .find(|&item| Some(item) != self.session.selection.active());
+                    if let Some(victim) = victim {
+                        self.histogram.remove(&victim);
+                    }
                 }
                 self.histogram.insert(id, histogram);
                 self.textures.queue((id, Product::Display(0)), image);
@@ -94,7 +119,12 @@ impl CullrApp {
             Event::Full { session, id, image } if self.session.id == Some(session) => {
                 self.textures.queue((id, Product::Full), image);
             }
-            Event::DecodeFailed { session, id, reason, codec_missing } if self.session.id == Some(session) => {
+            Event::DecodeFailed {
+                session,
+                id,
+                reason,
+                codec_missing,
+            } if self.session.id == Some(session) => {
                 if codec_missing && !self.codec_notice {
                     self.banner = Some(reason.clone());
                     self.codec_notice = true;
@@ -115,14 +145,25 @@ impl CullrApp {
             Event::FolderReadOnly { session, .. } if self.session.id == Some(session) => {
                 self.show_read_only();
             }
-            Event::XmpWriteFailed { session, sidecar, read_only } => {
+            Event::XmpWriteFailed {
+                session,
+                sidecar,
+                read_only,
+            } => {
                 self.exit.failed(&sidecar);
                 if self.session.id == Some(session) {
-                    if read_only { self.show_read_only(); }
-                    else { self.banner = Some(format!("Could not save {}", sidecar.display())); }
+                    if read_only {
+                        self.show_read_only();
+                    } else {
+                        self.banner = Some(format!("Could not save {}", sidecar.display()));
+                    }
                 }
             }
-            Event::DeleteFinished { session, removed, failed } if self.session.id == Some(session) => {
+            Event::DeleteFinished {
+                session,
+                removed,
+                failed,
+            } if self.session.id == Some(session) => {
                 self.delete_finished(&removed, &failed);
             }
             Event::DriveDisconnected { session, root } if self.session.id == Some(session) => {
@@ -132,7 +173,14 @@ impl CullrApp {
                 self.banner = Some(format!("Drive reconnected: {}", root.display()));
                 self.bridge.clear();
             }
-            Event::FsChanges { session, added, removed, renamed, modified_images, sidecars_changed } if self.session.id == Some(session) => {
+            Event::FsChanges {
+                session,
+                added,
+                removed,
+                renamed,
+                modified_images,
+                sidecars_changed,
+            } if self.session.id == Some(session) => {
                 for path in removed {
                     if let Some(id) = self.session.catalog.by_path(&path).map(|entry| entry.id) {
                         self.session.catalog.remove(id);
@@ -157,14 +205,21 @@ impl CullrApp {
                     if let Some(id) = self.session.catalog.sidecar_id(&path)
                         && !self.local_edits.contains(&id)
                     {
-                        self.session.catalog.set_metadata_from_disk(id, xmp.map_or_else(cullr_core::LibraryMetadata::default, |data| data.to_library_metadata()));
+                        self.session.catalog.set_metadata_from_disk(
+                            id,
+                            xmp.map_or_else(cullr_core::LibraryMetadata::default, |data| {
+                                data.to_library_metadata()
+                            }),
+                        );
                     }
                 }
                 self.bridge.clear();
                 self.session.mark_dirty();
             }
             Event::Drives { drives } => self.folders.drives = drives,
-            Event::Subfolders { path, children } => { self.folders.children.insert(path, children); }
+            Event::Subfolders { path, children } => {
+                self.folders.children.insert(path, children);
+            }
             Event::Stats { stats } => self.stats = stats,
             Event::Error { message } => self.banner = Some(message),
             _ => {}
@@ -173,29 +228,51 @@ impl CullrApp {
 
     fn show_read_only(&mut self) {
         self.read_only = true;
-        self.banner = Some("This folder is read-only. Cullr keeps ratings and labels in memory.".into());
+        self.banner =
+            Some("This folder is read-only. Cullr keeps ratings and labels in memory.".into());
     }
 
     pub(super) fn display_texture(&self) -> Option<&Texture> {
         let id = self.session.selection.active()?;
-        self.textures.get(id, Product::Full).or_else(|| self.textures.get(id, Product::Display(0)))
+        self.textures
+            .get(id, Product::Full)
+            .or_else(|| self.textures.get(id, Product::Display(0)))
     }
 
-    pub(super) fn request_products(&mut self, ctx: &Context, visible: Vec<ImageId>, overscan: Vec<ImageId>, size: f32) {
+    pub(super) fn request_products(
+        &mut self,
+        ctx: &Context,
+        visible: Vec<ImageId>,
+        overscan: Vec<ImageId>,
+        size: f32,
+    ) {
         let Some(engine) = &self.engine else { return };
         let dpi = ctx.pixels_per_point();
-        let screen = ctx.input(|input| input.viewport().monitor_size).unwrap_or_else(|| ctx.content_rect().size());
+        let screen = ctx
+            .input(|input| input.viewport().monitor_size)
+            .unwrap_or_else(|| ctx.content_rect().size());
         let edge = (screen.x.max(screen.y) * dpi).clamp(256.0, 16_384.0) as u32;
-        let full = matches!(self.config.view.mode, ViewMode::Loupe | ViewMode::Compare) && self.display_texture().is_some_and(|texture| {
-            let dims = vec2(texture.dimensions.0 as f32, texture.dimensions.1 as f32);
-            let bounds = self.loupe.image_rect(self.loupe_rect, dims, dpi);
-            (bounds.width() * dpi > texture.pixels.0 as f32 + 1.0 || bounds.height() * dpi > texture.pixels.1 as f32 + 1.0)
-                && texture.pixels != texture.dimensions
-        });
-        let compare = (self.config.view.mode == ViewMode::Compare).then(|| self.compare.pair()).flatten();
-        self.bridge.navigate(engine, &self.session, &self.config, edge, full, compare);
+        let full = matches!(self.config.view.mode, ViewMode::Loupe | ViewMode::Compare)
+            && self.display_texture().is_some_and(|texture| {
+                let dims = vec2(texture.dimensions.0 as f32, texture.dimensions.1 as f32);
+                let bounds = self.loupe.image_rect(self.loupe_rect, dims, dpi);
+                (bounds.width() * dpi > texture.pixels.0 as f32 + 1.0
+                    || bounds.height() * dpi > texture.pixels.1 as f32 + 1.0)
+                    && texture.pixels != texture.dimensions
+            });
+        let compare = (self.config.view.mode == ViewMode::Compare)
+            .then(|| self.compare.pair())
+            .flatten();
+        self.bridge
+            .navigate(engine, &self.session, &self.config, edge, full, compare);
         if let Some(session) = self.session.id {
-            self.bridge.thumbs(engine, session, visible, overscan, layout::bucket(size, dpi));
+            self.bridge.thumbs(
+                engine,
+                session,
+                visible,
+                overscan,
+                layout::bucket(size, dpi),
+            );
         }
     }
 

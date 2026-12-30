@@ -7,13 +7,20 @@ pub(crate) fn dimensions(file: &RangeFile, offset: u64, len: u64) -> Result<(u32
     file.validate_range(offset, len)?;
     let prefix = file.read(offset, len.min(HEADER_BYTES))?;
     let read = |from: u64, buffer: &mut [u8]| {
-        let end = from.checked_add(buffer.len() as u64).filter(|&end| end <= len)
+        let end = from
+            .checked_add(buffer.len() as u64)
+            .filter(|&end| end <= len)
             .ok_or_else(|| DecodeError::Corrupt("jpeg header outside preview range".into()))?;
         if end <= prefix.len() as u64 {
             buffer.copy_from_slice(&prefix[from as usize..end as usize]);
             Ok(())
         } else {
-            file.read_exact_at(offset.checked_add(from).ok_or_else(|| DecodeError::Corrupt("jpeg offset overflow".into()))?, buffer)
+            file.read_exact_at(
+                offset
+                    .checked_add(from)
+                    .ok_or_else(|| DecodeError::Corrupt("jpeg offset overflow".into()))?,
+                buffer,
+            )
         }
     };
     markers(read)

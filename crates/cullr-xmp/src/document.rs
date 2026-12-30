@@ -41,7 +41,9 @@ impl Node {
     }
 
     pub(crate) fn attribute(&self, uri: &str, local: &str) -> Option<&str> {
-        self.attributes.iter().find(|attr| attr.namespace == uri && local_name(&attr.name) == local)
+        self.attributes
+            .iter()
+            .find(|attr| attr.namespace == uri && local_name(&attr.name) == local)
             .map(|attr| attr.value.as_str())
     }
 }
@@ -55,7 +57,8 @@ pub(crate) struct Document<'a> {
 impl<'a> Document<'a> {
     pub(crate) fn read(bytes: &'a [u8]) -> Result<Self> {
         let bytes = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(bytes);
-        let source = std::str::from_utf8(bytes).map_err(|error| malformed(error.valid_up_to(), &error))?;
+        let source =
+            std::str::from_utf8(bytes).map_err(|error| malformed(error.valid_up_to(), &error))?;
         let mut reader = NsReader::from_reader(bytes);
         reader.config_mut().check_comments = true;
         let mut nodes = Vec::<Node>::new();
@@ -88,13 +91,22 @@ impl<'a> Document<'a> {
                             .into_owned();
                         let (resolved, _) = reader.resolver().resolve_attribute(attribute.key);
                         let remaining = &bytes[cursor..end];
-                        let leading = &remaining[..remaining.len() - remaining.trim_ascii_start().len()];
+                        let leading =
+                            &remaining[..remaining.len() - remaining.trim_ascii_start().len()];
                         // An attribute edit must leave the preceding line and its ending intact.
-                        let start = leading.iter().rposition(|&byte| matches!(byte, b'\r' | b'\n'))
+                        let start = leading
+                            .iter()
+                            .rposition(|&byte| matches!(byte, b'\r' | b'\n'))
                             .map_or(cursor, |line_end| cursor + line_end + 1);
-                        cursor += remaining.iter().position(|&byte| byte == b'=')
-                            .ok_or_else(|| malformed(cursor, "missing equals after attribute"))? + 1;
-                        cursor += bytes[cursor..end].iter().take_while(|byte| byte.is_ascii_whitespace()).count();
+                        cursor += remaining
+                            .iter()
+                            .position(|&byte| byte == b'=')
+                            .ok_or_else(|| malformed(cursor, "missing equals after attribute"))?
+                            + 1;
+                        cursor += bytes[cursor..end]
+                            .iter()
+                            .take_while(|byte| byte.is_ascii_whitespace())
+                            .count();
                         cursor += attribute.value.len() + 2;
                         if cursor >= end {
                             return Err(malformed(start, "invalid attribute range"));
@@ -104,14 +116,27 @@ impl<'a> Document<'a> {
                         } else {
                             read_namespace(resolved, start)?
                         };
-                        attributes.push(Attribute { namespace, name: key.to_owned(), value, span: start..cursor });
+                        attributes.push(Attribute {
+                            namespace,
+                            name: key.to_owned(),
+                            value,
+                            span: start..cursor,
+                        });
                     }
 
                     let id = nodes.len();
                     let head_insert = end - if empty { 2 } else { 1 };
                     nodes.push(Node {
-                        namespace, name: name.to_owned(), span: at..end, head_insert, close: head_insert,
-                        empty, attributes, children: Vec::new(), text: String::new(), parent,
+                        namespace,
+                        name: name.to_owned(),
+                        span: at..end,
+                        head_insert,
+                        close: head_insert,
+                        empty,
+                        attributes,
+                        children: Vec::new(),
+                        text: String::new(),
+                        parent,
                     });
                     if let Some(parent) = parent {
                         nodes[parent].children.push(id);
@@ -121,7 +146,9 @@ impl<'a> Document<'a> {
                     }
                 }
                 Event::End(_) => {
-                    let id = stack.pop().ok_or_else(|| malformed(at, "unexpected closing tag"))?;
+                    let id = stack
+                        .pop()
+                        .ok_or_else(|| malformed(at, "unexpected closing tag"))?;
                     nodes[id].close = at;
                     nodes[id].span.end = end;
                 }
@@ -135,7 +162,10 @@ impl<'a> Document<'a> {
                     }
                 }
                 Event::CData(data) => {
-                    let id = stack.last().copied().ok_or_else(|| malformed(at, "CDATA outside the root element"))?;
+                    let id = stack
+                        .last()
+                        .copied()
+                        .ok_or_else(|| malformed(at, "CDATA outside the root element"))?;
                     nodes[id].text.push_str(&data);
                 }
                 Event::Eof => {
@@ -150,10 +180,16 @@ impl<'a> Document<'a> {
     }
 
     pub(crate) fn descriptions(&self) -> impl Iterator<Item = usize> + '_ {
-        self.nodes.iter().enumerate().filter(|(_, node)| {
-            node.named(RDF, "Description")
-                && node.parent.is_some_and(|id| self.nodes[id].named(RDF, "RDF"))
-        }).map(|(id, _)| id)
+        self.nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, node)| {
+                node.named(RDF, "Description")
+                    && node
+                        .parent
+                        .is_some_and(|id| self.nodes[id].named(RDF, "RDF"))
+            })
+            .map(|(id, _)| id)
     }
 
     pub(crate) fn bindings(&self, mut id: usize) -> BTreeMap<String, String> {
@@ -162,7 +198,9 @@ impl<'a> Document<'a> {
             let node = &self.nodes[id];
             for attr in &node.attributes {
                 if let Some(prefix) = attr.name.strip_prefix("xmlns:") {
-                    bindings.entry(prefix.to_owned()).or_insert_with(|| attr.value.clone());
+                    bindings
+                        .entry(prefix.to_owned())
+                        .or_insert_with(|| attr.value.clone());
                 }
             }
             let Some(parent) = node.parent else {
@@ -173,9 +211,12 @@ impl<'a> Document<'a> {
     }
 
     pub(crate) fn list(&self, node: &Node) -> Option<&Node> {
-        node.children.iter().map(|&id| &self.nodes[id]).find(|child| {
-            child.namespace == RDF && matches!(local_name(&child.name), "Alt" | "Bag" | "Seq")
-        })
+        node.children
+            .iter()
+            .map(|&id| &self.nodes[id])
+            .find(|child| {
+                child.namespace == RDF && matches!(local_name(&child.name), "Alt" | "Bag" | "Seq")
+            })
     }
 }
 

@@ -55,13 +55,22 @@ pub fn locate_embedded(path: &Path, format: FileFormat) -> Result<EmbeddedPrevie
     locate(&file, &header, crate::sniff::format(&header, format))
 }
 
-pub(crate) fn locate(file: &RangeFile, header: &[u8], format: FileFormat) -> Result<EmbeddedPreviews> {
+pub(crate) fn locate(
+    file: &RangeFile,
+    header: &[u8],
+    format: FileFormat,
+) -> Result<EmbeddedPreviews> {
     let (mut result, ranges) = match format {
         FileFormat::Raw(RawKind::Cr3) => cr3::locate(file)?,
         FileFormat::Raw(RawKind::Raf) => {
-            let offset = big32(header, 84).ok_or_else(|| DecodeError::Corrupt("truncated raf header".into()))?;
-            let len = big32(header, 88).ok_or_else(|| DecodeError::Corrupt("truncated raf header".into()))?;
-            (EmbeddedPreviews::default(), vec![(u64::from(offset), u64::from(len), PreviewKind::Preview)])
+            let offset = big32(header, 84)
+                .ok_or_else(|| DecodeError::Corrupt("truncated raf header".into()))?;
+            let len = big32(header, 88)
+                .ok_or_else(|| DecodeError::Corrupt("truncated raf header".into()))?;
+            (
+                EmbeddedPreviews::default(),
+                vec![(u64::from(offset), u64::from(len), PreviewKind::Preview)],
+            )
         }
         FileFormat::Raw(RawKind::Orf) => return Ok(EmbeddedPreviews::default()),
         FileFormat::Raw(_) => tiff::locate(file, header)?,
@@ -69,8 +78,18 @@ pub(crate) fn locate(file: &RangeFile, header: &[u8], format: FileFormat) -> Res
     };
     for (offset, len, kind) in ranges {
         if let Ok((width, height)) = jpeg_probe::dimensions(file, offset, len) {
-            let candidate = EmbeddedJpeg { offset, len, width, height, kind };
-            if !result.jpegs.iter().any(|jpeg| jpeg.offset == offset && jpeg.len == len) {
+            let candidate = EmbeddedJpeg {
+                offset,
+                len,
+                width,
+                height,
+                kind,
+            };
+            if !result
+                .jpegs
+                .iter()
+                .any(|jpeg| jpeg.offset == offset && jpeg.len == len)
+            {
                 result.jpegs.push(candidate);
             }
         }
@@ -78,20 +97,31 @@ pub(crate) fn locate(file: &RangeFile, header: &[u8], format: FileFormat) -> Res
     Ok(result)
 }
 
-pub(crate) fn select(previews: &EmbeddedPreviews, target: Target, ratio: f32) -> Option<EmbeddedJpeg> {
+pub(crate) fn select(
+    previews: &EmbeddedPreviews,
+    target: Target,
+    ratio: f32,
+) -> Option<EmbeddedJpeg> {
     let candidates = &previews.jpegs;
     let long_edge = |preview: &EmbeddedJpeg| preview.width.max(preview.height);
     if let Target::LongEdge(edge) = target {
         let floor = f64::from(edge) * f64::from(ratio);
-        if let Some(preview) = candidates.iter().filter(|preview| f64::from(long_edge(preview)) >= floor)
+        if let Some(preview) = candidates
+            .iter()
+            .filter(|preview| f64::from(long_edge(preview)) >= floor)
             .min_by_key(|preview| long_edge(preview))
         {
             return Some(*preview);
         }
     }
-    candidates.iter().max_by_key(|preview| long_edge(preview)).copied()
+    candidates
+        .iter()
+        .max_by_key(|preview| long_edge(preview))
+        .copied()
 }
 
 fn big32(bytes: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_be_bytes(bytes.get(at..at.checked_add(4)?)?.try_into().ok()?))
+    Some(u32::from_be_bytes(
+        bytes.get(at..at.checked_add(4)?)?.try_into().ok()?,
+    ))
 }

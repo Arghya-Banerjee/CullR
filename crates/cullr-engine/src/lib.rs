@@ -2,7 +2,10 @@
 //!
 //! Commands enqueue without waiting for a disk, decoder or UI.
 
-use std::{thread::{self, JoinHandle}, time::{Duration, Instant}};
+use std::{
+    thread::{self, JoinHandle},
+    time::{Duration, Instant},
+};
 
 use crossbeam_channel::{Receiver, Sender, bounded, unbounded};
 
@@ -21,8 +24,8 @@ mod watcher;
 mod xmp_writer;
 
 pub use api::{
-    Command, DeleteMode, DriveInfo, DriveKind, EngineConfig, Event, FolderInfo, MetadataItem, Notifier,
-    ScannedEntry, ShutdownReport, Stats,
+    Command, DeleteMode, DriveInfo, DriveKind, EngineConfig, Event, FolderInfo, MetadataItem,
+    Notifier, ScannedEntry, ShutdownReport, Stats,
 };
 
 pub(crate) enum Request {
@@ -48,7 +51,9 @@ impl EngineHandle {
     }
 
     fn stop(&mut self, flush_timeout: Duration) -> ShutdownReport {
-        let Some(thread) = self.thread.take() else { return ShutdownReport::default() };
+        let Some(thread) = self.thread.take() else {
+            return ShutdownReport::default();
+        };
         let (reply, report) = bounded(1);
         let now = Instant::now();
         let deadline = now.checked_add(flush_timeout).unwrap_or(now);
@@ -71,12 +76,15 @@ pub fn start(config: EngineConfig, notify: Notifier) -> (EngineHandle, Receiver<
     let (events, receiver) = unbounded();
     let actor_events = events.clone();
     let startup_error_notify = notify.clone();
-    let thread = match thread::Builder::new().name("cullr-coordinator".into())
+    let thread = match thread::Builder::new()
+        .name("cullr-coordinator".into())
         .spawn(move || coordinator::run(config, notify, actor_events, &requests))
     {
         Ok(thread) => Some(thread),
         Err(error) => {
-            let _ = events.send(Event::Error { message: format!("could not start the engine: {error}") });
+            let _ = events.send(Event::Error {
+                message: format!("could not start the engine: {error}"),
+            });
             startup_error_notify();
             None
         }

@@ -9,7 +9,9 @@ use std::{os::windows::ffi::OsStrExt, path::Path, ptr::null};
 use cullr_core::FileFormat;
 use windows::{
     Win32::{
-        Foundation::{GENERIC_READ, WINCODEC_ERR_COMPONENTNOTFOUND, WINCODEC_ERR_UNKNOWNIMAGEFORMAT},
+        Foundation::{
+            GENERIC_READ, WINCODEC_ERR_COMPONENTNOTFOUND, WINCODEC_ERR_UNKNOWNIMAGEFORMAT,
+        },
         Graphics::Imaging::{
             CLSID_WICImagingFactory, GUID_WICPixelFormat32bppRGBA, IWICBitmapFrameDecode,
             IWICBitmapSource, IWICColorContext, IWICImagingFactory, WICBitmapDitherTypeNone,
@@ -17,7 +19,8 @@ use windows::{
             WICDecodeMetadataCacheOnDemand,
         },
         System::Com::{
-            CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+            CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
+            CoUninitialize,
             StructuredStorage::{PROPVARIANT, PropVariantClear, PropVariantToUInt16},
         },
     },
@@ -49,26 +52,34 @@ thread_local! {
 
 pub(crate) fn decode(path: &Path, format: FileFormat, target: Target) -> Result<Frame> {
     APARTMENT.with(|apartment| {
-        apartment.as_ref().map_err(|error| DecodeError::Corrupt(format!("wic com initialization: {error}")))?;
+        apartment
+            .as_ref()
+            .map_err(|error| DecodeError::Corrupt(format!("wic com initialization: {error}")))?;
         let wide: Vec<_> = path.as_os_str().encode_wide().chain([0]).collect();
         if wide[..wide.len() - 1].contains(&0) {
-            return Err(DecodeError::Corrupt("path contains a null character".into()));
+            return Err(DecodeError::Corrupt(
+                "path contains a null character".into(),
+            ));
         }
         // SAFETY: The COM apartment is active and the factory CLSID is valid.
-        let factory: IWICImagingFactory = unsafe {
-            CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)
-        }.map_err(|error| map_error(format, &error))?;
+        let factory: IWICImagingFactory =
+            unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }
+                .map_err(|error| map_error(format, &error))?;
         // SAFETY: The UTF-16 buffer is NUL terminated and lives through this call.
         let decoder = unsafe {
-            factory.CreateDecoderFromFilename(PCWSTR(wide.as_ptr()), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)
-        }.map_err(|error| map_error(format, &error))?;
+            factory.CreateDecoderFromFilename(
+                PCWSTR(wide.as_ptr()),
+                None,
+                GENERIC_READ,
+                WICDecodeMetadataCacheOnDemand,
+            )
+        }
+        .map_err(|error| map_error(format, &error))?;
         // SAFETY: The decoder is initialized and validates frame zero.
         let frame = unsafe { decoder.GetFrame(0) }.map_err(|error| map_error(format, &error))?;
-        convert(&factory, &frame, target).map_err(|error| {
-            match error {
-                WicError::Codec(error) => map_error(format, &error),
-                WicError::Decode(error) => error,
-            }
+        convert(&factory, &frame, target).map_err(|error| match error {
+            WicError::Codec(error) => map_error(format, &error),
+            WicError::Decode(error) => error,
         })
     })
 }
@@ -90,7 +101,11 @@ impl From<DecodeError> for WicError {
     }
 }
 
-fn convert(factory: &IWICImagingFactory, frame: &IWICBitmapFrameDecode, target: Target) -> std::result::Result<Frame, WicError> {
+fn convert(
+    factory: &IWICImagingFactory,
+    frame: &IWICBitmapFrameDecode,
+    target: Target,
+) -> std::result::Result<Frame, WicError> {
     let (mut width, mut height) = (0, 0);
     // SAFETY: Frame and output pointers are live for this call.
     unsafe { frame.GetSize(&mut width, &mut height)? };
@@ -112,11 +127,20 @@ fn convert(factory: &IWICImagingFactory, frame: &IWICBitmapFrameDecode, target: 
     // SAFETY: The source is live, and the output buffer has the checked size and stride.
     unsafe {
         let converter = factory.CreateFormatConverter()?;
-        converter.Initialize(&source, &GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
+        converter.Initialize(
+            &source,
+            &GUID_WICPixelFormat32bppRGBA,
+            WICBitmapDitherTypeNone,
+            None,
+            0.0,
+            WICBitmapPaletteTypeCustom,
+        )?;
         converter.CopyPixels(null(), dims.0 * 4, &mut pixels)?;
     }
     Ok(Frame {
-        pixels, dims, source_dims,
+        pixels,
+        dims,
+        source_dims,
         orientation: orientation(frame).unwrap_or(1),
         icc: profile(factory, frame),
         adobe_rgb: false,
@@ -173,7 +197,10 @@ fn profile(factory: &IWICImagingFactory, frame: &IWICBitmapFrameDecode) -> Optio
 }
 
 fn map_error(format: FileFormat, error: &windows::core::Error) -> DecodeError {
-    if matches!(error.code(), WINCODEC_ERR_COMPONENTNOTFOUND | WINCODEC_ERR_UNKNOWNIMAGEFORMAT) {
+    if matches!(
+        error.code(),
+        WINCODEC_ERR_COMPONENTNOTFOUND | WINCODEC_ERR_UNKNOWNIMAGEFORMAT
+    ) {
         let extensions = if format == FileFormat::Avif {
             "AV1 Video Extension"
         } else {

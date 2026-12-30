@@ -29,7 +29,8 @@ impl Session {
             "exactly" => Some(RatingOp::Exactly),
             "at_most" => Some(RatingOp::AtMost),
             _ => None,
-        }.zip(Rating::try_from(config.view.filter_rating).ok());
+        }
+        .zip(Rating::try_from(config.view.filter_rating).ok());
         Self {
             id: None,
             root: None,
@@ -43,7 +44,11 @@ impl Session {
                 },
                 search: String::new(),
                 sort: config.view.sort_key,
-                direction: if config.view.sort_descending { SortDirection::Descending } else { SortDirection::Ascending },
+                direction: if config.view.sort_descending {
+                    SortDirection::Descending
+                } else {
+                    SortDirection::Ascending
+                },
                 grouped: config.files.group_raw_jpeg,
             },
             view: Vec::new(),
@@ -97,7 +102,11 @@ impl Session {
     }
 
     pub(crate) fn focus_path(&mut self, path: &Path) -> bool {
-        if let Some(entry) = self.catalog.by_path(path).filter(|entry| self.view.contains(&entry.id)) {
+        if let Some(entry) = self
+            .catalog
+            .by_path(path)
+            .filter(|entry| self.view.contains(&entry.id))
+        {
             self.selection.click(entry.id);
             return true;
         }
@@ -112,10 +121,14 @@ impl Session {
         use cullr_core::{MetadataField, SortKey};
 
         edit.changes.iter().any(|change| match change.field {
-            MetadataField::Rating => self.query.filter.rating.is_some() || self.query.sort == SortKey::Rating,
+            MetadataField::Rating => {
+                self.query.filter.rating.is_some() || self.query.sort == SortKey::Rating
+            }
             MetadataField::Pick => !self.query.filter.flags.is_empty(),
             MetadataField::Label => !self.query.filter.labels.is_empty(),
-            MetadataField::Title | MetadataField::Caption | MetadataField::Keywords => !self.query.search.is_empty(),
+            MetadataField::Title | MetadataField::Caption | MetadataField::Keywords => {
+                !self.query.search.is_empty()
+            }
             MetadataField::Creator | MetadataField::Copyright => false,
         })
     }
@@ -124,18 +137,28 @@ impl Session {
         config.view.sort_key = self.query.sort;
         config.view.sort_descending = self.query.direction == SortDirection::Descending;
         config.view.filter_flags = self.query.filter.flags.iter().copied().collect();
-        config.view.filter_flags.sort_unstable_by_key(|&flag| flag as u8);
+        config
+            .view
+            .filter_flags
+            .sort_unstable_by_key(|&flag| flag as u8);
         config.view.filter_labels = self.query.filter.labels.iter().copied().collect();
-        config.view.filter_labels.sort_unstable_by_key(|&color| color as u8);
+        config
+            .view
+            .filter_labels
+            .sort_unstable_by_key(|&color| color as u8);
         config.view.filter_formats = self.query.filter.formats.iter().copied().collect();
-        config.view.filter_formats.sort_unstable_by_key(|&format| format as u8);
+        config
+            .view
+            .filter_formats
+            .sort_unstable_by_key(|&format| format as u8);
         if let Some((operator, rating)) = self.query.filter.rating {
             config.view.filter_rating = rating.stars();
             config.view.filter_rating_op = match operator {
                 RatingOp::AtLeast => "at_least",
                 RatingOp::Exactly => "exactly",
                 RatingOp::AtMost => "at_most",
-            }.to_owned();
+            }
+            .to_owned();
         } else {
             config.view.filter_rating_op.clear();
             config.view.filter_rating = 0;

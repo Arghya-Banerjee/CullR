@@ -11,7 +11,9 @@ use image::{ExtendedColorType, codecs::jpeg::JpegEncoder};
 
 fn jpeg() -> Vec<u8> {
     let mut output = Vec::new();
-    let data: Vec<_> = (0..64 * 48).flat_map(|i| [(i % 64) as u8 * 4, (i / 64) as u8 * 5, 100]).collect();
+    let data: Vec<_> = (0..64 * 48)
+        .flat_map(|i| [(i % 64) as u8 * 4, (i / 64) as u8 * 5, 100])
+        .collect();
     JpegEncoder::new(&mut output)
         .encode(&data, 64, 48, ExtendedColorType::Rgb8)
         .expect("encode the 64 by 48 RGB fixture");
@@ -19,9 +21,25 @@ fn jpeg() -> Vec<u8> {
 }
 
 fn tiff(jpeg: &[u8], little: bool) -> Vec<u8> {
-    let short = |value: u16| if little { value.to_le_bytes() } else { value.to_be_bytes() };
-    let long = |value: u32| if little { value.to_le_bytes() } else { value.to_be_bytes() };
-    let mut bytes = if little { b"II*\0".to_vec() } else { b"MM\0*".to_vec() };
+    let short = |value: u16| {
+        if little {
+            value.to_le_bytes()
+        } else {
+            value.to_be_bytes()
+        }
+    };
+    let long = |value: u32| {
+        if little {
+            value.to_le_bytes()
+        } else {
+            value.to_be_bytes()
+        }
+    };
+    let mut bytes = if little {
+        b"II*\0".to_vec()
+    } else {
+        b"MM\0*".to_vec()
+    };
     bytes.extend(long(8));
     bytes.extend(short(3));
     bytes.extend(short(0x0112));
@@ -52,7 +70,10 @@ fn probes_both_tiff_byte_orders_and_applies_container_orientation() {
         let previews = locate_embedded(&path, format).unwrap();
         assert_eq!(previews.orientation, Some(6));
         assert_eq!(previews.jpegs.len(), 1);
-        assert_eq!((previews.jpegs[0].width, previews.jpegs[0].height), (64, 48));
+        assert_eq!(
+            (previews.jpegs[0].width, previews.jpegs[0].height),
+            (64, 48)
+        );
         let result = decode(&path, format, Target::Full, &DecodeOptions::default()).unwrap();
         assert_eq!((result.width, result.height), (48, 64));
         assert_eq!(result.source, PixelSource::EmbeddedPreview);
@@ -65,7 +86,8 @@ fn probes_both_tiff_byte_orders_and_applies_container_orientation() {
 
 fn iso_box(name: &[u8; 4], payload: &[u8]) -> Vec<u8> {
     let mut boxed = Vec::new();
-    let size = u32::try_from(payload.len() + 8).expect("fixture box size fits in its 32-bit header");
+    let size =
+        u32::try_from(payload.len() + 8).expect("fixture box size fits in its 32-bit header");
     boxed.extend(size.to_be_bytes());
     boxed.extend_from_slice(name);
     boxed.extend_from_slice(payload);
@@ -73,10 +95,17 @@ fn iso_box(name: &[u8; 4], payload: &[u8]) -> Vec<u8> {
 }
 
 fn movie(offset: u32, jpeg_len: u32) -> Vec<u8> {
-    let sizes = [0, 0, 1, jpeg_len].into_iter().flat_map(u32::to_be_bytes).collect::<Vec<_>>();
-    let offsets = [0, 1, offset].into_iter().flat_map(u32::to_be_bytes).collect::<Vec<_>>();
+    let sizes = [0, 0, 1, jpeg_len]
+        .into_iter()
+        .flat_map(u32::to_be_bytes)
+        .collect::<Vec<_>>();
+    let offsets = [0, 1, offset]
+        .into_iter()
+        .flat_map(u32::to_be_bytes)
+        .collect::<Vec<_>>();
     let table = [iso_box(b"stsz", &sizes), iso_box(b"stco", &offsets)].concat();
-    [b"stbl", b"minf", b"mdia", b"trak", b"moov"].into_iter()
+    [b"stbl", b"minf", b"mdia", b"trak", b"moov"]
+        .into_iter()
         .fold(table, |payload, name| iso_box(name, &payload))
 }
 
@@ -113,7 +142,12 @@ fn rejects_hostile_directory_offsets_without_panic() {
     huge[8..10].copy_from_slice(&u16::MAX.to_le_bytes());
     let mut looped = tiff(&jpeg(), true);
     looped[46..50].copy_from_slice(&8u32.to_le_bytes());
-    for bytes in [b"II*\0".to_vec(), b"II*\0\xff\xff\xff\xff".to_vec(), huge, looped] {
+    for bytes in [
+        b"II*\0".to_vec(),
+        b"II*\0\xff\xff\xff\xff".to_vec(),
+        huge,
+        looped,
+    ] {
         fs::write(&path, bytes).unwrap();
         assert!(locate_embedded(&path, format).is_err());
     }
@@ -128,10 +162,20 @@ fn decodes_camera_samples() {
     for entry in fs::read_dir(Path::new(&sample_dir)).unwrap() {
         let path = entry.unwrap().path();
         if let Some(format) = path.extension().and_then(FileFormat::from_extension) {
-            let result = decode(&path, format, Target::LongEdge(2560), &DecodeOptions::default()).unwrap();
+            let result = decode(
+                &path,
+                format,
+                Target::LongEdge(2560),
+                &DecodeOptions::default(),
+            )
+            .unwrap();
             assert!(result.width > 0 && result.height > 0, "{}", path.display());
             if format.is_raw() {
-                assert!(result.width.max(result.height) >= 1000, "{}", path.display());
+                assert!(
+                    result.width.max(result.height) >= 1000,
+                    "{}",
+                    path.display()
+                );
             }
         }
     }

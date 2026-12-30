@@ -32,10 +32,15 @@ impl CullrApp {
         let recycle_bin = self.session.root.as_ref().is_some_and(|root| {
             let root = root.to_string_lossy().to_lowercase();
             self.folders.drives.iter().any(|drive| {
-                drive.has_recycle_bin && root.starts_with(&drive.root.to_string_lossy().to_lowercase())
+                drive.has_recycle_bin
+                    && root.starts_with(&drive.root.to_string_lossy().to_lowercase())
             })
         });
-        self.delete_dialog = Some(DeleteDialog { ids, rejected, recycle_bin });
+        self.delete_dialog = Some(DeleteDialog {
+            ids,
+            rejected,
+            recycle_bin,
+        });
     }
 
     pub(super) fn modal_dialogs(&mut self, ctx: &Context) {
@@ -48,7 +53,11 @@ impl CullrApp {
                 DeleteDecision::Cancel => {}
                 DeleteDecision::Move(mode) => {
                     if let Some(session) = self.session.id {
-                        self.send(Command::Delete { session, items: dialog.ids, mode });
+                        self.send(Command::Delete {
+                            session,
+                            items: dialog.ids,
+                            mode,
+                        });
                     }
                 }
             }
@@ -70,7 +79,11 @@ impl CullrApp {
         self.session.mark_dirty();
         self.bridge.clear();
         if let Some((path, reason)) = failed.first() {
-            self.banner = Some(format!("{} file moves failed. {}: {reason}", failed.len(), path.display()));
+            self.banner = Some(format!(
+                "{} file moves failed. {}: {reason}",
+                failed.len(),
+                path.display()
+            ));
         }
     }
 }

@@ -1,6 +1,10 @@
 //! Pinned, recent and lazily expanded folder rows.
 
-use std::{collections::{HashMap, HashSet}, path::{Path, PathBuf}, time::Instant};
+use std::{
+    collections::{HashMap, HashSet},
+    path::{Path, PathBuf},
+    time::Instant,
+};
 
 use cullr_core::FilesConfig;
 use cullr_engine::{DriveInfo, FolderInfo};
@@ -33,40 +37,76 @@ struct FolderRow<'a> {
 }
 
 impl Folders {
-    pub(crate) fn show(&mut self, ui: &mut Ui, settings: &mut FilesConfig, active: Option<&Path>) -> FolderActions {
+    pub(crate) fn show(
+        &mut self,
+        ui: &mut Ui,
+        settings: &mut FilesConfig,
+        active: Option<&Path>,
+    ) -> FolderActions {
         let mut actions = FolderActions::default();
-        actions.rescan |= ui.checkbox(&mut settings.include_subfolders, "Include subfolders").changed();
-        actions.rescan |= ui.checkbox(&mut settings.group_raw_jpeg, "Group RAW + JPEG").changed();
+        actions.rescan |= ui
+            .checkbox(&mut settings.include_subfolders, "Include subfolders")
+            .changed();
+        actions.rescan |= ui
+            .checkbox(&mut settings.group_raw_jpeg, "Group RAW + JPEG")
+            .changed();
         for (heading, list) in [
             ("Pinned", settings.pinned_folders.clone()),
             ("Recent", settings.recent_folders.clone()),
-            ("Drives", self.drives.iter().map(|drive| drive.root.clone()).collect()),
+            (
+                "Drives",
+                self.drives.iter().map(|drive| drive.root.clone()).collect(),
+            ),
         ] {
             ui.push_id(heading, |ui| {
-                egui::CollapsingHeader::new(heading).default_open(true).show(ui, |ui| {
-                    for path in &list {
-                        self.row(ui, settings, active, FolderRow { path, count: None, expandable: true }, &mut actions);
-                    }
-                });
+                egui::CollapsingHeader::new(heading)
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        for path in &list {
+                            self.row(
+                                ui,
+                                settings,
+                                active,
+                                FolderRow {
+                                    path,
+                                    count: None,
+                                    expandable: true,
+                                },
+                                &mut actions,
+                            );
+                        }
+                    });
             });
         }
         actions
     }
 
     fn row(
-        &mut self, ui: &mut Ui, settings: &mut FilesConfig, active: Option<&Path>,
-        row: FolderRow<'_>, actions: &mut FolderActions,
+        &mut self,
+        ui: &mut Ui,
+        settings: &mut FilesConfig,
+        active: Option<&Path>,
+        row: FolderRow<'_>,
+        actions: &mut FolderActions,
     ) {
-        let FolderRow { path, count, expandable } = row;
+        let FolderRow {
+            path,
+            count,
+            expandable,
+        } = row;
         let expanded = self.expanded.contains(path);
         ui.push_id(path, |ui| {
             ui.horizontal(|ui| {
-                if expandable && ui.small_button(if expanded { "▾" } else { "▸" }).clicked()
+                if expandable
+                    && ui.small_button(if expanded { "▾" } else { "▸" }).clicked()
                     && !self.expanded.remove(path)
                 {
                     self.expanded.insert(path.to_owned());
                 }
-                let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy();
+                let name = path
+                    .file_name()
+                    .unwrap_or(path.as_os_str())
+                    .to_string_lossy();
                 let row = ui.selectable_label(active == Some(path), name);
                 if row.clicked() {
                     actions.open = Some(path.to_owned());
@@ -98,7 +138,17 @@ impl Folders {
                 if let Some(children) = self.children.get(path).cloned() {
                     ui.indent("children", |ui| {
                         for child in &children {
-                            self.row(ui, settings, active, FolderRow { path: &child.path, count: Some(child.image_count), expandable: child.has_children }, actions);
+                            self.row(
+                                ui,
+                                settings,
+                                active,
+                                FolderRow {
+                                    path: &child.path,
+                                    count: Some(child.image_count),
+                                    expandable: child.has_children,
+                                },
+                                actions,
+                            );
                         }
                     });
                 } else if self.requested.insert(path.to_owned()) {

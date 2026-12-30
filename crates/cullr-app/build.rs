@@ -5,12 +5,20 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
 
-#[allow(clippy::print_stdout, reason = "Cargo reads build instructions from stdout")]
+#[allow(
+    clippy::print_stdout,
+    reason = "Cargo reads build instructions from stdout"
+)]
 fn main() -> io::Result<()> {
     println!("cargo::rerun-if-changed=build.rs");
     println!("cargo::rerun-if-changed=assets/cullr.rc");
     println!("cargo::rerun-if-changed=assets/cullr.ico");
-    for name in ["CULLR_RC", "WindowsSdkVerBinPath", "ProgramFiles(x86)", "ProgramFiles"] {
+    for name in [
+        "CULLR_RC",
+        "WindowsSdkVerBinPath",
+        "ProgramFiles(x86)",
+        "ProgramFiles",
+    ] {
         println!("cargo::rerun-if-env-changed={name}");
     }
 
@@ -21,7 +29,8 @@ fn main() -> io::Result<()> {
         return Ok(());
     }
 
-    let out_dir = env::var_os("OUT_DIR").ok_or_else(|| io::Error::other("Cargo must set OUT_DIR"))?;
+    let out_dir =
+        env::var_os("OUT_DIR").ok_or_else(|| io::Error::other("Cargo must set OUT_DIR"))?;
     let resource = PathBuf::from(out_dir).join("cullr.res");
     let status = if let Some(rc) = env::var_os("CULLR_RC") {
         compile_resource(Path::new(&rc), &resource)?
@@ -39,7 +48,9 @@ fn main() -> io::Result<()> {
         }
     };
     if !status.success() {
-        return Err(io::Error::other(format!("Windows resource compiler exited with {status}")));
+        return Err(io::Error::other(format!(
+            "Windows resource compiler exited with {status}"
+        )));
     }
 
     println!("cargo::rustc-link-arg-bin=cullr={}", resource.display());
@@ -47,7 +58,12 @@ fn main() -> io::Result<()> {
 }
 
 fn compile_resource(rc: &Path, output: &Path) -> io::Result<ExitStatus> {
-    Command::new(rc).current_dir("assets").arg("/fo").arg(output).arg("cullr.rc").status()
+    Command::new(rc)
+        .current_dir("assets")
+        .arg("/fo")
+        .arg(output)
+        .arg("cullr.rc")
+        .status()
 }
 
 fn sdk_resource_compiler() -> Option<PathBuf> {
@@ -65,7 +81,10 @@ fn sdk_resource_compiler() -> Option<PathBuf> {
     }
 
     let program_files = env::var_os("ProgramFiles(x86)").or_else(|| env::var_os("ProgramFiles"))?;
-    let sdk_bin = PathBuf::from(program_files).join("Windows Kits").join("10").join("bin");
+    let sdk_bin = PathBuf::from(program_files)
+        .join("Windows Kits")
+        .join("10")
+        .join("bin");
     sdk_bin
         .read_dir()
         .ok()?

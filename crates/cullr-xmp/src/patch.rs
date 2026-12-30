@@ -40,9 +40,14 @@ impl XmpPatch {
 
     /// Whether any property would be touched.
     pub fn is_empty(&self) -> bool {
-        self.rating.is_none() && self.label.is_none() && self.pick.is_none()
-            && self.title.is_none() && self.description.is_none() && self.subject.is_none()
-            && self.creator.is_none() && self.rights.is_none()
+        self.rating.is_none()
+            && self.label.is_none()
+            && self.pick.is_none()
+            && self.title.is_none()
+            && self.description.is_none()
+            && self.subject.is_none()
+            && self.creator.is_none()
+            && self.rights.is_none()
     }
 }
 
@@ -71,6 +76,10 @@ impl From<&FieldChange> for XmpPatch {
 
 impl From<&SidecarPatchIntent> for XmpPatch {
     fn from(intent: &SidecarPatchIntent) -> Self {
-        intent.values.iter().map(Self::from).fold(Self::default(), Self::merge)
+        intent
+            .values
+            .iter()
+            .map(Self::from)
+            .fold(Self::default(), Self::merge)
     }
 }

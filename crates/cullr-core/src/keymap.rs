@@ -58,7 +58,12 @@ pub struct KeyChord {
 impl KeyChord {
     /// Constructs a chord without modifiers.
     pub const fn plain(key: Key) -> Self {
-        Self { key, ctrl: false, shift: false, alt: false }
+        Self {
+            key,
+            ctrl: false,
+            shift: false,
+            alt: false,
+        }
     }
 
     /// Normalizes Shift+Slash and a platform-reported question mark to the same symbol.
@@ -102,20 +107,18 @@ impl FromStr for KeyChord {
             "?" => Key::Question,
             "/" => Key::Slash,
             "SLASH" => Key::Slash,
-            _ => {
-                match key.as_bytes() {
-                    [letter] if letter.is_ascii_uppercase() => Key::Letter(char::from(*letter)),
-                    [digit] if digit.is_ascii_digit() => Key::Digit(*digit - b'0'),
-                    [b'F', ..] => {
-                        let number = key[1..].parse().map_err(|_| InvalidChord)?;
-                        if !(1..=12).contains(&number) {
-                            return Err(InvalidChord);
-                        }
-                        Key::Function(number)
+            _ => match key.as_bytes() {
+                [letter] if letter.is_ascii_uppercase() => Key::Letter(char::from(*letter)),
+                [digit] if digit.is_ascii_digit() => Key::Digit(*digit - b'0'),
+                [b'F', ..] => {
+                    let number = key[1..].parse().map_err(|_| InvalidChord)?;
+                    if !(1..=12).contains(&number) {
+                        return Err(InvalidChord);
                     }
-                    _ => return Err(InvalidChord),
+                    Key::Function(number)
                 }
-            }
+                _ => return Err(InvalidChord),
+            },
         };
         let mut chord = Self::plain(key);
         for modifier in parts {
@@ -136,7 +139,12 @@ impl FromStr for KeyChord {
 
 impl fmt::Display for KeyChord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self { key, ctrl, shift, alt } = self.normalized();
+        let Self {
+            key,
+            ctrl,
+            shift,
+            alt,
+        } = self.normalized();
         for (enabled, name) in [(ctrl, "Ctrl+"), (shift, "Shift+"), (alt, "Alt+")] {
             if enabled {
                 f.write_str(name)?;
@@ -209,7 +217,10 @@ impl Default for Keymap {
         }
         for stars in 0..=5 {
             if let Ok(rating) = Rating::try_from(stars) {
-                bindings.insert(KeyChord::plain(Key::Digit(stars)), Action::SetRating(rating));
+                bindings.insert(
+                    KeyChord::plain(Key::Digit(stars)),
+                    Action::SetRating(rating),
+                );
             }
         }
         for (key, color) in (6..=9).zip(ColorLabel::ALL) {
@@ -227,7 +238,9 @@ impl Keymap {
 
     /// Lists the active bindings.
     pub fn bindings(&self) -> impl Iterator<Item = (KeyChord, Action)> + '_ {
-        self.bindings.iter().map(|(&chord, &action)| (chord, action))
+        self.bindings
+            .iter()
+            .map(|(&chord, &action)| (chord, action))
     }
 
     /// Applies custom bindings and returns diagnostics for invalid or conflicting entries.
@@ -259,7 +272,10 @@ impl Keymap {
             if let Some(chord) = chord
                 && let Some(displaced) = map.bindings.insert(chord, action)
             {
-                warnings.push(format!("{chord} reassigned from {}", displaced.config_name()));
+                warnings.push(format!(
+                    "{chord} reassigned from {}",
+                    displaced.config_name()
+                ));
             }
         }
         (map, warnings)
@@ -278,12 +294,17 @@ mod tests {
             assert_eq!(keymap.lookup(chord), Some(action));
             assert_eq!(chord.to_string().parse(), Ok(chord));
         }
-        assert_eq!(keymap.lookup("Shift+Slash".parse().unwrap()), Some(Action::ShowShortcutHelp));
-        assert_eq!("Shift+Delete".parse::<KeyChord>().unwrap().to_string(), "Shift+Delete");
+        assert_eq!(
+            keymap.lookup("Shift+Slash".parse().unwrap()),
+            Some(Action::ShowShortcutHelp)
+        );
+        assert_eq!(
+            "Shift+Delete".parse::<KeyChord>().unwrap().to_string(),
+            "Shift+Delete"
+        );
         assert!("Ctrl+Ctrl+Z".parse::<KeyChord>().is_err());
     }
 }
-
 
 #[cfg(test)]
 mod overrides_tests {
@@ -291,7 +312,10 @@ mod overrides_tests {
 
     #[test]
     fn applies_shortcuts_in_file_order_and_keeps_invalid_defaults() {
-        let overrides: toml::Table = toml::from_str("view_loupe = \"A\"\nview_grid = \"A\"\nundo = \"\"\nredo = \"unknown\"").unwrap();
+        let overrides: toml::Table = toml::from_str(
+            "view_loupe = \"A\"\nview_grid = \"A\"\nundo = \"\"\nredo = \"unknown\"",
+        )
+        .unwrap();
         let (map, warnings) = Keymap::from_overrides(&overrides);
         assert_eq!(map.lookup("A".parse().unwrap()), Some(Action::ViewGrid));
         assert_eq!(map.lookup("Ctrl+Z".parse().unwrap()), None);

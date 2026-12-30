@@ -1,8 +1,10 @@
 //! Serialized, coalescing XMP writes with completion and echo tracking.
 
 use std::{
-    collections::{HashMap, HashSet, VecDeque}, path::PathBuf,
-    thread::{self, JoinHandle}, time::{Duration, Instant},
+    collections::{HashMap, HashSet, VecDeque},
+    path::PathBuf,
+    thread::{self, JoinHandle},
+    time::{Duration, Instant},
 };
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, bounded, unbounded};
@@ -30,10 +32,14 @@ pub(crate) struct Writer {
 }
 
 pub(crate) fn start(
-    toolkit: String, recent: RecentWrites, events: Sender<Event>, notify: Notifier,
+    toolkit: String,
+    recent: RecentWrites,
+    events: Sender<Event>,
+    notify: Notifier,
 ) -> std::io::Result<Writer> {
     let (sender, receiver) = unbounded();
-    let thread = thread::Builder::new().name("cullr-xmp-writer".into())
+    let thread = thread::Builder::new()
+        .name("cullr-xmp-writer".into())
         .spawn(move || run(&receiver, &toolkit, &recent, &events, &notify))?;
     Ok(Writer { sender, thread })
 }
@@ -75,7 +81,13 @@ struct Queue {
     stop: Option<(Instant, Sender<ShutdownReport>)>,
 }
 
-fn run(channel: &Receiver<Message>, toolkit: &str, recent: &RecentWrites, events: &Sender<Event>, notify: &Notifier) {
+fn run(
+    channel: &Receiver<Message>,
+    toolkit: &str,
+    recent: &RecentWrites,
+    events: &Sender<Event>,
+    notify: &Notifier,
+) {
     let mut queue = Queue::default();
     loop {
         for message in channel.try_iter() {
@@ -87,9 +99,18 @@ fn run(channel: &Receiver<Message>, toolkit: &str, recent: &RecentWrites, events
                 let _ = barrier.send(queue.failed.is_empty());
             }
         }
-        if queue.stop.as_ref().is_some_and(|(deadline, _)| queue.pending.is_empty() || Instant::now() >= *deadline) {
+        if queue
+            .stop
+            .as_ref()
+            .is_some_and(|(deadline, _)| queue.pending.is_empty() || Instant::now() >= *deadline)
+        {
             if let Some((_, reply)) = queue.stop.take() {
-                queue.failed.extend(queue.pending.into_values().map(|pending| pending.write.sidecar));
+                queue.failed.extend(
+                    queue
+                        .pending
+                        .into_values()
+                        .map(|pending| pending.write.sidecar),
+                );
                 let mut unwritten: Vec<_> = queue.failed.into_iter().collect();
                 unwritten.sort_unstable();
                 let _ = reply.send(ShutdownReport { unwritten });
@@ -118,26 +139,61 @@ impl Queue {
                 }
                 let key = path_key(&write.sidecar);
                 if let Some(previous) = self.pending.remove(&key) {
-                    let Write { session, root, sidecar, patch } = write;
-                    self.pending.insert(key, Pending {
-                        write: Write { session, root, sidecar, patch: previous.write.patch.merge(patch) },
-                        earliest: previous.earliest,
-                        retried: previous.retried,
-                    });
+                    let Write {
+                        session,
+                        root,
+                        sidecar,
+                        patch,
+                    } = write;
+                    self.pending.insert(
+                        key,
+                        Pending {
+                            write: Write {
+                                session,
+                                root,
+                                sidecar,
+                                patch: previous.write.patch.merge(patch),
+                            },
+                            earliest: previous.earliest,
+                            retried: previous.retried,
+                        },
+                    );
                 } else {
                     self.order.push_back(key.clone());
-                    self.pending.insert(key, Pending { write, earliest: Instant::now(), retried: false });
+                    self.pending.insert(
+                        key,
+                        Pending {
+                            write,
+                            earliest: Instant::now(),
+                            retried: false,
+                        },
+                    );
                 }
             }
         }
     }
 
     fn publish(&mut self, events: &Sender<Event>, notify: &Notifier) {
-        let pending: HashSet<_> = self.pending.values().map(|pending| pending.write.session).collect();
-        let sessions: Vec<_> = self.published.symmetric_difference(&pending).copied().collect();
+        let pending: HashSet<_> = self
+            .pending
+            .values()
+            .map(|pending| pending.write.session)
+            .collect();
+        let sessions: Vec<_> = self
+            .published
+            .symmetric_difference(&pending)
+            .copied()
+            .collect();
         for session in &sessions {
-            let count = self.pending.values().filter(|write| write.write.session == *session).count();
-            let _ = events.send(Event::XmpStatus { session: *session, pending: count });
+            let count = self
+                .pending
+                .values()
+                .filter(|write| write.write.session == *session)
+                .count();
+            let _ = events.send(Event::XmpStatus {
+                session: *session,
+                pending: count,
+            });
         }
         if !sessions.is_empty() {
             notify();
@@ -145,10 +201,20 @@ impl Queue {
         self.published = pending;
     }
 
-    fn process(&mut self, toolkit: &str, recent: &RecentWrites, events: &Sender<Event>, notify: &Notifier) -> bool {
+    fn process(
+        &mut self,
+        toolkit: &str,
+        recent: &RecentWrites,
+        events: &Sender<Event>,
+        notify: &Notifier,
+    ) -> bool {
         for _ in 0..self.order.len() {
-            let Some(key) = self.order.pop_front() else { break };
-            let Some(mut task) = self.pending.remove(&key) else { continue };
+            let Some(key) = self.order.pop_front() else {
+                break;
+            };
+            let Some(mut task) = self.pending.remove(&key) else {
+                continue;
+            };
             let write = &task.write;
             if self.blocked.contains(&write.session) {
                 self.failed.insert(write.sidecar.clone());
@@ -180,7 +246,9 @@ impl Queue {
                             self.blocked.insert(write.session);
                         }
                         let _ = events.send(Event::XmpWriteFailed {
-                            session: write.session, sidecar: write.sidecar.clone(), read_only,
+                            session: write.session,
+                            sidecar: write.sidecar.clone(),
+                            read_only,
                         });
                         notify();
                     }

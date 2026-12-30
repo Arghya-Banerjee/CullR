@@ -1,8 +1,14 @@
 //! Engine-side folder session and diff reconciliation.
 
 use std::{
-    collections::{HashMap, HashSet}, io, path::{Path, PathBuf},
-    sync::{Arc, atomic::{AtomicU64, Ordering}}, time::{Duration, Instant},
+    collections::{HashMap, HashSet},
+    io,
+    path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::{Duration, Instant},
 };
 
 use crossbeam_channel::Receiver;
@@ -10,7 +16,9 @@ use cullr_core::{ImageId, NewEntry, SessionId};
 use notify_debouncer_full::DebounceEventResult;
 
 use crate::{
-    DriveInfo, DriveKind, Event, ScannedEntry, iogate::IoGate, platform, scan,
+    DriveInfo, DriveKind, Event, ScannedEntry,
+    iogate::IoGate,
+    platform, scan,
     watcher::{self, RecentWrites, Watcher},
 };
 
@@ -35,11 +43,20 @@ impl Session {
             DriveKind::Removable | DriveKind::Network => 2,
             DriveKind::FixedSsd | DriveKind::Unknown => workers,
         };
-        let read_only = drive.read_only || std::fs::metadata(&root).is_ok_and(|meta| meta.permissions().readonly());
+        let read_only = drive.read_only
+            || std::fs::metadata(&root).is_ok_and(|meta| meta.permissions().readonly());
         let watch = start_watcher(&root, recursive);
         Self {
-            id, root, drive, read_only, offline: false, nav: Arc::new(AtomicU64::new(0)),
-            gate: Arc::new(IoGate::new(permits)), entries: Vec::new(), recursive, watch,
+            id,
+            root,
+            drive,
+            read_only,
+            offline: false,
+            nav: Arc::new(AtomicU64::new(0)),
+            gate: Arc::new(IoGate::new(permits)),
+            entries: Vec::new(),
+            recursive,
+            watch,
         }
     }
 
@@ -54,15 +71,25 @@ impl Session {
                 total += 1;
                 batch.push(entry);
                 if batch.len() >= 256 || last_batch.elapsed() >= Duration::from_millis(16) {
-                    send(Event::ScanBatch { session: self.id, entries: std::mem::take(&mut batch) });
+                    send(Event::ScanBatch {
+                        session: self.id,
+                        entries: std::mem::take(&mut batch),
+                    });
                     last_batch = Instant::now();
                 }
             }
         })?;
         if !batch.is_empty() {
-            send(Event::ScanBatch { session: self.id, entries: batch });
+            send(Event::ScanBatch {
+                session: self.id,
+                entries: batch,
+            });
         }
-        send(Event::ScanFinished { session: self.id, total, elapsed: started.elapsed() });
+        send(Event::ScanFinished {
+            session: self.id,
+            total,
+            elapsed: started.elapsed(),
+        });
         Ok(())
     }
 
@@ -94,7 +121,8 @@ impl Session {
                 Ok(events) => {
                     for event in events {
                         if let Some((old, new)) = watcher::rename(&event)
-                            && !watcher::ignored(&old) && !watcher::ignored(&new)
+                            && !watcher::ignored(&old)
+                            && !watcher::ignored(&new)
                         {
                             question.renames.push((old, new));
                         }
@@ -120,7 +148,11 @@ impl Session {
         (question.rescan || !question.xmp.is_empty()).then_some(question)
     }
 
-    pub(crate) fn reconcile(&mut self, notices: Notices, recent: &RecentWrites) -> io::Result<(Event, Vec<ImageId>)> {
+    pub(crate) fn reconcile(
+        &mut self,
+        notices: Notices,
+        recent: &RecentWrites,
+    ) -> io::Result<(Event, Vec<ImageId>)> {
         let mut added = Vec::new();
         let mut removed = Vec::new();
         let mut renamed = Vec::new();
@@ -131,18 +163,27 @@ impl Session {
             scan::scan(&self.root, self.recursive, |file| {
                 files.insert(scan::path_key(&file.path), file);
             })?;
-            let pairs: HashMap<_, _> = notices.renames.into_iter().map(|(old, new)| {
-                (scan::path_key(&old), scan::path_key(&new))
-            }).collect();
+            let pairs: HashMap<_, _> = notices
+                .renames
+                .into_iter()
+                .map(|(old, new)| (scan::path_key(&old), scan::path_key(&new)))
+                .collect();
             for slot in &mut self.entries {
                 let Some(entry) = slot else { continue };
                 let old_key = scan::path_key(&entry.file.path);
-                let current = files.remove(&old_key).or_else(|| pairs.get(&old_key).and_then(|new_key| files.remove(new_key)));
+                let current = files.remove(&old_key).or_else(|| {
+                    pairs
+                        .get(&old_key)
+                        .and_then(|new_key| files.remove(new_key))
+                });
                 if let Some(current) = current {
                     if current.path != entry.file.path {
                         renamed.push((entry.file.path.clone(), current.path.clone()));
                     }
-                    if current.size != entry.file.size || current.modified != entry.file.modified || notices.touched.contains(&old_key) {
+                    if current.size != entry.file.size
+                        || current.modified != entry.file.modified
+                        || notices.touched.contains(&old_key)
+                    {
                         modified_images.push(current.path.clone());
                         invalidated.push(entry.id);
                     }
@@ -183,7 +224,17 @@ impl Session {
                 }
             }
         }
-        Ok((Event::FsChanges { session: self.id, added, removed, renamed, modified_images, sidecars_changed }, invalidated))
+        Ok((
+            Event::FsChanges {
+                session: self.id,
+                added,
+                removed,
+                renamed,
+                modified_images,
+                sidecars_changed,
+            },
+            invalidated,
+        ))
     }
 }
 
@@ -207,6 +258,9 @@ pub(crate) struct Notices {
 
 impl Notices {
     pub(crate) fn rescan() -> Self {
-        Self { rescan: true, ..Self::default() }
+        Self {
+            rescan: true,
+            ..Self::default()
+        }
     }
 }

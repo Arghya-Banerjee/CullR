@@ -23,7 +23,11 @@ impl TryFrom<u8> for Rating {
     type Error = InvalidRating;
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
-        if value <= 5 { Ok(Self(value)) } else { Err(InvalidRating(value)) }
+        if value <= 5 {
+            Ok(Self(value))
+        } else {
+            Err(InvalidRating(value))
+        }
     }
 }
 

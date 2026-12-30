@@ -1,6 +1,10 @@
 //! Close interception and retry of unwritten sidecar patches.
 
-use std::{collections::{HashMap, HashSet}, path::{Path, PathBuf}, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use crossbeam_channel::{Receiver, bounded};
 use cullr_core::SessionId;
@@ -25,12 +29,25 @@ pub(super) struct Exit {
 }
 
 impl Exit {
-    pub(super) fn track(&mut self, session: SessionId, path: &Path, patch: &XmpPatch, blocked: bool) {
-        self.journal.entry(path.to_owned()).and_modify(|existing| {
-            existing.session = session;
-            existing.patch = std::mem::take(&mut existing.patch).merge(patch.clone());
-            existing.failed = blocked;
-        }).or_insert_with(|| Pending { session, patch: patch.clone(), failed: blocked });
+    pub(super) fn track(
+        &mut self,
+        session: SessionId,
+        path: &Path,
+        patch: &XmpPatch,
+        blocked: bool,
+    ) {
+        self.journal
+            .entry(path.to_owned())
+            .and_modify(|existing| {
+                existing.session = session;
+                existing.patch = std::mem::take(&mut existing.patch).merge(patch.clone());
+                existing.failed = blocked;
+            })
+            .or_insert_with(|| Pending {
+                session,
+                patch: patch.clone(),
+                failed: blocked,
+            });
     }
 
     pub(super) fn failed(&mut self, path: &Path) {
@@ -40,11 +57,15 @@ impl Exit {
     }
 
     pub(super) fn synced(&mut self, session: SessionId) {
-        self.journal.retain(|_, pending| pending.session != session || pending.failed);
+        self.journal
+            .retain(|_, pending| pending.session != session || pending.failed);
     }
 
     pub(super) fn frame(&mut self, ctx: &Context, engine: &mut Option<EngineHandle>) -> bool {
-        if self.thread.as_ref().is_some_and(std::thread::JoinHandle::is_finished)
+        if self
+            .thread
+            .as_ref()
+            .is_some_and(std::thread::JoinHandle::is_finished)
             && let Some(thread) = self.thread.take()
         {
             let _ = thread.join();
@@ -69,7 +90,8 @@ impl Exit {
                 Ok(report) => {
                     self.operation = None;
                     let paths: HashSet<_> = report.unwritten.into_iter().collect();
-                    self.journal.retain(|path, pending| pending.failed || paths.contains(path));
+                    self.journal
+                        .retain(|path, pending| pending.failed || paths.contains(path));
                 }
                 Err(crossbeam_channel::TryRecvError::Disconnected) => {
                     self.operation = None;
@@ -92,7 +114,10 @@ impl Exit {
         let mut quit = false;
         Modal::new(Id::new("unsaved_xmp")).show(ctx, |ui| {
             ui.heading("Unsaved XMP changes");
-            ui.label(format!("{} sidecars could not be saved yet.", self.journal.len()));
+            ui.label(format!(
+                "{} sidecars could not be saved yet.",
+                self.journal.len()
+            ));
             ui.horizontal(|ui| {
                 retry = ui.button("Retry").clicked();
                 quit = ui.button("Quit anyway").clicked();
@@ -130,10 +155,13 @@ impl Exit {
     fn start(&mut self, ctx: &Context, work: impl FnOnce() -> ShutdownReport + Send + 'static) {
         let (reply, receiver) = bounded(1);
         let ctx = ctx.clone();
-        if let Ok(thread) = std::thread::Builder::new().name("cullr-exit-flush".into()).spawn(move || {
-            let _ = reply.send(work());
-            ctx.request_repaint();
-        }) {
+        if let Ok(thread) = std::thread::Builder::new()
+            .name("cullr-exit-flush".into())
+            .spawn(move || {
+                let _ = reply.send(work());
+                ctx.request_repaint();
+            })
+        {
             self.thread = Some(thread);
             self.operation = Some(receiver);
         }

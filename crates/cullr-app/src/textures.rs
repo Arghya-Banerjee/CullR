@@ -1,14 +1,18 @@
 //! Background pixel conversion, paced tiled uploads, and GPU cache.
 
 use std::{
-    cell::Cell, collections::{HashMap, HashSet, VecDeque},
-    sync::Arc, thread::{self, JoinHandle},
+    cell::Cell,
+    collections::{HashMap, HashSet, VecDeque},
+    sync::Arc,
+    thread::{self, JoinHandle},
 };
 
 use crossbeam_channel::{Receiver, Sender, bounded, unbounded};
 use cullr_core::{ImageId, Product, ThumbBucket};
 use cullr_decode::DecodedImage;
-use egui::{Color32, ColorImage, Context, Painter, Rect, TextureHandle, TextureOptions, pos2, vec2};
+use egui::{
+    Color32, ColorImage, Context, Painter, Rect, TextureHandle, TextureOptions, pos2, vec2,
+};
 use parking_lot::{Condvar, Mutex};
 
 type Key = (ImageId, Product);
@@ -60,7 +64,12 @@ impl Texture {
                 rect.min + (tile.bounds.min.to_vec2() / pixels) * rect.size(),
                 rect.min + (tile.bounds.max.to_vec2() / pixels) * rect.size(),
             );
-            painter.image(tile.texture.id(), bounds, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), tint);
+            painter.image(
+                tile.texture.id(),
+                bounds,
+                Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
+                tint,
+            );
         }
     }
 }
@@ -85,28 +94,65 @@ impl Textures {
     pub(crate) fn new(ctx: &Context) -> Self {
         let (input, receiver) = bounded(4);
         let (output, results) = unbounded();
-        let pace = Arc::new((Mutex::new(Pacing { bytes: FRAME_BUDGET, stopped: false }), Condvar::new()));
+        let pace = Arc::new((
+            Mutex::new(Pacing {
+                bytes: FRAME_BUDGET,
+                stopped: false,
+            }),
+            Condvar::new(),
+        ));
         let worker_pace = pace.clone();
         let worker_ctx = ctx.clone();
-        let thread = thread::Builder::new().name("cullr-texprep".into()).spawn(move || {
-            while let Ok(upload) = receiver.recv() {
-                let Upload { key, revision, alias, image } = upload;
-                let texture = prepare(&worker_ctx, &worker_pace, &image);
-                let Some(texture) = texture else { break };
-                if output.send(Message { key, revision, alias, texture }).is_err() {
-                    break;
+        let thread = thread::Builder::new()
+            .name("cullr-texprep".into())
+            .spawn(move || {
+                while let Ok(upload) = receiver.recv() {
+                    let Upload {
+                        key,
+                        revision,
+                        alias,
+                        image,
+                    } = upload;
+                    let texture = prepare(&worker_ctx, &worker_pace, &image);
+                    let Some(texture) = texture else { break };
+                    if output
+                        .send(Message {
+                            key,
+                            revision,
+                            alias,
+                            texture,
+                        })
+                        .is_err()
+                    {
+                        break;
+                    }
+                    worker_ctx.request_repaint();
                 }
-                worker_ctx.request_repaint();
-            }
-        }).ok();
+            })
+            .ok();
         Self {
-            input: Some(input), output: results, thread, pace, textures: HashMap::new(), waiting: VecDeque::new(),
-            wanted: HashMap::new(), running: 0, revision: 0, next_alias: 0, frame: 0, bytes: 0, uploaded: 0,
+            input: Some(input),
+            output: results,
+            thread,
+            pace,
+            textures: HashMap::new(),
+            waiting: VecDeque::new(),
+            wanted: HashMap::new(),
+            running: 0,
+            revision: 0,
+            next_alias: 0,
+            frame: 0,
+            bytes: 0,
+            uploaded: 0,
         }
     }
 
     pub(crate) fn queue(&mut self, key: Key, image: Arc<DecodedImage>) {
-        if self.textures.get(&key).is_some_and(|texture| texture.final_quality || !image.is_final()) {
+        if self
+            .textures
+            .get(&key)
+            .is_some_and(|texture| texture.final_quality || !image.is_final())
+        {
             return;
         }
         if self.wanted.contains_key(&key) && !image.is_final() {
@@ -115,7 +161,12 @@ impl Textures {
         self.next_alias = self.next_alias.wrapping_add(1);
         let alias = self.next_alias;
         self.wanted.insert(key, alias);
-        let upload = Upload { key, revision: self.revision, alias, image };
+        let upload = Upload {
+            key,
+            revision: self.revision,
+            alias,
+            image,
+        };
         if matches!(key.1, Product::Display(_) | Product::Full) {
             self.waiting.push_front(upload);
         } else {
@@ -126,7 +177,13 @@ impl Textures {
     pub(crate) fn begin_frame(&mut self, ctx: &Context, pinned: &HashSet<ImageId>) {
         self.frame = self.frame.wrapping_add(1);
         self.uploaded = 0;
-        for Message { key, revision, alias, texture } in self.output.try_iter() {
+        for Message {
+            key,
+            revision,
+            alias,
+            texture,
+        } in self.output.try_iter()
+        {
             self.running = self.running.saturating_sub(1);
             if self.revision == revision && self.wanted.get(&key) == Some(&alias) {
                 self.wanted.remove(&key);
@@ -139,9 +196,15 @@ impl Textures {
             }
         }
         while self.bytes > GPU_BUDGET {
-            let key = self.textures.iter().filter(|((id, product), texture)| {
-                texture.used.get() + 1 < self.frame && !(pinned.contains(id) && matches!(product, Product::Display(_)))
-            }).min_by_key(|(_, texture)| texture.used.get()).map(|(&key, _)| key);
+            let key = self
+                .textures
+                .iter()
+                .filter(|((id, product), texture)| {
+                    texture.used.get() + 1 < self.frame
+                        && !(pinned.contains(id) && matches!(product, Product::Display(_)))
+                })
+                .min_by_key(|(_, texture)| texture.used.get())
+                .map(|(&key, _)| key);
             if let Some(texture) = key.and_then(|key| self.textures.remove(&key)) {
                 self.bytes -= texture.bytes;
             } else {
@@ -152,7 +215,9 @@ impl Textures {
         self.pace.1.notify_all();
         if let Some(input) = &self.input {
             while self.running < 4 {
-                let Some(upload) = self.waiting.pop_front() else { break };
+                let Some(upload) = self.waiting.pop_front() else {
+                    break;
+                };
                 if self.wanted.get(&upload.key) == Some(&upload.alias) {
                     if input.try_send(upload).is_err() {
                         break;
@@ -174,7 +239,8 @@ impl Textures {
 
     pub(crate) fn thumb(&self, id: ImageId) -> Option<&Texture> {
         [ThumbBucket::L1024, ThumbBucket::M512, ThumbBucket::S256]
-            .into_iter().find_map(|bucket| self.get(id, Product::Thumb(bucket)))
+            .into_iter()
+            .find_map(|bucket| self.get(id, Product::Thumb(bucket)))
     }
 
     pub(crate) fn invalidate(&mut self, id: ImageId) {
@@ -182,7 +248,9 @@ impl Textures {
             if *item == id {
                 self.bytes -= texture.bytes;
                 false
-            } else { true }
+            } else {
+                true
+            }
         });
         self.wanted.retain(|(item, _), _| *item != id);
         self.waiting.retain(|upload| upload.key.0 != id);
@@ -234,13 +302,24 @@ fn prepare(ctx: &Context, pace: &Pace, image: &DecodedImage) -> Option<Texture> 
                 let start = (row * width + x) * 4;
                 slab.extend_from_slice(&image.pixels[start..start + w * 4]);
             }
-            let tile = ctx.load_texture("Cullr photo", ColorImage::from_rgba_premultiplied([w, h], &slab), TextureOptions::LINEAR);
+            let tile = ctx.load_texture(
+                "Cullr photo",
+                ColorImage::from_rgba_premultiplied([w, h], &slab),
+                TextureOptions::LINEAR,
+            );
             let bounds = Rect::from_min_size(pos2(x as f32, y as f32), vec2(w as f32, h as f32));
-            tiles.push(Tile { texture: tile, bounds });
+            tiles.push(Tile {
+                texture: tile,
+                bounds,
+            });
         }
     }
     Some(Texture {
-        tiles, pixels: (image.width, image.height), dimensions: image.source_dims,
-        final_quality: image.is_final(), bytes: image.pixels.len(), used: Cell::new(0),
+        tiles,
+        pixels: (image.width, image.height),
+        dimensions: image.source_dims,
+        final_quality: image.is_final(),
+        bytes: image.pixels.len(),
+        used: Cell::new(0),
     })
 }

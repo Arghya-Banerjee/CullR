@@ -64,8 +64,14 @@ impl Selection {
         let Some(end) = view.iter().position(|&item| item == id) else {
             return;
         };
-        if let Some(start) = self.anchor.and_then(|anchor| view.iter().position(|&item| item == anchor)) {
-            self.selected = view[start.min(end)..=start.max(end)].iter().copied().collect();
+        if let Some(start) = self
+            .anchor
+            .and_then(|anchor| view.iter().position(|&item| item == anchor))
+        {
+            self.selected = view[start.min(end)..=start.max(end)]
+                .iter()
+                .copied()
+                .collect();
             self.active = Some(id);
         } else {
             self.click(id);
@@ -75,7 +81,10 @@ impl Selection {
     /// Selects all visible photos.
     pub fn select_all(&mut self, view: &[ImageId]) {
         self.selected = view.iter().copied().collect();
-        self.active = self.active.filter(|id| self.selected.contains(id)).or_else(|| view.first().copied());
+        self.active = self
+            .active
+            .filter(|id| self.selected.contains(id))
+            .or_else(|| view.first().copied());
         self.anchor = self.active;
         self.previous_view = view.to_vec();
     }
@@ -85,8 +94,12 @@ impl Selection {
         if view.is_empty() {
             return false;
         }
-        let id = self.active.and_then(|id| view.iter().position(|&item| item == id))
-            .map_or(view[0], |index| view[index.saturating_add_signed(delta).min(view.len() - 1)]);
+        let id = self
+            .active
+            .and_then(|id| view.iter().position(|&item| item == id))
+            .map_or(view[0], |index| {
+                view[index.saturating_add_signed(delta).min(view.len() - 1)]
+            });
         if Some(id) == self.active {
             return false;
         }
@@ -99,7 +112,11 @@ impl Selection {
         let visible: HashSet<_> = view.iter().copied().collect();
         self.selected.retain(|id| visible.contains(id));
         if let Some(active) = self.active.filter(|id| !visible.contains(id)) {
-            let index = self.previous_view.iter().position(|&id| id == active).unwrap_or(0);
+            let index = self
+                .previous_view
+                .iter()
+                .position(|&id| id == active)
+                .unwrap_or(0);
             self.active = view.get(index.min(view.len().saturating_sub(1))).copied();
             self.selected.extend(self.active);
         }

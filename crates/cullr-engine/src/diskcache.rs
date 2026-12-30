@@ -1,9 +1,15 @@
 //! Optional SQLite thumbnail cache with a single writer.
 
 use std::{
-    cell::RefCell, fs, path::{Path, PathBuf},
-    sync::{Arc, atomic::{AtomicBool, Ordering}},
-    thread::{self, JoinHandle}, time::{Duration, SystemTime, UNIX_EPOCH},
+    cell::RefCell,
+    fs,
+    path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread::{self, JoinHandle},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
@@ -18,7 +24,12 @@ const VERSION: i64 = 1;
 type Fingerprint = [u8; 16];
 
 enum Message {
-    Store { key: Fingerprint, width: u32, height: u32, bytes: Vec<u8> },
+    Store {
+        key: Fingerprint,
+        width: u32,
+        height: u32,
+        bytes: Vec<u8>,
+    },
     Touch(Fingerprint),
 }
 
@@ -39,14 +50,24 @@ pub(crate) fn start(path: PathBuf) -> Option<(Client, JoinHandle<()>)> {
     let db = path.clone();
     let enabled = Arc::new(AtomicBool::new(false));
     let ready = enabled.clone();
-    let worker = thread::Builder::new().name("cullr-thumbdb".into()).spawn(move || {
-        let result = run(&db, &ready, &receiver);
-        ready.store(false, Ordering::Relaxed);
-        if let Err(error) = result {
-            tracing::warn!(%error, path = %db.display(), "thumbnail cache unavailable");
-        }
-    }).ok()?;
-    Some((Client { path, enabled, sender }, worker))
+    let worker = thread::Builder::new()
+        .name("cullr-thumbdb".into())
+        .spawn(move || {
+            let result = run(&db, &ready, &receiver);
+            ready.store(false, Ordering::Relaxed);
+            if let Err(error) = result {
+                tracing::warn!(%error, path = %db.display(), "thumbnail cache unavailable");
+            }
+        })
+        .ok()?;
+    Some((
+        Client {
+            path,
+            enabled,
+            sender,
+        },
+        worker,
+    ))
 }
 
 impl Client {
@@ -57,11 +78,28 @@ impl Client {
         let key = key(entry);
         let value = READER.with(|reader| {
             let mut reader = reader.borrow_mut();
-            if reader.as_ref().is_none_or(|(path, _)| path != self.path.as_ref()) {
-                let connection = Connection::open_with_flags(self.path.as_ref(), OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+            if reader
+                .as_ref()
+                .is_none_or(|(path, _)| path != self.path.as_ref())
+            {
+                let connection = Connection::open_with_flags(
+                    self.path.as_ref(),
+                    OpenFlags::SQLITE_OPEN_READ_ONLY,
+                )
+                .ok()?;
                 *reader = Some((self.path.as_ref().clone(), connection));
             }
-            reader.as_ref()?.1.query_row("SELECT data FROM thumbs WHERE key = ?1", [key.as_slice()], |row| row.get(0)).optional().ok().flatten()
+            reader
+                .as_ref()?
+                .1
+                .query_row(
+                    "SELECT data FROM thumbs WHERE key = ?1",
+                    [key.as_slice()],
+                    |row| row.get(0),
+                )
+                .optional()
+                .ok()
+                .flatten()
         });
         if value.is_some() {
             let _ = self.sender.send(Message::Touch(key));
@@ -71,7 +109,12 @@ impl Client {
 
     pub(crate) fn put(&self, entry: &ScannedEntry, width: u32, height: u32, bytes: Vec<u8>) {
         if self.enabled.load(Ordering::Relaxed) {
-            let _ = self.sender.send(Message::Store { key: key(entry), width, height, bytes });
+            let _ = self.sender.send(Message::Store {
+                key: key(entry),
+                width,
+                height,
+                bytes,
+            });
         }
     }
 }
@@ -90,8 +133,15 @@ fn key(entry: &ScannedEntry) -> Fingerprint {
     xxh3_128(&data).to_le_bytes()
 }
 
-fn run(path: &Path, ready: &AtomicBool, receiver: &Receiver<Message>) -> Result<(), Box<dyn std::error::Error>> {
-    if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+fn run(
+    path: &Path,
+    ready: &AtomicBool,
+    receiver: &Receiver<Message>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
         fs::create_dir_all(parent)?;
     }
     let mut connection = Connection::open(path)?;
@@ -99,7 +149,9 @@ fn run(path: &Path, ready: &AtomicBool, receiver: &Receiver<Message>) -> Result<
         "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY;
          PRAGMA mmap_size=268435456; CREATE TABLE IF NOT EXISTS meta(version INTEGER NOT NULL);",
     )?;
-    let version: Option<i64> = connection.query_row("SELECT version FROM meta LIMIT 1", [], |row| row.get(0)).optional()?;
+    let version: Option<i64> = connection
+        .query_row("SELECT version FROM meta LIMIT 1", [], |row| row.get(0))
+        .optional()?;
     if version != Some(VERSION) {
         let tx = connection.transaction()?;
         tx.execute_batch(
@@ -124,17 +176,29 @@ fn run(path: &Path, ready: &AtomicBool, receiver: &Receiver<Message>) -> Result<
             }
         }
         let tx = connection.transaction()?;
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default();
         let now = i64::try_from(now.as_millis()).unwrap_or(i64::MAX);
         for message in batch {
             match message {
-                Message::Store { key, width, height, bytes } => {
-                    tx.execute("INSERT OR REPLACE INTO thumbs VALUES(?1, 512, ?2, ?3, ?4, ?5)",
-                        params![key.as_slice(), width, height, bytes, now])?;
+                Message::Store {
+                    key,
+                    width,
+                    height,
+                    bytes,
+                } => {
+                    tx.execute(
+                        "INSERT OR REPLACE INTO thumbs VALUES(?1, 512, ?2, ?3, ?4, ?5)",
+                        params![key.as_slice(), width, height, bytes, now],
+                    )?;
                     stored += 1;
                 }
                 Message::Touch(key) => {
-                    tx.execute("UPDATE thumbs SET last_access=?1 WHERE key=?2", params![now, key.as_slice()])?;
+                    tx.execute(
+                        "UPDATE thumbs SET last_access=?1 WHERE key=?2",
+                        params![now, key.as_slice()],
+                    )?;
                 }
             }
         }
@@ -148,11 +212,19 @@ fn run(path: &Path, ready: &AtomicBool, receiver: &Receiver<Message>) -> Result<
 }
 
 fn trim(connection: &Connection) -> rusqlite::Result<()> {
-    let mut used: i64 = connection.query_row("SELECT COALESCE(SUM(length(data)), 0) FROM thumbs", [], |row| row.get(0))?;
+    let mut used: i64 = connection.query_row(
+        "SELECT COALESCE(SUM(length(data)), 0) FROM thumbs",
+        [],
+        |row| row.get(0),
+    )?;
     while used > MAX_BYTES {
-        let oldest = connection.query_row("SELECT key, length(data) FROM thumbs ORDER BY last_access LIMIT 1", [], |row| {
-            Ok((row.get::<_, Vec<u8>>(0)?, row.get::<_, i64>(1)?))
-        }).optional()?;
+        let oldest = connection
+            .query_row(
+                "SELECT key, length(data) FROM thumbs ORDER BY last_access LIMIT 1",
+                [],
+                |row| Ok((row.get::<_, Vec<u8>>(0)?, row.get::<_, i64>(1)?)),
+            )
+            .optional()?;
         let Some((key, bytes)) = oldest else { break };
         connection.execute("DELETE FROM thumbs WHERE key = ?1", [key])?;
         used -= bytes;

@@ -1,6 +1,9 @@
 //! Composable filter and sort controls.
 
-use cullr_core::{ColorLabel, Filter, FormatClass, PickStatus, Rating, RatingOp, SortDirection, SortKey, ViewQuery};
+use cullr_core::{
+    ColorLabel, Filter, FormatClass, PickStatus, Rating, RatingOp, SortDirection, SortKey,
+    ViewQuery,
+};
 use egui::{ComboBox, Ui};
 
 use crate::{theme, ui::photo::stars_input};
@@ -9,22 +12,35 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
     let before = query.clone();
     ui.label("Flags");
     ui.horizontal_wrapped(|ui| {
-        for (flag, label) in [(PickStatus::Picked, "Picked"), (PickStatus::Unflagged, "Unflagged"), (PickStatus::Rejected, "Rejected")] {
-            if ui.selectable_label(query.filter.flags.contains(&flag), label).clicked() && !query.filter.flags.remove(&flag) {
+        for (flag, label) in [
+            (PickStatus::Picked, "Picked"),
+            (PickStatus::Unflagged, "Unflagged"),
+            (PickStatus::Rejected, "Rejected"),
+        ] {
+            if ui
+                .selectable_label(query.filter.flags.contains(&flag), label)
+                .clicked()
+                && !query.filter.flags.remove(&flag)
+            {
                 query.filter.flags.insert(flag);
             }
         }
     });
     ui.label("Rating");
     let mut op = query.filter.rating.map(|(op, _)| op);
-    let mut rating = query.filter.rating.map_or(Rating::ZERO, |(_, rating)| rating);
+    let mut rating = query
+        .filter
+        .rating
+        .map_or(Rating::ZERO, |(_, rating)| rating);
     ui.horizontal(|ui| {
-        ComboBox::from_id_salt("rating_op").selected_text(op.map_or("Any", operator)).show_ui(ui, |ui| {
-            ui.selectable_value(&mut op, None, "Any");
-            for value in [RatingOp::AtLeast, RatingOp::Exactly, RatingOp::AtMost] {
-                ui.selectable_value(&mut op, Some(value), operator(value));
-            }
-        });
+        ComboBox::from_id_salt("rating_op")
+            .selected_text(op.map_or("Any", operator))
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut op, None, "Any");
+                for value in [RatingOp::AtLeast, RatingOp::Exactly, RatingOp::AtMost] {
+                    ui.selectable_value(&mut op, Some(value), operator(value));
+                }
+            });
         if let Some(new) = stars_input(ui, rating, "rating_filter") {
             rating = new;
             if op.is_none() {
@@ -37,7 +53,10 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
     ui.horizontal_wrapped(|ui| {
         for color in ColorLabel::ALL {
             let text = egui::RichText::new("■").color(theme::label(color));
-            if ui.selectable_label(query.filter.labels.contains(&color), text).on_hover_text(color.lightroom_name()).clicked()
+            if ui
+                .selectable_label(query.filter.labels.contains(&color), text)
+                .on_hover_text(color.lightroom_name())
+                .clicked()
                 && !query.filter.labels.remove(&color)
             {
                 query.filter.labels.insert(color);
@@ -46,24 +65,48 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
     });
     ui.label("Formats");
     ui.horizontal_wrapped(|ui| {
-        for (format, name) in [(FormatClass::Raw, "RAW"), (FormatClass::Heif, "HEIF"), (FormatClass::Jpeg, "JPEG"), (FormatClass::Other, "Other")] {
+        for (format, name) in [
+            (FormatClass::Raw, "RAW"),
+            (FormatClass::Heif, "HEIF"),
+            (FormatClass::Jpeg, "JPEG"),
+            (FormatClass::Other, "Other"),
+        ] {
             let mut selected = query.filter.formats.contains(&format);
             if ui.checkbox(&mut selected, name).changed() {
-                if selected { query.filter.formats.insert(format); }
-                else { query.filter.formats.remove(&format); }
+                if selected {
+                    query.filter.formats.insert(format);
+                } else {
+                    query.filter.formats.remove(&format);
+                }
             }
         }
     });
     ui.label("Sort by");
     ui.horizontal(|ui| {
-        ComboBox::from_id_salt("sort_key").selected_text(sort_name(query.sort)).show_ui(ui, |ui| {
-            for key in [SortKey::CaptureTime, SortKey::FileName, SortKey::Rating, SortKey::FileSize, SortKey::Modified] {
-                ui.selectable_value(&mut query.sort, key, sort_name(key));
-            }
-        });
+        ComboBox::from_id_salt("sort_key")
+            .selected_text(sort_name(query.sort))
+            .show_ui(ui, |ui| {
+                for key in [
+                    SortKey::CaptureTime,
+                    SortKey::FileName,
+                    SortKey::Rating,
+                    SortKey::FileSize,
+                    SortKey::Modified,
+                ] {
+                    ui.selectable_value(&mut query.sort, key, sort_name(key));
+                }
+            });
         let ascending = query.direction == SortDirection::Ascending;
-        if ui.small_button(if ascending { "↑" } else { "↓" }).on_hover_text("Reverse sort order").clicked() {
-            query.direction = if ascending { SortDirection::Descending } else { SortDirection::Ascending };
+        if ui
+            .small_button(if ascending { "↑" } else { "↓" })
+            .on_hover_text("Reverse sort order")
+            .clicked()
+        {
+            query.direction = if ascending {
+                SortDirection::Descending
+            } else {
+                SortDirection::Ascending
+            };
         }
     });
     if ui.button("Clear filters").clicked() {

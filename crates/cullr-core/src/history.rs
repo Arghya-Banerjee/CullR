@@ -88,7 +88,11 @@ impl History {
 
     /// Removes undo or redo actions that touch records deleted from the catalog.
     pub fn forget_sidecars(&mut self, removed: &std::collections::HashSet<SidecarId>) {
-        let survives = |edit: &Edit| edit.changes.iter().all(|change| !removed.contains(&change.sidecar));
+        let survives = |edit: &Edit| {
+            edit.changes
+                .iter()
+                .all(|change| !removed.contains(&change.sidecar))
+        };
         self.undo.retain(survives);
         self.redo.retain(survives);
     }
@@ -101,7 +105,11 @@ impl Catalog {
     }
 
     /// Applies or reverts an edit and returns effective sidecar patches.
-    pub fn apply_edit(&mut self, edit: &Edit, direction: Direction) -> Vec<(SidecarId, SidecarPatchIntent)> {
+    pub fn apply_edit(
+        &mut self,
+        edit: &Edit,
+        direction: Direction,
+    ) -> Vec<(SidecarId, SidecarPatchIntent)> {
         let mut intents = BTreeMap::<_, SidecarPatchIntent>::new();
         let mut apply = |change: &FieldChange| {
             let Some(metadata) = self.metadata_mut(change.sidecar) else {
@@ -113,7 +121,11 @@ impl Catalog {
             };
             if value.field() == change.field && metadata.value(change.field) != *value {
                 metadata.set_value(value.clone());
-                intents.entry(change.sidecar).or_default().values.push(value.clone());
+                intents
+                    .entry(change.sidecar)
+                    .or_default()
+                    .values
+                    .push(value.clone());
             }
         };
         match direction {

@@ -1,6 +1,10 @@
 //! Thread-local qcms transforms to sRGB.
 
-use std::{cell::RefCell, collections::VecDeque, hash::{DefaultHasher, Hash, Hasher}};
+use std::{
+    cell::RefCell,
+    collections::VecDeque,
+    hash::{DefaultHasher, Hash, Hasher},
+};
 
 use qcms::{CIE_xyY, CIE_xyYTRIPLE, DataType, Intent, Profile, Transform};
 
@@ -24,7 +28,9 @@ pub(crate) fn to_srgb(pixels: &mut [u8], icc: Option<&[u8]>, adobe_rgb: bool) {
 
     TRANSFORMS.with(|cache| {
         let mut cache = cache.borrow_mut();
-        if let Some(index) = cache.iter().position(|entry| entry.key == key && entry.icc.as_deref() == icc)
+        if let Some(index) = cache
+            .iter()
+            .position(|entry| entry.key == key && entry.icc.as_deref() == icc)
             && let Some(entry) = cache.remove(index)
         {
             if let Some(transform) = &entry.transform {
@@ -36,7 +42,9 @@ pub(crate) fn to_srgb(pixels: &mut [u8], icc: Option<&[u8]>, adobe_rgb: bool) {
         let transform = match icc {
             Some(icc) => Profile::new_from_slice(icc, false),
             None => adobe_profile(),
-        }.filter(|profile| !profile.is_sRGB()).and_then(|input| {
+        }
+        .filter(|profile| !profile.is_sRGB())
+        .and_then(|input| {
             let mut output = Profile::new_sRGB();
             output.precache_output_transform();
             Transform::new(&input, &output, DataType::RGBA8, Intent::Perceptual)
@@ -45,7 +53,11 @@ pub(crate) fn to_srgb(pixels: &mut [u8], icc: Option<&[u8]>, adobe_rgb: bool) {
             transform.apply(pixels);
         }
         if icc.is_none_or(|bytes| bytes.len() <= 1024 * 1024) {
-            cache.push_front(Cached { key, icc: icc.map(<[u8]>::to_vec), transform });
+            cache.push_front(Cached {
+                key,
+                icc: icc.map(<[u8]>::to_vec),
+                transform,
+            });
             cache.truncate(4);
         }
     });
@@ -54,7 +66,11 @@ pub(crate) fn to_srgb(pixels: &mut [u8], icc: Option<&[u8]>, adobe_rgb: bool) {
 fn adobe_profile() -> Option<Box<Profile>> {
     let xyz = |x, y| CIE_xyY { x, y, Y: 1.0 };
     let white = xyz(0.3127, 0.3290);
-    let primaries = CIE_xyYTRIPLE { red: xyz(0.64, 0.33), green: xyz(0.21, 0.71), blue: xyz(0.15, 0.06) };
+    let primaries = CIE_xyYTRIPLE {
+        red: xyz(0.64, 0.33),
+        green: xyz(0.21, 0.71),
+        blue: xyz(0.15, 0.06),
+    };
     Profile::new_rgb_with_gamma_set(white, primaries, 2.199_218_8, 2.199_218_8, 2.199_218_8)
 }
 

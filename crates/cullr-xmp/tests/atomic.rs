@@ -21,7 +21,10 @@ fn replaces_existing_content_and_reports_hash() {
 fn updates_only_when_needed_and_reports_read_only() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("shot.xmp");
-    let patch = XmpPatch { rating: Some(Rating::try_from(5).unwrap()), ..XmpPatch::default() };
+    let patch = XmpPatch {
+        rating: Some(Rating::try_from(5).unwrap()),
+        ..XmpPatch::default()
+    };
     assert!(read_sidecar(&path).unwrap().is_none());
     assert!(apply_patch(&path, &patch, "0.1.0").unwrap().written);
     assert!(!apply_patch(&path, &patch, "0.1.0").unwrap().written);

@@ -35,40 +35,76 @@ impl Bridge {
         self.visibility = None;
     }
 
-    pub(crate) fn navigate(&mut self, engine: &EngineHandle, session: &Session, config: &Config, edge: u32, full: bool, compare: Option<(ImageId, ImageId)>) {
-        let active = compare.map(|(select, _)| select).or_else(|| session.selection.active());
-        let Some((session_id, active)) = session.id.zip(active) else { return };
+    pub(crate) fn navigate(
+        &mut self,
+        engine: &EngineHandle,
+        session: &Session,
+        config: &Config,
+        edge: u32,
+        full: bool,
+        compare: Option<(ImageId, ImageId)>,
+    ) {
+        let active = compare
+            .map(|(select, _)| select)
+            .or_else(|| session.selection.active());
+        let Some((session_id, active)) = session.id.zip(active) else {
+            return;
+        };
         let candidate = compare.map(|(_, candidate)| candidate);
-        let Some(index) = session.view.iter().position(|&id| id == active) else { return };
+        let Some(index) = session.view.iter().position(|&id| id == active) else {
+            return;
+        };
         let navigation = Navigation {
             session: session_id,
             active,
-            neighbors: neighbors(&session.view, index, config.cache.prefetch_ahead, config.cache.prefetch_behind),
+            neighbors: neighbors(
+                &session.view,
+                index,
+                config.cache.prefetch_ahead,
+                config.cache.prefetch_behind,
+            ),
             edge: edge.max(256).div_ceil(256) * 256,
             full,
             candidate,
         };
         if self.navigation.as_ref() != Some(&navigation) {
             engine.send(Command::Navigate {
-                session: session_id, active, neighbors: navigation.neighbors.clone(), display_long_edge: navigation.edge, want_full: full, compare_candidate: candidate,
+                session: session_id,
+                active,
+                neighbors: navigation.neighbors.clone(),
+                display_long_edge: navigation.edge,
+                want_full: full,
+                compare_candidate: candidate,
             });
             self.navigation = Some(navigation);
         }
     }
 
     pub(crate) fn thumbs(
-        &mut self, engine: &EngineHandle, session: SessionId,
-        mut visible: Vec<ImageId>, mut overscan: Vec<ImageId>, bucket: ThumbBucket,
+        &mut self,
+        engine: &EngineHandle,
+        session: SessionId,
+        mut visible: Vec<ImageId>,
+        mut overscan: Vec<ImageId>,
+        bucket: ThumbBucket,
     ) {
         visible.sort_unstable();
         visible.dedup();
         overscan.sort_unstable();
         overscan.dedup();
         overscan.retain(|id| visible.binary_search(id).is_err());
-        let visibility = Visibility { session, visible, overscan, bucket };
+        let visibility = Visibility {
+            session,
+            visible,
+            overscan,
+            bucket,
+        };
         if self.visibility.as_ref() != Some(&visibility) {
             engine.send(Command::VisibleThumbs {
-                session, visible: visibility.visible.clone(), overscan: visibility.overscan.clone(), bucket,
+                session,
+                visible: visibility.visible.clone(),
+                overscan: visibility.overscan.clone(),
+                bucket,
             });
             self.visibility = Some(visibility);
         }
@@ -100,7 +136,13 @@ mod tests {
     #[test]
     fn interleaves_prefetch_with_immediate_neighbors_first() {
         let ids: Vec<_> = (0..8).map(ImageId).collect();
-        assert_eq!(neighbors(&ids, 3, 3, 2), [ImageId(4), ImageId(2), ImageId(5), ImageId(6), ImageId(1)]);
-        assert_eq!(neighbors(&ids, 0, 3, 2), [ImageId(1), ImageId(2), ImageId(3)]);
+        assert_eq!(
+            neighbors(&ids, 3, 3, 2),
+            [ImageId(4), ImageId(2), ImageId(5), ImageId(6), ImageId(1)]
+        );
+        assert_eq!(
+            neighbors(&ids, 0, 3, 2),
+            [ImageId(1), ImageId(2), ImageId(3)]
+        );
     }
 }

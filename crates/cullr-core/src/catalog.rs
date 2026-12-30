@@ -84,8 +84,18 @@ impl Catalog {
         }
         let id = ImageId(u32::try_from(self.entries.len()).ok()?);
         let sidecar = self.ensure_sidecar(file.sidecar_path)?;
-        let file_name = file.path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        let stem_key = file.path.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
+        let file_name = file
+            .path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let stem_key = file
+            .path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_lowercase();
         let sort_name = file_name.to_lowercase();
         let haystack = search_text(&sort_name, &self.sidecars[sidecar.0 as usize].metadata);
         self.entries.push(Some(Entry {
@@ -132,9 +142,19 @@ impl Catalog {
         let Some(sidecar) = self.ensure_sidecar(sidecar_path) else {
             return false;
         };
-        let entry = self.entries[id.index()].as_mut().expect("live slot checked before rename");
-        entry.file_name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        entry.stem_key = path.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
+        let entry = self.entries[id.index()]
+            .as_mut()
+            .expect("live slot checked before rename");
+        entry.file_name = path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        entry.stem_key = path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_lowercase();
         entry.sort_name = entry.file_name.to_lowercase();
         entry.path = path;
         entry.sidecar = sidecar;
@@ -161,7 +181,9 @@ impl Catalog {
 
     /// Returns the record for a live sidecar.
     pub fn sidecar(&self, id: SidecarId) -> Option<&SidecarRecord> {
-        self.sidecars.get(id.0 as usize).filter(|record| !record.members.is_empty())
+        self.sidecars
+            .get(id.0 as usize)
+            .filter(|record| !record.members.is_empty())
     }
 
     /// Looks up a record by normalized sidecar path.
@@ -199,13 +221,17 @@ impl Catalog {
 
     /// Returns live source IDs with optional RAW+JPEG grouping.
     pub fn view_items(&self, grouped: bool) -> impl Iterator<Item = ImageId> + '_ {
-        self.entries.iter().flatten()
+        self.entries
+            .iter()
+            .flatten()
             .filter(move |entry| !grouped || !entry.hidden_when_grouped)
             .map(|entry| entry.id)
     }
 
     pub(crate) fn metadata_mut(&mut self, id: SidecarId) -> Option<&mut LibraryMetadata> {
-        self.sidecars.get_mut(id.0 as usize).filter(|record| !record.members.is_empty())
+        self.sidecars
+            .get_mut(id.0 as usize)
+            .filter(|record| !record.members.is_empty())
             .map(|record| &mut record.metadata)
     }
 
@@ -224,7 +250,11 @@ impl Catalog {
             return Some(id);
         }
         let id = SidecarId(u32::try_from(self.sidecars.len()).ok()?);
-        self.sidecars.push(SidecarRecord { path, metadata: LibraryMetadata::default(), members: Vec::new() });
+        self.sidecars.push(SidecarRecord {
+            path,
+            metadata: LibraryMetadata::default(),
+            members: Vec::new(),
+        });
         self.sidecar_paths.insert(key, id);
         Some(id)
     }
@@ -282,7 +312,10 @@ pub(crate) fn path_key(path: &Path) -> String {
 
 fn search_text(name: &str, metadata: &LibraryMetadata) -> String {
     let mut text = name.to_owned();
-    for field in [&metadata.title, &metadata.caption].into_iter().chain(&metadata.keywords) {
+    for field in [&metadata.title, &metadata.caption]
+        .into_iter()
+        .chain(&metadata.keywords)
+    {
         text.push('\u{1f}');
         text.push_str(&field.to_lowercase());
     }
@@ -294,7 +327,15 @@ pub(crate) fn test_photo(catalog: &mut Catalog, path: &str) -> ImageId {
     let path = PathBuf::from(path);
     let format = FileFormat::from_extension(path.extension().unwrap()).unwrap();
     let sidecar_path = path.with_extension("xmp");
-    catalog.insert(NewEntry { path, format, size: 100, modified: SystemTime::UNIX_EPOCH, sidecar_path }).unwrap()
+    catalog
+        .insert(NewEntry {
+            path,
+            format,
+            size: 100,
+            modified: SystemTime::UNIX_EPOCH,
+            sidecar_path,
+        })
+        .unwrap()
 }
 
 #[cfg(test)]
@@ -310,7 +351,10 @@ mod tests {
         let sidecar = catalog.entry(jpg).unwrap().sidecar;
         assert_eq!(catalog.sidecar(sidecar).unwrap().members, [jpg, nef, arw]);
         assert_eq!(catalog.view_items(true).collect::<Vec<_>>(), [arw]);
-        assert_eq!(catalog.by_path(Path::new("SHOOT\\dsc.JPG")).unwrap().id, jpg);
+        assert_eq!(
+            catalog.by_path(Path::new("SHOOT\\dsc.JPG")).unwrap().id,
+            jpg
+        );
         catalog.remove(arw);
         assert_eq!(catalog.view_items(true).collect::<Vec<_>>(), [nef]);
         assert!(test_photo(&mut catalog, "shoot/dsc.arw") > arw);

@@ -24,7 +24,11 @@ pub(crate) struct Cache {
 
 impl Cache {
     pub(crate) fn new(budget: u64) -> Self {
-        Self { lru: LruCache::unbounded(), budget, stats: Stats::default() }
+        Self {
+            lru: LruCache::unbounded(),
+            budget,
+            stats: Stats::default(),
+        }
     }
 
     pub(crate) fn get(&mut self, key: Key) -> Option<Pixels> {
@@ -55,7 +59,12 @@ impl Cache {
     }
 
     pub(crate) fn purge(&mut self, session: SessionId, id: ImageId) {
-        let keys: Vec<_> = self.lru.iter().filter(|((s, image, _), _)| *s == session && *image == id).map(|(&key, _)| key).collect();
+        let keys: Vec<_> = self
+            .lru
+            .iter()
+            .filter(|((s, image, _), _)| *s == session && *image == id)
+            .map(|(&key, _)| key)
+            .collect();
         for key in keys {
             if let Some(entry) = self.lru.pop(&key) {
                 self.stats.bytes -= entry.image.byte_len() as u64;
@@ -74,7 +83,9 @@ impl Cache {
 
     fn trim(&mut self) {
         while self.stats.bytes > self.budget {
-            let Some((_, oldest)) = self.lru.pop_lru() else { break };
+            let Some((_, oldest)) = self.lru.pop_lru() else {
+                break;
+            };
             self.stats.bytes -= oldest.image.byte_len() as u64;
         }
     }

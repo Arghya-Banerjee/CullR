@@ -6,7 +6,10 @@ use cullr_core::FileFormat;
 
 use crate::{
     DecodeError, DecodeOptions, DecodeQuality, DecodedImage, PixelSource, Result, Target, color,
-    embedded::{self, PreviewKind}, exif, io::RangeFile, jpeg, orient, raster, raw, resize, sniff,
+    embedded::{self, PreviewKind},
+    exif,
+    io::RangeFile,
+    jpeg, orient, raster, raw, resize, sniff,
 };
 
 pub(crate) struct Frame {
@@ -19,7 +22,12 @@ pub(crate) struct Frame {
 }
 
 /// Decodes a photo to the requested size, using camera previews when available.
-pub fn decode(path: &Path, format: FileFormat, target: Target, options: &DecodeOptions) -> Result<DecodedImage> {
+pub fn decode(
+    path: &Path,
+    format: FileFormat,
+    target: Target,
+    options: &DecodeOptions,
+) -> Result<DecodedImage> {
     let _span = tracing::debug_span!("decode", path = %path.display(), ?target).entered();
     let file = RangeFile::open(path)?;
     let header = tracing::debug_span!("header").in_scope(|| file.header())?;
@@ -27,12 +35,16 @@ pub fn decode(path: &Path, format: FileFormat, target: Target, options: &DecodeO
         format @ FileFormat::Raw(_) => decode_raw(path, &file, &header, (format, target), options),
         FileFormat::Jpeg => {
             let bytes = tracing::debug_span!("jpeg_read").in_scope(|| file.read(0, file.len))?;
-            let frame = tracing::debug_span!("jpeg_decode").in_scope(|| jpeg::decode(&bytes, target))?;
+            let frame =
+                tracing::debug_span!("jpeg_decode").in_scope(|| jpeg::decode(&bytes, target))?;
             finish(frame, target, PixelSource::Raster, DecodeQuality::Final)
         }
-        format @ (FileFormat::Heic | FileFormat::Heif | FileFormat::Avif) => decode_wic(path, format, target),
+        format @ (FileFormat::Heic | FileFormat::Heif | FileFormat::Avif) => {
+            decode_wic(path, format, target)
+        }
         format => {
-            let frame = tracing::debug_span!("raster_decode").in_scope(|| raster::decode(path, format))?;
+            let frame =
+                tracing::debug_span!("raster_decode").in_scope(|| raster::decode(path, format))?;
             finish(frame, target, PixelSource::Raster, DecodeQuality::Final)
         }
     }
@@ -41,7 +53,9 @@ pub fn decode(path: &Path, format: FileFormat, target: Target, options: &DecodeO
 /// Develops the original RAW pixels for a second-stage decode.
 pub fn develop_raw(path: &Path, format: FileFormat, target: Target) -> Result<DecodedImage> {
     if !format.is_raw() {
-        return Err(DecodeError::Unsupported("raw development requires a raw file"));
+        return Err(DecodeError::Unsupported(
+            "raw development requires a raw file",
+        ));
     }
     let file = RangeFile::open(path)?;
     let mut frame = tracing::debug_span!("raw_develop").in_scope(|| raw::develop(path))?;
@@ -63,14 +77,18 @@ fn decode_raw(
     } else {
         DecodeOptions::default().min_preview_ratio
     };
-    let previews = tracing::debug_span!("raw_locate").in_scope(|| embedded::locate(file, header, format))
+    let previews = tracing::debug_span!("raw_locate")
+        .in_scope(|| embedded::locate(file, header, format))
         .unwrap_or_else(|error| {
             tracing::debug!(%error, "raw preview locator did not find a valid directory");
             embedded::EmbeddedPreviews::default()
         });
     if let Some(candidate) = embedded::select(&previews, target, ratio) {
-        let result = tracing::debug_span!("preview_read").in_scope(|| file.read(candidate.offset, candidate.len))
-            .and_then(|bytes| tracing::debug_span!("preview_decode").in_scope(|| jpeg::decode(&bytes, target)));
+        let result = tracing::debug_span!("preview_read")
+            .in_scope(|| file.read(candidate.offset, candidate.len))
+            .and_then(|bytes| {
+                tracing::debug_span!("preview_decode").in_scope(|| jpeg::decode(&bytes, target))
+            });
         match result {
             Ok(mut frame) => {
                 frame.orientation = previews.orientation.unwrap_or(frame.orientation);
@@ -78,7 +96,13 @@ fn decode_raw(
                     PreviewKind::Preview => PixelSource::EmbeddedPreview,
                     PreviewKind::Thumbnail => PixelSource::EmbeddedThumbnail,
                 };
-                let quality = preview_quality(frame.source_dims, previews.dimensions, target, ratio, options.allow_raw_develop);
+                let quality = preview_quality(
+                    frame.source_dims,
+                    previews.dimensions,
+                    target,
+                    ratio,
+                    options.allow_raw_develop,
+                );
                 frame.source_dims = previews.dimensions.unwrap_or(frame.source_dims);
                 return finish(frame, target, kind, quality);
             }
@@ -86,8 +110,17 @@ fn decode_raw(
         }
     }
     if let Ok((mut frame, kind)) = raw::preview(path, target, ratio) {
-        frame.orientation = previews.orientation.or_else(|| exif::path_orientation(file, format)).unwrap_or(1);
-        let quality = preview_quality(frame.source_dims, previews.dimensions, target, ratio, options.allow_raw_develop);
+        frame.orientation = previews
+            .orientation
+            .or_else(|| exif::path_orientation(file, format))
+            .unwrap_or(1);
+        let quality = preview_quality(
+            frame.source_dims,
+            previews.dimensions,
+            target,
+            ratio,
+            options.allow_raw_develop,
+        );
         frame.source_dims = previews.dimensions.unwrap_or(frame.source_dims);
         return finish(frame, target, kind, quality);
     }
@@ -113,7 +146,11 @@ fn preview_quality(
         }
         Target::Full => source.is_some_and(|(w, h)| edge >= w.max(h)),
     };
-    if allow_develop && !enough { DecodeQuality::Provisional } else { DecodeQuality::Final }
+    if allow_develop && !enough {
+        DecodeQuality::Provisional
+    } else {
+        DecodeQuality::Final
+    }
 }
 
 #[cfg(windows)]
@@ -124,7 +161,9 @@ fn decode_wic(path: &Path, format: FileFormat, target: Target) -> Result<Decoded
 
 #[cfg(not(windows))]
 fn decode_wic(_path: &Path, _format: FileFormat, _target: Target) -> Result<DecodedImage> {
-    Err(DecodeError::Unsupported("HEIF and AVIF decoding requires Windows Imaging Component"))
+    Err(DecodeError::Unsupported(
+        "HEIF and AVIF decoding requires Windows Imaging Component",
+    ))
 }
 
 pub(crate) fn finish(
@@ -133,14 +172,21 @@ pub(crate) fn finish(
     source: PixelSource,
     quality: DecodeQuality,
 ) -> Result<DecodedImage> {
-    let (pixels, dims) = tracing::debug_span!("resize").in_scope(|| resize::resize(frame.pixels, frame.dims, target))?;
-    let mut pixels = tracing::debug_span!("orient").in_scope(|| orient::apply(pixels, dims, frame.orientation))?;
+    let (pixels, dims) = tracing::debug_span!("resize")
+        .in_scope(|| resize::resize(frame.pixels, frame.dims, target))?;
+    let mut pixels = tracing::debug_span!("orient")
+        .in_scope(|| orient::apply(pixels, dims, frame.orientation))?;
     let (width, height) = orient::dimensions(dims, frame.orientation);
     tracing::debug_span!("color").in_scope(|| {
         color::to_srgb(&mut pixels, frame.icc.as_deref(), frame.adobe_rgb);
         resize::premultiply(&mut pixels);
     });
     Ok(DecodedImage {
-        width, height, pixels, source, source_dims: orient::dimensions(frame.source_dims, frame.orientation), quality,
+        width,
+        height,
+        pixels,
+        source,
+        source_dims: orient::dimensions(frame.source_dims, frame.orientation),
+        quality,
     })
 }

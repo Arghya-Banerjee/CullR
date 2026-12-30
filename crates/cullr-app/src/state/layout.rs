@@ -18,7 +18,13 @@ pub(crate) struct Layout {
 
 pub(crate) fn bucket(points: f32, pixels_per_point: f32) -> ThumbBucket {
     let px = points * pixels_per_point;
-    if px <= 256.0 { ThumbBucket::S256 } else if px <= 512.0 { ThumbBucket::M512 } else { ThumbBucket::L1024 }
+    if px <= 256.0 {
+        ThumbBucket::S256
+    } else if px <= 512.0 {
+        ThumbBucket::M512
+    } else {
+        ThumbBucket::L1024
+    }
 }
 
 #[cfg(test)]

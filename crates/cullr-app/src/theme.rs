@@ -49,9 +49,13 @@ pub(crate) fn apply(ctx: &Context) {
         visuals.faint_bg_color = CHROME;
         visuals.selection.bg_fill = ELEVATED;
         visuals.selection.stroke = Stroke::new(1.0_f32, PRIMARY);
-        for widget in [&mut visuals.widgets.noninteractive, &mut visuals.widgets.inactive,
-            &mut visuals.widgets.hovered, &mut visuals.widgets.active, &mut visuals.widgets.open]
-        {
+        for widget in [
+            &mut visuals.widgets.noninteractive,
+            &mut visuals.widgets.inactive,
+            &mut visuals.widgets.hovered,
+            &mut visuals.widgets.active,
+            &mut visuals.widgets.open,
+        ] {
             widget.corner_radius = CornerRadius::same(2);
             widget.bg_fill = ELEVATED;
             widget.weak_bg_fill = ELEVATED;

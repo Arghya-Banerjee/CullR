@@ -19,7 +19,10 @@ pub(crate) struct Viewport {
 
 impl Default for Viewport {
     fn default() -> Self {
-        Self { zoom: Zoom::Fit, center: vec2(0.5, 0.5) }
+        Self {
+            zoom: Zoom::Fit,
+            center: vec2(0.5, 0.5),
+        }
     }
 }
 
@@ -31,7 +34,8 @@ impl Viewport {
             Zoom::Fill => ratios.x.max(ratios.y),
             Zoom::One => dpi.recip(),
             Zoom::Custom(zoom) => zoom / dpi,
-        }.max(0.0001)
+        }
+        .max(0.0001)
     }
 
     pub(crate) fn image_rect(self, area: Rect, dims: Vec2, dpi: f32) -> Rect {
@@ -45,11 +49,19 @@ impl Viewport {
         let desired = (cursor - before.min) / before.size().max(Vec2::splat(0.0001));
         self.zoom = zoom;
         let size = dims * self.scale(area, dims, dpi);
-        self.center = clamped(desired - (cursor - area.center()) / size.max(Vec2::splat(0.0001)), area.size(), size);
+        self.center = clamped(
+            desired - (cursor - area.center()) / size.max(Vec2::splat(0.0001)),
+            area.size(),
+            size,
+        );
     }
 
     pub(crate) fn toggle(&mut self, area: Rect, dims: Vec2, dpi: f32, cursor: Pos2) {
-        let zoom = if self.zoom == Zoom::Fit { Zoom::One } else { Zoom::Fit };
+        let zoom = if self.zoom == Zoom::Fit {
+            Zoom::One
+        } else {
+            Zoom::Fit
+        };
         self.zoom_at(area, dims, dpi, cursor, zoom);
     }
 
@@ -62,11 +74,17 @@ impl Viewport {
 
     pub(crate) fn pan(&mut self, area: Rect, dims: Vec2, dpi: f32, delta: Vec2) {
         let size = dims * self.scale(area, dims, dpi);
-        self.center = clamped(self.center - delta / size.max(Vec2::splat(0.0001)), area.size(), size);
+        self.center = clamped(
+            self.center - delta / size.max(Vec2::splat(0.0001)),
+            area.size(),
+            size,
+        );
     }
 
     pub(crate) fn anchor(&self, area: Rect, pointer: Option<Pos2>) -> Pos2 {
-        pointer.filter(|point| area.contains(*point)).unwrap_or_else(|| area.center())
+        pointer
+            .filter(|point| area.contains(*point))
+            .unwrap_or_else(|| area.center())
     }
 }
 
@@ -87,7 +105,10 @@ mod tests {
         let area = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
         let dims = vec2(2400.0, 1600.0);
         for dpi in [1.0, 1.25, 1.5, 2.0] {
-            let view = Viewport { zoom: Zoom::One, ..Viewport::default() };
+            let view = Viewport {
+                zoom: Zoom::One,
+                ..Viewport::default()
+            };
             assert!((view.scale(area, dims, dpi) * dpi - 1.0).abs() < 0.0001);
         }
     }

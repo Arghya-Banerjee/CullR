@@ -9,7 +9,10 @@ pub(crate) struct IoGate {
 
 impl IoGate {
     pub(crate) fn new(permits: usize) -> Self {
-        Self { available: Mutex::new(permits.max(1)), ready: Condvar::new() }
+        Self {
+            available: Mutex::new(permits.max(1)),
+            ready: Condvar::new(),
+        }
     }
 
     pub(crate) fn enter(&self) -> Permit<'_> {

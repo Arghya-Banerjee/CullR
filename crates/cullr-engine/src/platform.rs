@@ -1,6 +1,9 @@
 //! Platform-specific volume discovery and safe move primitives.
 
-use std::{io, path::{Component, Path, PathBuf}};
+use std::{
+    io,
+    path::{Component, Path, PathBuf},
+};
 
 use crate::DriveInfo;
 
@@ -22,15 +25,21 @@ pub(crate) fn root(path: &Path) -> PathBuf {
 
 pub(crate) fn list_drives() -> Vec<DriveInfo> {
     #[cfg(windows)]
-    { windows::drives() }
+    {
+        windows::drives()
+    }
     #[cfg(not(windows))]
-    { vec![volume(Path::new("/"))] }
+    {
+        vec![volume(Path::new("/"))]
+    }
 }
 
 pub(crate) fn volume(path: &Path) -> DriveInfo {
     let drive_root = root(path);
     #[cfg(windows)]
-    { windows::volume(drive_root) }
+    {
+        windows::volume(drive_root)
+    }
     #[cfg(not(windows))]
     {
         DriveInfo {
@@ -45,7 +54,9 @@ pub(crate) fn volume(path: &Path) -> DriveInfo {
 
 pub(crate) fn move_without_replacing(from: &Path, to: &Path) -> io::Result<()> {
     #[cfg(windows)]
-    { windows::move_without_replacing(from, to) }
+    {
+        windows::move_without_replacing(from, to)
+    }
     #[cfg(not(windows))]
     {
         std::fs::hard_link(from, to)?;

@@ -5,9 +5,15 @@ use eframe::egui_wgpu::WgpuSetupCreateNew;
 use egui::{Context, FontData, FontDefinitions, FontFamily, ViewportBuilder, pos2};
 
 pub(crate) fn options(window: &WindowConfig) -> eframe::NativeOptions {
-    let mut builder = ViewportBuilder::default().with_decorations(false).with_min_inner_size([960.0, 600.0])
-        .with_inner_size([f32::from(window.width.max(960)), f32::from(window.height.max(600))])
-        .with_maximized(window.maximized).with_drag_and_drop(true);
+    let mut builder = ViewportBuilder::default()
+        .with_decorations(false)
+        .with_min_inner_size([960.0, 600.0])
+        .with_inner_size([
+            f32::from(window.width.max(960)),
+            f32::from(window.height.max(600)),
+        ])
+        .with_maximized(window.maximized)
+        .with_drag_and_drop(true);
     if let Some(icon) = crate::icon::load() {
         builder = builder.with_icon(icon);
     }
@@ -28,7 +34,8 @@ pub(crate) fn options(window: &WindowConfig) -> eframe::NativeOptions {
         },
         power_preference: wgpu::PowerPreference::LowPower,
         ..Default::default()
-    }.into();
+    }
+    .into();
     options
 }
 
@@ -36,16 +43,31 @@ pub(crate) fn read_fonts() -> Vec<(&'static str, Vec<u8>)> {
     let Some(root) = std::env::var_os("WINDIR").map(std::path::PathBuf::from) else {
         return Vec::new();
     };
-    [("Segoe UI", "segoeui.ttf"), ("Segoe UI Symbol", "seguisym.ttf")].into_iter()
-        .filter_map(|(name, file)| std::fs::read(root.join("Fonts").join(file)).ok().map(|data| (name, data))).collect()
+    [
+        ("Segoe UI", "segoeui.ttf"),
+        ("Segoe UI Symbol", "seguisym.ttf"),
+    ]
+    .into_iter()
+    .filter_map(|(name, file)| {
+        std::fs::read(root.join("Fonts").join(file))
+            .ok()
+            .map(|data| (name, data))
+    })
+    .collect()
 }
 
 pub(crate) fn apply(ctx: &Context, fonts: Vec<(&'static str, Vec<u8>)>) {
     if !fonts.is_empty() {
         let mut definitions = FontDefinitions::default();
         for (index, (name, bytes)) in fonts.into_iter().enumerate() {
-            definitions.font_data.insert(name.to_owned(), FontData::from_owned(bytes).into());
-            definitions.families.entry(FontFamily::Proportional).or_default().insert(index, name.to_owned());
+            definitions
+                .font_data
+                .insert(name.to_owned(), FontData::from_owned(bytes).into());
+            definitions
+                .families
+                .entry(FontFamily::Proportional)
+                .or_default()
+                .insert(index, name.to_owned());
         }
         ctx.set_fonts(definitions);
     }

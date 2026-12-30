@@ -93,7 +93,9 @@ impl Action {
             Self::OpenSelected => "open_selected",
             Self::Escape => "escape",
             Self::TogglePerformanceOverlay => "toggle_performance_overlay",
-            Self::SetRating(rating) => ["rating_0", "rating_1", "rating_2", "rating_3", "rating_4", "rating_5"][rating.stars() as usize],
+            Self::SetRating(rating) => [
+                "rating_0", "rating_1", "rating_2", "rating_3", "rating_4", "rating_5",
+            ][rating.stars() as usize],
             Self::ToggleLabel(color) => match color {
                 ColorLabel::Red => "label_red",
                 ColorLabel::Yellow => "label_yellow",

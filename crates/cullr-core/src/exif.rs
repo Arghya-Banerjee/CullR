@@ -38,17 +38,38 @@ impl CaptureTime {
     /// Parses EXIF local time and optional decimal fractional digits.
     pub fn parse(datetime: &str, subsecond: Option<&str>) -> Option<Self> {
         let bytes = datetime.trim_matches('\0').as_bytes();
-        let [y0, y1, y2, y3, b':', m0, m1, b':', d0, d1, b' ', h0, h1, b':', i0, i1, b':', s0, s1] =
-            *bytes else {
-                return None;
-            };
+        let [
+            y0,
+            y1,
+            y2,
+            y3,
+            b':',
+            m0,
+            m1,
+            b':',
+            d0,
+            d1,
+            b' ',
+            h0,
+            h1,
+            b':',
+            i0,
+            i1,
+            b':',
+            s0,
+            s1,
+        ] = *bytes
+        else {
+            return None;
+        };
         let year = digits([y0, y1, y2, y3])?;
         let month = digits([m0, m1])?;
         let day = digits([d0, d1])?;
         let hour = digits([h0, h1])?;
         let minute = digits([i0, i1])?;
         let second = digits([s0, s1])?;
-        let leap = year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400));
+        let leap =
+            year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400));
         let days = match month {
             2 => 28 + u16::from(leap),
             4 | 6 | 9 | 11 => 30,
@@ -62,15 +83,29 @@ impl CaptureTime {
         if !fraction.bytes().all(|byte| byte.is_ascii_digit()) {
             return None;
         }
-        let nanos = fraction.bytes().take(9).chain(std::iter::repeat(b'0')).take(9)
+        let nanos = fraction
+            .bytes()
+            .take(9)
+            .chain(std::iter::repeat(b'0'))
+            .take(9)
             .fold(0, |value, digit| value * 10 + u32::from(digit - b'0'));
         let march_year = i64::from(year) - i64::from(month < 3);
         let march_month = (i64::from(month) + 9) % 12;
-        let day_index = 365 * march_year + march_year / 4 - march_year / 100 + march_year / 400
-            + (153 * march_month + 2) / 5 + i64::from(day) - 1;
-        let seconds = day_index * 86_400 + i64::from(hour) * 3600
-            + i64::from(minute) * 60 + i64::from(second);
-        Some(Self { seconds, nanos, date: [year, month, day], clock: [hour, minute, second] })
+        let day_index = 365 * march_year + march_year / 4 - march_year / 100
+            + march_year / 400
+            + (153 * march_month + 2) / 5
+            + i64::from(day)
+            - 1;
+        let seconds = day_index * 86_400
+            + i64::from(hour) * 3600
+            + i64::from(minute) * 60
+            + i64::from(second);
+        Some(Self {
+            seconds,
+            nanos,
+            date: [year, month, day],
+            clock: [hour, minute, second],
+        })
     }
 
     /// Returns seconds since 0000-03-01 without a time zone.
@@ -86,7 +121,8 @@ impl CaptureTime {
 
 fn digits<const N: usize>(bytes: [u8; N]) -> Option<u16> {
     bytes.into_iter().try_fold(0, |number, byte| {
-        byte.is_ascii_digit().then(|| number * 10 + u16::from(byte - b'0'))
+        byte.is_ascii_digit()
+            .then(|| number * 10 + u16::from(byte - b'0'))
     })
 }
 
@@ -94,7 +130,10 @@ impl fmt::Display for CaptureTime {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let [year, month, day] = self.date;
         let [hour, minute, second] = self.clock;
-        write!(f, "{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}")
+        write!(
+            f,
+            "{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}"
+        )
     }
 }
 
@@ -133,7 +172,11 @@ mod tests {
         assert!(early < late);
         assert_eq!(early.nanoseconds(), 31_000_000);
         assert_eq!(early.to_string(), "2024-02-29 18:04:31");
-        for date in ["2023:02:29 00:00:00", "2023:13:01 00:00:00", "2024:04:31 00:00:00"] {
+        for date in [
+            "2023:02:29 00:00:00",
+            "2023:13:01 00:00:00",
+            "2024:04:31 00:00:00",
+        ] {
             assert!(CaptureTime::parse(date, None).is_none());
         }
     }

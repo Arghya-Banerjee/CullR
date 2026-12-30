@@ -30,7 +30,8 @@ impl RangeFile {
 
     pub(crate) fn read(&self, offset: u64, length: u64) -> Result<Vec<u8>> {
         self.validate_range(offset, length)?;
-        let length = usize::try_from(length).map_err(|_| DecodeError::Corrupt("range exceeds address space".into()))?;
+        let length = usize::try_from(length)
+            .map_err(|_| DecodeError::Corrupt("range exceeds address space".into()))?;
         let mut buffer = vec![0; length];
         self.read_exact_at(offset, &mut buffer)?;
         Ok(buffer)
@@ -44,8 +45,13 @@ impl RangeFile {
     }
 
     pub(crate) fn read_exact_at(&self, mut offset: u64, mut bytes: &mut [u8]) -> Result<()> {
-        if offset.checked_add(bytes.len() as u64).is_none_or(|end| end > self.len) {
-            return Err(DecodeError::Corrupt("range extends past end of file".into()));
+        if offset
+            .checked_add(bytes.len() as u64)
+            .is_none_or(|end| end > self.len)
+        {
+            return Err(DecodeError::Corrupt(
+                "range extends past end of file".into(),
+            ));
         }
         while !bytes.is_empty() {
             match self.read_at(offset, bytes) {
@@ -63,9 +69,13 @@ impl RangeFile {
 
     fn read_at(&self, offset: u64, bytes: &mut [u8]) -> io::Result<usize> {
         #[cfg(windows)]
-        { self.file.seek_read(bytes, offset) }
+        {
+            self.file.seek_read(bytes, offset)
+        }
         #[cfg(unix)]
-        { self.file.read_at(bytes, offset) }
+        {
+            self.file.read_at(bytes, offset)
+        }
         #[cfg(not(any(windows, unix)))]
         {
             use std::io::{Read, Seek, SeekFrom};

@@ -1,7 +1,7 @@
 # Build both Windows x64 distributions from one locked release executable.
 [CmdletBinding()]
 param(
-    [string]$InnoSetup = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+    [string]$InnoSetup = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
 )
 
 $ErrorActionPreference = 'Stop'

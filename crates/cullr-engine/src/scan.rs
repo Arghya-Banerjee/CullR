@@ -1,6 +1,10 @@
 //! Extension-only scanning and directory summaries.
 
-use std::{collections::HashMap, fs, io, path::{Path, PathBuf}};
+use std::{
+    collections::HashMap,
+    fs, io,
+    path::{Path, PathBuf},
+};
 
 use cullr_core::{FileFormat, NewEntry};
 use walkdir::{DirEntry, WalkDir};
@@ -11,13 +15,25 @@ pub(crate) fn path_key(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/").to_lowercase()
 }
 
-pub(crate) fn scan(root: &Path, recursive: bool, mut visit: impl FnMut(NewEntry)) -> io::Result<()> {
+pub(crate) fn scan(
+    root: &Path,
+    recursive: bool,
+    mut visit: impl FnMut(NewEntry),
+) -> io::Result<()> {
     if !fs::metadata(root)?.is_dir() {
-        return Err(io::Error::new(io::ErrorKind::NotADirectory, "folder path is not a directory"));
+        return Err(io::Error::new(
+            io::ErrorKind::NotADirectory,
+            "folder path is not a directory",
+        ));
     }
     let depth = if recursive { usize::MAX } else { 1 };
     let mut sidecars = HashMap::<PathBuf, HashMap<String, PathBuf>>::new();
-    for entry in WalkDir::new(root).max_depth(depth).follow_links(false).into_iter().filter_entry(allowed) {
+    for entry in WalkDir::new(root)
+        .max_depth(depth)
+        .follow_links(false)
+        .into_iter()
+        .filter_entry(allowed)
+    {
         let entry = match entry {
             Ok(entry) => entry,
             Err(error) => {
@@ -39,9 +55,20 @@ pub(crate) fn scan(root: &Path, recursive: bool, mut visit: impl FnMut(NewEntry)
             continue;
         };
         let parent = path.parent().unwrap_or(root);
-        let folder = sidecars.entry(parent.to_owned()).or_insert_with(|| sidecar_names(parent));
-        let sidecar = folder.get(&stem(path)).cloned().unwrap_or_else(|| cullr_xmp::sidecar_path_for(path));
-        visit(NewEntry { path: path.to_owned(), format, size: metadata.len(), modified, sidecar_path: sidecar });
+        let folder = sidecars
+            .entry(parent.to_owned())
+            .or_insert_with(|| sidecar_names(parent));
+        let sidecar = folder
+            .get(&stem(path))
+            .cloned()
+            .unwrap_or_else(|| cullr_xmp::sidecar_path_for(path));
+        visit(NewEntry {
+            path: path.to_owned(),
+            format,
+            size: metadata.len(),
+            modified,
+            sidecar_path: sidecar,
+        });
     }
     Ok(())
 }
@@ -59,13 +86,24 @@ pub(crate) fn subfolders(root: &Path) -> io::Result<Vec<FolderInfo>> {
                 if let Ok(kind) = nested.file_type() {
                     if kind.is_dir() && allowed_path(&nested.path()) {
                         has_children = true;
-                    } else if kind.is_file() && nested.path().extension().and_then(FileFormat::from_extension).is_some() {
+                    } else if kind.is_file()
+                        && nested
+                            .path()
+                            .extension()
+                            .and_then(FileFormat::from_extension)
+                            .is_some()
+                    {
                         image_count = image_count.saturating_add(1);
                     }
                 }
             }
         }
-        folders.push(FolderInfo { path: child.path(), name: child.file_name().to_string_lossy().into_owned(), image_count, has_children });
+        folders.push(FolderInfo {
+            path: child.path(),
+            name: child.file_name().to_string_lossy().into_owned(),
+            image_count,
+            has_children,
+        });
     }
     folders.sort_unstable_by_key(|folder| folder.name.to_lowercase());
     Ok(folders)
@@ -77,8 +115,10 @@ fn allowed(entry: &DirEntry) -> bool {
 
 pub(crate) fn allowed_path(path: &Path) -> bool {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    if name.starts_with('.') || ["$RECYCLE.BIN", "System Volume Information", "_Rejected"]
-        .iter().any(|excluded| name.eq_ignore_ascii_case(excluded))
+    if name.starts_with('.')
+        || ["$RECYCLE.BIN", "System Volume Information", "_Rejected"]
+            .iter()
+            .any(|excluded| name.eq_ignore_ascii_case(excluded))
     {
         return false;
     }
@@ -94,7 +134,10 @@ pub(crate) fn allowed_path(path: &Path) -> bool {
 }
 
 pub(crate) fn stem(path: &Path) -> String {
-    path.file_stem().unwrap_or_default().to_string_lossy().to_lowercase()
+    path.file_stem()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_lowercase()
 }
 
 fn sidecar_names(directory: &Path) -> HashMap<String, PathBuf> {
@@ -104,7 +147,10 @@ fn sidecar_names(directory: &Path) -> HashMap<String, PathBuf> {
     };
     for entry in entries.filter_map(std::result::Result::ok) {
         let path = entry.path();
-        if path.extension().and_then(std::ffi::OsStr::to_str).is_some_and(|extension| extension.eq_ignore_ascii_case("xmp"))
+        if path
+            .extension()
+            .and_then(std::ffi::OsStr::to_str)
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("xmp"))
             && entry.file_type().is_ok_and(|kind| kind.is_file())
         {
             let existing: &mut PathBuf = names.entry(stem(&path)).or_insert_with(|| path.clone());
@@ -133,7 +179,11 @@ mod tests {
         let mut files = Vec::new();
         scan(temp.path(), false, |file| files.push(file)).unwrap();
         assert_eq!(files.len(), 2);
-        assert!(files.iter().all(|file| file.sidecar_path.ends_with("PHOTO.XMP")));
+        assert!(
+            files
+                .iter()
+                .all(|file| file.sidecar_path.ends_with("PHOTO.XMP"))
+        );
         files.clear();
         scan(temp.path(), true, |file| files.push(file)).unwrap();
         assert_eq!(files.len(), 3);

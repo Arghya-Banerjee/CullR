@@ -18,7 +18,13 @@ pub enum ColorLabel {
 
 impl ColorLabel {
     /// Colors in shortcut order.
-    pub const ALL: [Self; 5] = [Self::Red, Self::Yellow, Self::Green, Self::Blue, Self::Purple];
+    pub const ALL: [Self; 5] = [
+        Self::Red,
+        Self::Yellow,
+        Self::Green,
+        Self::Blue,
+        Self::Purple,
+    ];
 
     /// Returns the label used by Lightroom’s default label set.
     pub const fn lightroom_name(self) -> &'static str {
@@ -33,7 +39,9 @@ impl ColorLabel {
 
     /// Recognizes a default label without regard to ASCII case.
     pub fn from_lightroom_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|color| color.lightroom_name().eq_ignore_ascii_case(name))
+        Self::ALL
+            .into_iter()
+            .find(|color| color.lightroom_name().eq_ignore_ascii_case(name))
     }
 }
 
@@ -51,7 +59,11 @@ pub enum Label {
 
 /// Clears the pressed color if already active, or assigns it.
 pub fn toggle_label(current: &Label, pressed: ColorLabel) -> Label {
-    if *current == Label::Color(pressed) { Label::None } else { Label::Color(pressed) }
+    if *current == Label::Color(pressed) {
+        Label::None
+    } else {
+        Label::Color(pressed)
+    }
 }
 
 #[cfg(test)]
@@ -63,6 +75,9 @@ mod tests {
         let color = toggle_label(&Label::None, ColorLabel::Purple);
         assert_eq!(color, Label::Color(ColorLabel::Purple));
         assert_eq!(toggle_label(&color, ColorLabel::Purple), Label::None);
-        assert_eq!(ColorLabel::from_lightroom_name("pUrPlE"), Some(ColorLabel::Purple));
+        assert_eq!(
+            ColorLabel::from_lightroom_name("pUrPlE"),
+            Some(ColorLabel::Purple)
+        );
     }
 }

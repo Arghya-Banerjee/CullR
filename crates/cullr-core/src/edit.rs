@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 
 use crate::{
-    Catalog, ColorLabel, Edit, FieldChange, FieldValue, ImageId, LibraryMetadata, PickStatus, Rating,
-    deduplicate_keywords,
+    Catalog, ColorLabel, Edit, FieldChange, FieldValue, ImageId, LibraryMetadata, PickStatus,
+    Rating, deduplicate_keywords,
 };
 
 fn build(
@@ -14,17 +14,25 @@ fn build(
     value: impl Fn(&LibraryMetadata) -> FieldValue,
 ) -> Option<Edit> {
     let mut seen = HashSet::new();
-    let changes: Vec<_> = targets.iter().filter_map(|&id| {
-        let sidecar = catalog.entry(id)?.sidecar;
-        if !seen.insert(sidecar) {
-            return None;
-        }
-        let metadata = &catalog.sidecar(sidecar)?.metadata;
-        let after = value(metadata);
-        let field = after.field();
-        let before = metadata.value(field);
-        (before != after).then_some(FieldChange { sidecar, field, before, after })
-    }).collect();
+    let changes: Vec<_> = targets
+        .iter()
+        .filter_map(|&id| {
+            let sidecar = catalog.entry(id)?.sidecar;
+            if !seen.insert(sidecar) {
+                return None;
+            }
+            let metadata = &catalog.sidecar(sidecar)?.metadata;
+            let after = value(metadata);
+            let field = after.field();
+            let before = metadata.value(field);
+            (before != after).then_some(FieldChange {
+                sidecar,
+                field,
+                before,
+                after,
+            })
+        })
+        .collect();
     (!changes.is_empty()).then_some(Edit { label, changes })
 }
 
@@ -40,27 +48,45 @@ pub fn set_pick(catalog: &Catalog, targets: &[ImageId], pick: PickStatus) -> Opt
 
 /// Toggle a color on each target.
 pub fn toggle_label(catalog: &Catalog, targets: &[ImageId], color: ColorLabel) -> Option<Edit> {
-    build(catalog, targets, "Color label", |metadata| FieldValue::Label(crate::toggle_label(&metadata.label, color)))
+    build(catalog, targets, "Color label", |metadata| {
+        FieldValue::Label(crate::toggle_label(&metadata.label, color))
+    })
 }
 
 /// Set or clear a title.
 pub fn set_title(catalog: &Catalog, targets: &[ImageId], title: &str) -> Option<Edit> {
-    build(catalog, targets, "Title", |_| FieldValue::Title(title.to_owned()))
+    build(catalog, targets, "Title", |_| {
+        FieldValue::Title(title.to_owned())
+    })
 }
 
 /// Set or clear a caption.
 pub fn set_caption(catalog: &Catalog, targets: &[ImageId], caption: &str) -> Option<Edit> {
-    build(catalog, targets, "Caption", |_| FieldValue::Caption(caption.to_owned()))
+    build(catalog, targets, "Caption", |_| {
+        FieldValue::Caption(caption.to_owned())
+    })
 }
 
 /// Set or clear the creator credit.
 pub fn set_creator(catalog: &Catalog, targets: &[ImageId], creator: Option<&str>) -> Option<Edit> {
-    build(catalog, targets, "Creator", |_| FieldValue::Creator(creator.filter(|value| !value.is_empty()).map(str::to_owned)))
+    build(catalog, targets, "Creator", |_| {
+        FieldValue::Creator(creator.filter(|value| !value.is_empty()).map(str::to_owned))
+    })
 }
 
 /// Set or clear a copyright notice.
-pub fn set_copyright(catalog: &Catalog, targets: &[ImageId], copyright: Option<&str>) -> Option<Edit> {
-    build(catalog, targets, "Copyright", |_| FieldValue::Copyright(copyright.filter(|value| !value.is_empty()).map(str::to_owned)))
+pub fn set_copyright(
+    catalog: &Catalog,
+    targets: &[ImageId],
+    copyright: Option<&str>,
+) -> Option<Edit> {
+    build(catalog, targets, "Copyright", |_| {
+        FieldValue::Copyright(
+            copyright
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned),
+        )
+    })
 }
 
 /// Adds keywords while retaining the first spelling.

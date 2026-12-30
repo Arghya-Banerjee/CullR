@@ -5,8 +5,8 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use crate::{ColorLabel, FormatClass, PickStatus, SortKey, ViewMode};
 use crate::catalog::path_key;
+use crate::{ColorLabel, FormatClass, PickStatus, SortKey, ViewMode};
 
 /// Persisted ui settings.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -210,12 +210,18 @@ impl Config {
         self.ui.right_rail_width = self.ui.right_rail_width.clamp(220, 420);
         self.ui.filmstrip_height = self.ui.filmstrip_height.clamp(76, 240);
         self.ui.grid_thumb_size = self.ui.grid_thumb_size.clamp(80, 400);
-        self.ui.filmstrip_thumb_size = self.ui.filmstrip_thumb_size.clamp(48, self.ui.filmstrip_height - 16);
+        self.ui.filmstrip_thumb_size = self
+            .ui
+            .filmstrip_thumb_size
+            .clamp(48, self.ui.filmstrip_height - 16);
         self.ui.dim_rejected_opacity = bounded(self.ui.dim_rejected_opacity, 0.55);
         self.ui.compare_split = bounded(self.ui.compare_split, 0.5);
         self.cache.max_ram_mb = self.cache.max_ram_mb.clamp(512, 8192);
         self.view.filter_rating = self.view.filter_rating.min(5);
-        if !matches!(self.view.filter_rating_op.as_str(), "at_least" | "exactly" | "at_most") {
+        if !matches!(
+            self.view.filter_rating_op.as_str(),
+            "at_least" | "exactly" | "at_most"
+        ) {
             self.view.filter_rating_op.clear();
         }
         self.window.width = self.window.width.max(1);
@@ -226,7 +232,11 @@ impl Config {
 }
 
 fn bounded(value: f32, default: f32) -> f32 {
-    if value.is_finite() { value.clamp(0.0, 1.0) } else { default }
+    if value.is_finite() {
+        value.clamp(0.0, 1.0)
+    } else {
+        default
+    }
 }
 
 impl FilesConfig {
@@ -239,7 +249,8 @@ impl FilesConfig {
 
     fn trim_recent(&mut self) {
         let mut seen = HashSet::new();
-        self.recent_folders.retain(|path| !path.as_os_str().is_empty() && seen.insert(path_key(path)));
+        self.recent_folders
+            .retain(|path| !path.as_os_str().is_empty() && seen.insert(path_key(path)));
         self.recent_folders.truncate(15);
     }
 }
@@ -286,7 +297,10 @@ impl ConfigStore {
         let text = match fs::read_to_string(&self.path) {
             Ok(text) => text,
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                return Ok(ConfigLoad { config: Config::default(), warning: None });
+                return Ok(ConfigLoad {
+                    config: Config::default(),
+                    warning: None,
+                });
             }
             Err(error) if error.kind() == io::ErrorKind::InvalidData => {
                 return Ok(self.recover(&error.to_string()));
@@ -294,21 +308,33 @@ impl ConfigStore {
             Err(error) => return Err(self.io(error)),
         };
         match toml::from_str::<Config>(&text) {
-            Ok(config) => Ok(ConfigLoad { config: config.sanitized(), warning: None }),
+            Ok(config) => Ok(ConfigLoad {
+                config: config.sanitized(),
+                warning: None,
+            }),
             Err(error) => Ok(self.recover(&error.to_string())),
         }
     }
 
     /// Flushes a temporary file and atomically replaces the config.
     pub fn save(&self, config: &Config) -> Result<(), ConfigError> {
-        if let Some(parent) = self.path.parent().filter(|path| !path.as_os_str().is_empty()) {
+        if let Some(parent) = self
+            .path
+            .parent()
+            .filter(|path| !path.as_os_str().is_empty())
+        {
             fs::create_dir_all(parent).map_err(|source| self.io(source))?;
         }
         let bytes = toml::to_string_pretty(config)?;
         let temp = alternate(&self.path, ".tmp");
-        let mut file = OpenOptions::new().write(true).create_new(true).open(&temp)
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp)
             .map_err(|source| self.io(source))?;
-        let written = file.write_all(bytes.as_bytes()).and_then(|()| file.sync_all());
+        let written = file
+            .write_all(bytes.as_bytes())
+            .and_then(|()| file.sync_all());
         drop(file);
         let result = written.and_then(|()| fs::rename(&temp, &self.path));
         if result.is_err() {
@@ -320,14 +346,25 @@ impl ConfigStore {
     fn recover(&self, detail: &str) -> ConfigLoad {
         let backup = alternate(&self.path, ".bak");
         let warning = match fs::rename(&self.path, &backup) {
-            Ok(()) => format!("invalid configuration, moved to {}: {detail}", backup.display()),
-            Err(error) => format!("invalid configuration: {detail}; could not create backup: {error}"),
+            Ok(()) => format!(
+                "invalid configuration, moved to {}: {detail}",
+                backup.display()
+            ),
+            Err(error) => {
+                format!("invalid configuration: {detail}; could not create backup: {error}")
+            }
         };
-        ConfigLoad { config: Config::default(), warning: Some(warning) }
+        ConfigLoad {
+            config: Config::default(),
+            warning: Some(warning),
+        }
     }
 
     fn io(&self, source: io::Error) -> ConfigError {
-        ConfigError::Io { path: self.path.clone(), source }
+        ConfigError::Io {
+            path: self.path.clone(),
+            source,
+        }
     }
 }
 

@@ -129,7 +129,8 @@ pub fn build_view(catalog: &Catalog, query: &ViewQuery) -> Vec<ImageId> {
         match query.direction {
             SortDirection::Ascending => primary,
             SortDirection::Descending => primary.reverse(),
-        }.then_with(natural)
+        }
+        .then_with(natural)
     });
     photos.into_iter().map(|(entry, _)| entry.id).collect()
 }
@@ -138,11 +139,16 @@ fn natural_cmp(a: &str, b: &str) -> Ordering {
     let (mut a, mut b) = (a.as_bytes(), b.as_bytes());
     while let (Some(&x), Some(&y)) = (a.first(), b.first()) {
         if x.is_ascii_digit() && y.is_ascii_digit() {
-            let (a_digits, a_rest) = a.split_at(a.iter().take_while(|x| x.is_ascii_digit()).count());
-            let (b_digits, b_rest) = b.split_at(b.iter().take_while(|x| x.is_ascii_digit()).count());
+            let (a_digits, a_rest) =
+                a.split_at(a.iter().take_while(|x| x.is_ascii_digit()).count());
+            let (b_digits, b_rest) =
+                b.split_at(b.iter().take_while(|x| x.is_ascii_digit()).count());
             let a_digits = &a_digits[a_digits.iter().take_while(|&&x| x == b'0').count()..];
             let b_digits = &b_digits[b_digits.iter().take_while(|&&x| x == b'0').count()..];
-            let result = a_digits.len().cmp(&b_digits.len()).then_with(|| a_digits.cmp(b_digits));
+            let result = a_digits
+                .len()
+                .cmp(&b_digits.len())
+                .then_with(|| a_digits.cmp(b_digits));
             if result != Ordering::Equal {
                 return result;
             }
@@ -175,13 +181,16 @@ mod tests {
         let target = test_photo(&mut catalog, "DSC2.jpg");
         let other = test_photo(&mut catalog, "DSC10.jpg");
         let rating = Rating::try_from(3).unwrap();
-        catalog.set_metadata_from_disk(catalog.entry(target).unwrap().sidecar, LibraryMetadata {
-            title: "Golden portrait".into(),
-            pick: PickStatus::Picked,
-            rating,
-            label: Label::Color(ColorLabel::Red),
-            ..LibraryMetadata::default()
-        });
+        catalog.set_metadata_from_disk(
+            catalog.entry(target).unwrap().sidecar,
+            LibraryMetadata {
+                title: "Golden portrait".into(),
+                pick: PickStatus::Picked,
+                rating,
+                label: Label::Color(ColorLabel::Red),
+                ..LibraryMetadata::default()
+            },
+        );
         assert_eq!(build_view(&catalog, &ViewQuery::default()), [target, other]);
         let mut query = ViewQuery {
             filter: Filter {

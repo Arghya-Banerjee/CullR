@@ -32,7 +32,12 @@ pub(crate) fn properties(patch: &XmpPatch) -> Vec<Property> {
         });
     };
     if let Some(rating) = patch.rating {
-        add(XMP, "xmp", "Rating", Value::Attribute(Some(rating.stars().to_string())));
+        add(
+            XMP,
+            "xmp",
+            "Rating",
+            Value::Attribute(Some(rating.stars().to_string())),
+        );
     }
     if let Some(label) = &patch.label {
         let text = match label {
@@ -59,10 +64,20 @@ pub(crate) fn properties(patch: &XmpPatch) -> Vec<Property> {
         add(DC, "dc", "subject", Value::Sequence("Bag", subject.clone()));
     }
     if let Some(creator) = &patch.creator {
-        add(DC, "dc", "creator", Value::Sequence("Seq", nonempty(creator.as_ref()).into_iter().collect()));
+        add(
+            DC,
+            "dc",
+            "creator",
+            Value::Sequence("Seq", nonempty(creator.as_ref()).into_iter().collect()),
+        );
     }
     if let Some(rights) = &patch.rights {
-        add(DC, "dc", "rights", Value::Language(nonempty(rights.as_ref())));
+        add(
+            DC,
+            "dc",
+            "rights",
+            Value::Language(nonempty(rights.as_ref())),
+        );
     }
     properties
 }
@@ -73,7 +88,11 @@ fn nonempty(value: Option<&String>) -> Option<String> {
 
 /// Renders a complete XMP packet. The toolkit may be a version or a Cullr toolkit string.
 pub fn render_new(patch: &XmpPatch, toolkit: &str) -> String {
-    let toolkit = if toolkit.starts_with("Cullr ") { toolkit.to_owned() } else { format!("Cullr {toolkit}") };
+    let toolkit = if toolkit.starts_with("Cullr ") {
+        toolkit.to_owned()
+    } else {
+        format!("Cullr {toolkit}")
+    };
     let mut output = format!(
         "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"{}\">\n <rdf:RDF xmlns:rdf=\"{RDF}\">\n  <rdf:Description rdf:about=\"\"\n    xmlns:xmp=\"{XMP}\"\n    xmlns:dc=\"{DC}\"\n    xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\"\n    xmlns:cullr=\"{CULLR}\"",
         escape(&toolkit),
@@ -95,18 +114,27 @@ pub fn render_new(patch: &XmpPatch, toolkit: &str) -> String {
 }
 
 pub(crate) fn attr_text(text: &str) -> String {
-    escape(text).replace('\t', "&#9;").replace('\n', "&#10;").replace('\r', "&#13;")
+    escape(text)
+        .replace('\t', "&#9;")
+        .replace('\n', "&#10;")
+        .replace('\r', "&#13;")
 }
 
 pub(crate) fn language_item(item_name: &str, text: &str) -> String {
-    format!("<{item_name} xml:lang=\"x-default\">{}</{item_name}>", escape(text))
+    format!(
+        "<{item_name} xml:lang=\"x-default\">{}</{item_name}>",
+        escape(text)
+    )
 }
 
 pub(crate) fn element(output: &mut String, name: &str, rdf: &str, value: &Value) {
     match value {
         Value::Language(Some(text)) => {
             let li = language_item(&format!("{rdf}:li"), text);
-            let _ = write!(output, "\n   <{name}>\n    <{rdf}:Alt>\n     {li}\n    </{rdf}:Alt>\n   </{name}>");
+            let _ = write!(
+                output,
+                "\n   <{name}>\n    <{rdf}:Alt>\n     {li}\n    </{rdf}:Alt>\n   </{name}>"
+            );
         }
         Value::Sequence(list, values) if !values.is_empty() => {
             let _ = write!(output, "\n   <{name}>\n    <{rdf}:{list}>");

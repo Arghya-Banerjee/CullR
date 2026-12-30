@@ -10,8 +10,12 @@ pub(crate) struct Paths {
 
 impl Paths {
     pub(crate) fn find() -> anyhow::Result<Self> {
-        let roaming = dirs::config_dir().ok_or_else(|| anyhow::anyhow!("configuration directory unavailable"))?.join("Cullr");
-        let local = dirs::data_local_dir().ok_or_else(|| anyhow::anyhow!("local data directory unavailable"))?.join("Cullr");
+        let roaming = dirs::config_dir()
+            .ok_or_else(|| anyhow::anyhow!("configuration directory unavailable"))?
+            .join("Cullr");
+        let local = dirs::data_local_dir()
+            .ok_or_else(|| anyhow::anyhow!("local data directory unavailable"))?
+            .join("Cullr");
         Ok(Self {
             config: roaming.join("config.toml"),
             database: local.join("cache").join("thumbs.sqlite3"),

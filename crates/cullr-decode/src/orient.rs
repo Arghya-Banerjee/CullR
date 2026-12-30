@@ -3,7 +3,11 @@
 use crate::{DecodeError, Result, rgba_len};
 
 pub(crate) fn dimensions((width, height): (u32, u32), orientation: u16) -> (u32, u32) {
-    if (5..=8).contains(&orientation) { (height, width) } else { (width, height) }
+    if (5..=8).contains(&orientation) {
+        (height, width)
+    } else {
+        (width, height)
+    }
 }
 
 pub(crate) fn apply(
@@ -48,13 +52,27 @@ mod tests {
     #[test]
     fn all_orientations() {
         let rows = [
-            [0, 1, 2, 3, 4, 5], [1, 0, 3, 2, 5, 4], [5, 4, 3, 2, 1, 0], [4, 5, 2, 3, 0, 1],
-            [0, 2, 4, 1, 3, 5], [4, 2, 0, 5, 3, 1], [5, 3, 1, 4, 2, 0], [1, 3, 5, 0, 2, 4],
+            [0, 1, 2, 3, 4, 5],
+            [1, 0, 3, 2, 5, 4],
+            [5, 4, 3, 2, 1, 0],
+            [4, 5, 2, 3, 0, 1],
+            [0, 2, 4, 1, 3, 5],
+            [4, 2, 0, 5, 3, 1],
+            [5, 3, 1, 4, 2, 0],
+            [1, 3, 5, 0, 2, 4],
         ];
         let pixels: Vec<_> = (0..6u8).flat_map(|value| [value, 0, 0, 255]).collect();
         for (orientation, expected) in (1..=8).zip(rows) {
             let actual = apply(pixels.clone(), (2, 3), orientation).unwrap();
-            assert_eq!(actual.as_chunks::<4>().0.iter().map(|pixel| pixel[0]).collect::<Vec<_>>(), expected);
+            assert_eq!(
+                actual
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|pixel| pixel[0])
+                    .collect::<Vec<_>>(),
+                expected
+            );
         }
     }
 }
