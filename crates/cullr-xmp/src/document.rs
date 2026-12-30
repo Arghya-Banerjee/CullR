@@ -75,16 +75,17 @@ impl<'a> Document<'a> {
                     }
 
                     let qname = tag.name();
-                    let name = std::str::from_utf8(qname.as_ref()).map_err(|error| malformed(at, error))?;
+                    let name = qname.as_ref();
                     let (resolved, _) = reader.resolver().resolve_element(qname);
                     let namespace = read_namespace(resolved, at)?;
                     let mut cursor = at + 1 + name.len();
                     let mut attributes = Vec::new();
                     for attribute in tag.attributes() {
                         let attribute = attribute.map_err(|error| malformed(cursor, error))?;
-                        let key = std::str::from_utf8(attribute.key.as_ref()).map_err(|error| malformed(cursor, error))?;
-                        let value = std::str::from_utf8(&attribute.value).map_err(|error| malformed(cursor, error))?;
-                        let value = unescape(value).map_err(|error| malformed(cursor, error))?.into_owned();
+                        let key = attribute.key.as_ref();
+                        let value = unescape(attribute.value.as_ref())
+                            .map_err(|error| malformed(cursor, error))?
+                            .into_owned();
                         let (resolved, _) = reader.resolver().resolve_attribute(attribute.key);
                         let start = cursor;
                         cursor += bytes[cursor..end].iter().position(|&byte| byte == b'=')
@@ -131,8 +132,7 @@ impl<'a> Document<'a> {
                 }
                 Event::CData(data) => {
                     let id = stack.last().copied().ok_or_else(|| malformed(at, "CDATA outside the root element"))?;
-                    let content = std::str::from_utf8(&data).map_err(|error| malformed(at, error))?;
-                    nodes[id].text.push_str(content);
+                    nodes[id].text.push_str(&data);
                 }
                 Event::Eof => {
                     if !saw_root || !stack.is_empty() {
@@ -181,9 +181,8 @@ pub(crate) fn local_name(name: &str) -> &str {
 
 fn read_namespace(resolved: ResolveResult<'_>, at: usize) -> Result<String> {
     match resolved {
-        ResolveResult::Bound(uri) => std::str::from_utf8(uri.as_ref()).map(str::to_owned)
-            .map_err(|error| malformed(at, error)),
+        ResolveResult::Bound(uri) => Ok(uri.as_ref().to_owned()),
         ResolveResult::Unbound => Ok(String::new()),
-        ResolveResult::Unknown(prefix) => Err(malformed(at, format!("unbound prefix {}", String::from_utf8_lossy(&prefix)))),
+        ResolveResult::Unknown(prefix) => Err(malformed(at, format!("unbound prefix {prefix}"))),
     }
 }

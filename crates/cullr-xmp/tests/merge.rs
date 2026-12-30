@@ -91,3 +91,29 @@ fn prunes_removed_keywords_and_skips_empty_or_repeated_patches() {
     assert_eq!(parse_xmp(&output.bytes).unwrap().hierarchical_subject, ["People|Portrait"]);
     assert!(!merge_into(&output.bytes, &patch, "0.1.0").unwrap().changed);
 }
+
+#[test]
+fn merges_escaped_unicode_attribute_and_preserves_cdata() {
+    let source = r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description xmlns:meta="http://ns.adobe.com/xap/1.0/"
+    xmlns:other="urn:other" meta:Label="Café &amp; thé" other:mark="intact">
+    <meta:Rating><![CDATA[4]]></meta:Rating>
+  </rdf:Description>
+</rdf:RDF>"#;
+    let original = parse_xmp(source.as_bytes()).unwrap();
+    assert_eq!(original.label.as_deref(), Some("Café & thé"));
+    assert_eq!(original.rating, Some(4));
+
+    let patch = XmpPatch {
+        label: Some(Label::Custom("Été & hiver".to_owned())),
+        ..XmpPatch::default()
+    };
+    let merged = merge_into(source.as_bytes(), &patch, "0.1.0").unwrap();
+    let xml = std::str::from_utf8(&merged.bytes).unwrap();
+    assert!(xml.contains(r#"other:mark="intact""#));
+    assert!(xml.contains("<meta:Rating><![CDATA[4]]></meta:Rating>"));
+
+    let updated = parse_xmp(&merged.bytes).unwrap();
+    assert_eq!(updated.label.as_deref(), Some("Été & hiver"));
+    assert_eq!(updated.rating, original.rating);
+}
