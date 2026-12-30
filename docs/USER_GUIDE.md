@@ -1,13 +1,13 @@
 ---
 layout: default
 title: User guide
-description: Learn how to review photos, use culling shortcuts, and configure Cullr on Windows.
+description: Learn how to review photos, use culling shortcuts, and configure CullR on Windows.
 permalink: /guide/
 ---
 
-# Cullr user guide
+# CullR user guide
 
-Cullr is a Windows photo viewer for reviewing RAW and raster photos and saving culling decisions in XMP sidecars.
+CullR is a Windows photo viewer for reviewing RAW and raster photos and saving culling decisions in XMP sidecars.
 
 ## Open and review a folder
 
@@ -25,7 +25,7 @@ Ratings, flags, colors, metadata and keywords apply to the Grid selection or to 
 
 The Filter field searches file names, titles, captions and keywords. Every search word must appear. The Filters rail combines flags, rating, colors and format. Sort by capture time, file name, rating, size or modification time. **Clear filters** also clears the search field and preserves the sort.
 
-Select photos and press Delete to confirm a safe move. The dialog offers the Windows Recycle Bin on eligible fixed volumes and **Move to _Rejected folder** for local moves. Removable and network volumes offer the folder move. Matching RAW and JPEG companions and unshared XMP sidecars move with the photos. Cullr's Undo history covers metadata edits. Use the Windows Recycle Bin or Explorer to recover files after a move.
+Select photos and press Delete to confirm a safe move. The dialog offers the Windows Recycle Bin on eligible fixed volumes and **Move to _Rejected folder** for local moves. Removable and network volumes offer the folder move. Matching RAW and JPEG companions and unshared XMP sidecars move with the photos. CullR's Undo history covers metadata edits. Use the Windows Recycle Bin or Explorer to recover files after a move.
 
 ## Shortcuts
 
@@ -61,15 +61,15 @@ Click the purple label in the toolbar or bind it in the config. Auto-advance is 
 - Raster — JPG/JPEG, PNG, WebP, TIF/TIFF and BMP
 - HEIF family — HEIC, HEIF and AVIF
 
-Cullr writes edits to a sidecar next to the original photo. **Saving…** indicates pending writes. **XMP synced** indicates that the active queue has drained. A read-only folder shows a banner. Cullr displays decode errors in the photo workspace and reports unsaved writes at exit.
+CullR writes edits to a sidecar next to the original photo. **Saving…** indicates pending writes. **XMP synced** indicates that the active queue has drained. A read-only folder shows a banner. CullR displays decode errors in the photo workspace and reports unsaved writes at exit.
 
-The maintainer has manually checked opening and viewing photos, star ratings, and color labels in Cullr. Lightroom Classic import of Cullr-written XMP has not been verified end to end.
+The maintainer has manually checked opening and viewing photos, star ratings, and color labels in CullR. Lightroom Classic import of CullR-written XMP has not been verified end to end.
 
-For proprietary RAW files, ratings, standard color labels, title, caption and keywords are intended to travel in the XMP sidecar. Lightroom Classic generally reads embedded metadata for JPEG, TIFF, PNG, DNG and HEIC, so automatic handoff from Cullr’s sidecars should not be expected for those formats. Pick and reject flags are Cullr-only. Cullr makes field-level edits designed to preserve unrelated Camera Raw settings. See [compatibility](COMPATIBILITY.md) for expectations and limits.
+For proprietary RAW files, ratings, standard color labels, title, caption and keywords are intended to travel in the XMP sidecar. Lightroom Classic generally reads embedded metadata for JPEG, TIFF, PNG, DNG and HEIC, so automatic handoff from CullR’s sidecars should not be expected for those formats. Pick and reject flags are CullR-only. CullR makes field-level edits designed to preserve unrelated Camera Raw settings. See [compatibility](COMPATIBILITY.md) for expectations and limits.
 
 ## Configuration
 
-Settings are stored in `%APPDATA%\Cullr\config.toml`. Close Cullr before editing the file. A malformed file is backed up beside the config and defaults are loaded.
+Settings are stored in `%APPDATA%\Cullr\config.toml`. Close CullR before editing the file. A malformed file is backed up beside the config and defaults are loaded.
 
 | Section | Keys and defaults |
 |---|---|
@@ -118,4 +118,4 @@ The project repository includes a release guide and a Windows QA checklist.
 
 Licensed under either the MIT license or the Apache License, Version 2.0 at your option.
 
-Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in Cullr by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in CullR by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.

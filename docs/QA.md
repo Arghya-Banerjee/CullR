@@ -144,8 +144,8 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 71. Move disposable photos to _Rejected with a name collision. The group receives a consistent numbered stem.
 72. Test Recycle Bin with disposable copies on a fixed disk. Eligible files move to the bin.
 73. Open the delete dialog on a removable volume. The Recycle Bin option is absent.
-74. Edit an XMP in Notepad with Cullr open. The affected metadata refreshes.
-75. Rename a matching photo outside Cullr. The visible list reflects the rename.
+74. Edit an XMP in Notepad with CullR open. The affected metadata refreshes.
+75. Rename a matching photo outside CullR. The visible list reflects the rename.
 76. Lock a writable-test SD card and reopen the folder. The read-only banner appears and browsing continues.
 77. Unplug a reader while a photo is displayed. The cached image remains and a banner appears.
 78. Reconnect the reader. The session reconciles and pending work resumes.
@@ -157,11 +157,11 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 
 ## Lightroom Classic
 
-End-to-end import of Cullr-written XMP is pending verification. Record the Lightroom Classic version, RAW extension and camera model, XMP fields tested, and observed results.
+End-to-end import of CullR-written XMP is pending verification. Record the Lightroom Classic version, RAW extension and camera model, XMP fields tested, and observed results.
 
 1. Make a disposable folder with about 20 proprietary RAW photos. Include a few edited in Lightroom with existing XMP sidecars, and keep copies of those sidecars.
-2. Open the folder in Cullr. Apply ratings, standard color labels, titles, captions, keywords and several reject flags. Close Cullr after writes finish.
-3. Import the folder in Lightroom Classic with **Add**. Record which ratings, colors, titles, captions and keywords appear after import. Check that Cullr-only reject flags do not transfer.
+2. Open the folder in CullR. Apply ratings, standard color labels, titles, captions, keywords and several reject flags. Close CullR after writes finish.
+3. Import the folder in Lightroom Classic with **Add**. Record which ratings, colors, titles, captions and keywords appear after import. Check that CullR-only reject flags do not transfer.
 4. Compare the preserved Camera Raw settings with the originals. Diff each original and edited sidecar and inspect the `crs:` properties.
 
    ```powershell

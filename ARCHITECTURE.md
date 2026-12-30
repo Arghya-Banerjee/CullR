@@ -1,4 +1,4 @@
-# Cullr architecture
+# CullR architecture
 
 ## Crate map
 

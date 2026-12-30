@@ -14,10 +14,11 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- Use CullR as the project name in the documentation and project site.
 - Improve aperture contrast in the shared README and site banner.
 - Expand the README with a sample contact sheet, Windows download warnings,
   checksum instructions, and guidance on XMP, safe moves, and troubleshooting.
-- Use the same Cullr aperture artwork in the README banner, window, executable, and installer.
+- Use the same CullR aperture artwork in the README banner, window, executable, and installer.
 - Document the manually checked photo review features and the pending Lightroom Classic handoff checks.
 - Move full shortcuts and configuration details into a dedicated user guide.
 - Expand the release guide with Windows packaging checks and GitHub publishing commands.
