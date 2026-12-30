@@ -135,7 +135,7 @@ pub(crate) fn photo_status(ui: &mut Ui, session: &Session, pending: usize, read_
     ui.horizontal_centered(|ui| {
         if let Some(root) = &session.root {
             let path = root.display().to_string();
-            ui.label(RichText::new(&path).color(theme::SECONDARY)).on_hover_text(path.clone());
+            ui.label(RichText::new(&path).color(theme::SECONDARY)).on_hover_text(path);
         }
         ui.label(format!("{} photos", session.view.len()));
         if session.view.len() < session.total && session.query.filter != cullr_core::Filter::default() {
