@@ -40,7 +40,7 @@ pub(crate) fn apply(ctx: &Context) {
         visuals.override_text_color = Some(PRIMARY);
         visuals.panel_fill = PANEL;
         visuals.window_fill = PANEL;
-        visuals.window_stroke = Stroke::new(1.0, HAIRLINE);
+        visuals.window_stroke = Stroke::new(1.0_f32, HAIRLINE);
         visuals.window_corner_radius = CornerRadius::ZERO;
         visuals.menu_corner_radius = CornerRadius::ZERO;
         visuals.window_shadow = Shadow::NONE;
@@ -48,15 +48,15 @@ pub(crate) fn apply(ctx: &Context) {
         visuals.extreme_bg_color = MATTE;
         visuals.faint_bg_color = CHROME;
         visuals.selection.bg_fill = ELEVATED;
-        visuals.selection.stroke = Stroke::new(1.0, PRIMARY);
+        visuals.selection.stroke = Stroke::new(1.0_f32, PRIMARY);
         for widget in [&mut visuals.widgets.noninteractive, &mut visuals.widgets.inactive,
             &mut visuals.widgets.hovered, &mut visuals.widgets.active, &mut visuals.widgets.open]
         {
             widget.corner_radius = CornerRadius::same(2);
             widget.bg_fill = ELEVATED;
             widget.weak_bg_fill = ELEVATED;
-            widget.bg_stroke = Stroke::new(1.0, HAIRLINE);
-            widget.fg_stroke = Stroke::new(1.0, PRIMARY);
+            widget.bg_stroke = Stroke::new(1.0_f32, HAIRLINE);
+            widget.fg_stroke = Stroke::new(1.0_f32, PRIMARY);
             widget.expansion = 0.0;
         }
     });

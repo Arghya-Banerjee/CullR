@@ -144,7 +144,7 @@ fn tile(
         painter.rect_filled(bar, 0.0, theme::label(*color).gamma_multiply(alpha));
     }
     if active {
-        painter.rect_stroke(tile, 0.0, Stroke::new(1.0, theme::PRIMARY), StrokeKind::Inside);
+        painter.rect_stroke(tile, 0.0, Stroke::new(1.0_f32, theme::PRIMARY), StrokeKind::Inside);
     }
 }
 
@@ -198,7 +198,7 @@ pub(crate) fn stars(painter: &Painter, bounds: Rect, rating: Rating, alpha: f32)
             }
             painter.add(Shape::mesh(mesh));
         } else {
-            painter.add(Shape::closed_line(points.to_vec(), Stroke::new(1.0, theme::SECONDARY.gamma_multiply(alpha))));
+            painter.add(Shape::closed_line(points.to_vec(), Stroke::new(1.0_f32, theme::SECONDARY.gamma_multiply(alpha))));
         }
     }
 }
@@ -207,7 +207,7 @@ fn flag(painter: &Painter, origin: Pos2, value: PickStatus, alpha: f32) {
     if value == PickStatus::Unflagged {
         return;
     }
-    let stroke = Stroke::new(1.0, theme::PRIMARY.gamma_multiply(alpha));
+    let stroke = Stroke::new(1.0_f32, theme::PRIMARY.gamma_multiply(alpha));
     painter.line_segment([origin + vec2(0.0, -5.0), origin + vec2(0.0, 5.0)], stroke);
     painter.line_segment([origin + vec2(0.0, -5.0), origin + vec2(7.0, -3.0)], stroke);
     painter.line_segment([origin + vec2(7.0, -3.0), origin + vec2(0.0, 0.0)], stroke);

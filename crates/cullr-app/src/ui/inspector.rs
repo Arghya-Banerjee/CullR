@@ -33,7 +33,7 @@ pub(crate) fn navigator(ui: &mut Ui, texture: Option<&Texture>, viewport: &mut V
                 area.min + (focus.min - image_rect.min) / image_rect.size() * area.size(),
                 area.min + (focus.max - image_rect.min) / image_rect.size() * area.size(),
             );
-            painter.rect_stroke(rect, 0.0, Stroke::new(1.0, theme::PRIMARY), StrokeKind::Inside);
+            painter.rect_stroke(rect, 0.0, Stroke::new(1.0_f32, theme::PRIMARY), StrokeKind::Inside);
         }
     }
 }
@@ -65,7 +65,7 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
             }
             painter.add(Shape::mesh(mesh));
         }
-        painter.add(Shape::line(histogram.luma.iter().enumerate().map(|(index, &count)| point(index, count)).collect(), Stroke::new(1.0, theme::SECONDARY)));
+        painter.add(Shape::line(histogram.luma.iter().enumerate().map(|(index, &count)| point(index, count)).collect(), Stroke::new(1.0_f32, theme::SECONDARY)));
     }
     if let Some(exif) = exif {
         ui.small(exposure(exif));

@@ -123,5 +123,5 @@ pub(crate) fn splitter(ui: &mut egui::Ui, rect: Rect, size: &mut u16, edge: Spli
     } else {
         [pos2(rect.left(), rect.center().y), pos2(rect.right(), rect.center().y)]
     };
-    ui.painter().line_segment(line, Stroke::new(1.0, theme::HAIRLINE));
+    ui.painter().line_segment(line, Stroke::new(1.0_f32, theme::HAIRLINE));
 }
