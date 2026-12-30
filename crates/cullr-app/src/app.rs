@@ -474,15 +474,27 @@ impl CullrApp {
             SidePanel::left("left_rail")
                 .exact_width(width)
                 .resizable(false)
+                .frame(
+                    Frame::NONE.fill(theme::PANEL).inner_margin(Margin {
+                        right: 0,
+                        ..Margin::symmetric(8, 4)
+                    }),
+                )
                 .show(ctx, |ui| {
-                    self.folders_panel(ui);
                     let rect = ui.max_rect();
+                    let grip = Rect::from_min_max(
+                        pos2(rect.right() - 10.0, rect.top()),
+                        rect.right_bottom(),
+                    );
+                    // Keep the scrolling folder controls clear of the resize target.
+                    let content = Rect::from_min_max(rect.min, grip.left_bottom());
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(content), |ui| {
+                        ui.set_clip_rect(ui.clip_rect().intersect(content));
+                        self.folders_panel(ui);
+                    });
                     ui::chrome::splitter(
                         ui,
-                        Rect::from_min_max(
-                            pos2(rect.right() - 3.0, rect.top()),
-                            pos2(rect.right() + 2.0, rect.bottom()),
-                        ),
+                        grip,
                         &mut self.config.ui.left_rail_width,
                         ui::chrome::SplitEdge::LeftRail,
                     );

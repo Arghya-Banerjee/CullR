@@ -155,6 +155,17 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 82. Restart after changing layout, filters, and recent folders. The saved workspace and last folder restore.
 83. Build and copy the portable EXE to another folder. The application launches and writes logs to local app data.
 
+## Follow-up after the desktop redesign
+
+- Compare zoom sync. The Part 1 tester could not locate the checkbox. Verify
+  that it is visible and checked in a fresh session, then turn it off and
+  confirm that zooming either pane leaves the other pane unchanged.
+- Zoom rendering. The Part 1 tester reported darker, noisier photos after
+  zooming in Loupe and Compare. Capture before and after screenshots using
+  the same file, and record the camera model, file type, zoom level, and
+  whether the Preview or Loading 1:1 indicator was visible. Check whether
+  the change coincides with a transition to a different decoded product.
+
 ## Lightroom Classic
 
 End-to-end import of CullR-written XMP is pending verification. Record the Lightroom Classic version, RAW extension and camera model, XMP fields tested, and observed results.

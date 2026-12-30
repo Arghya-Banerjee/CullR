@@ -3,8 +3,8 @@
 use cullr_core::ViewMode;
 use egui::viewport::ResizeDirection;
 use egui::{
-    Align, Align2, Context, CursorIcon, FontId, Frame, Id, Layout, Order, Pos2, Rect, Sense,
-    Stroke, TextEdit, TopBottomPanel, ViewportCommand, pos2, vec2,
+    Align, Align2, Context, CursorIcon, FontId, Frame, Id, Layout, Margin, Order, Pos2, Rect,
+    RichText, Sense, Stroke, TextEdit, TopBottomPanel, ViewportCommand, pos2, vec2,
 };
 
 use crate::{
@@ -35,27 +35,45 @@ pub(crate) fn title(
                 Stroke::new(1.0_f32, theme::HAIRLINE),
             );
             ui.horizontal_centered(|ui| {
-                ui.add_space(10.0);
-                ui.strong("Cullr");
-                let open = ui.button("Open Folder…").clicked();
-                let mut chosen = mode;
-                for (value, name) in [
-                    (ViewMode::Loupe, "Loupe"),
-                    (ViewMode::Grid, "Grid"),
-                    (ViewMode::Compare, "Compare"),
-                ] {
-                    if ui.selectable_label(mode == value, name).clicked() {
-                        chosen = value;
-                    }
-                }
-                ui.add_space(8.0);
+                ui.add_space(12.0);
+                ui.label(RichText::new("Cullr").heading().strong());
+                ui.add_space(4.0);
+                let open = ui.button(RichText::new("Open Folder…").strong()).clicked();
+
+                ui.add_space(12.0);
+                let chosen = Frame::NONE
+                    .fill(theme::PANEL)
+                    .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
+                    .inner_margin(Margin::same(2))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 2.0;
+                            let mut chosen = mode;
+                            for (value, name) in [
+                                (ViewMode::Grid, "Grid"),
+                                (ViewMode::Loupe, "Loupe"),
+                                (ViewMode::Compare, "Compare"),
+                            ] {
+                                if ui.selectable_label(mode == value, name).clicked() {
+                                    chosen = value;
+                                }
+                            }
+                            chosen
+                        })
+                        .inner
+                    })
+                    .inner;
+
+                ui.add_space(12.0);
                 let id = Id::new("photo_search");
-                let query = ui.add(
-                    TextEdit::singleline(search)
-                        .id(id)
-                        .hint_text("Filter…")
-                        .desired_width(144.0),
-                );
+                let query = ui
+                    .add(
+                        TextEdit::singleline(search)
+                            .id(id)
+                            .hint_text("Search photos…")
+                            .desired_width(204.0),
+                    )
+                    .on_hover_text("Search file names, titles, captions, and keywords");
                 if focus_search {
                     query.request_focus();
                 }
@@ -63,13 +81,19 @@ pub(crate) fn title(
                     ui.available_size(),
                     Layout::right_to_left(Align::Center),
                     |ui| {
-                        if button(ui, "close", "×", true) {
+                        ui.spacing_mut().item_spacing.x = 0.0;
+                        if button(ui, "Close", "×", true) {
                             ctx.send_viewport_cmd(ViewportCommand::Close);
                         }
-                        if button(ui, "maximize", if maximized { "❐" } else { "□" }, false) {
+                        let (label, icon) = if maximized {
+                            ("Restore", "❐")
+                        } else {
+                            ("Maximize", "□")
+                        };
+                        if button(ui, label, icon, false) {
                             ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
                         }
-                        if button(ui, "minimize", "−", false) {
+                        if button(ui, "Minimize", "−", false) {
                             ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
                         }
                         let (_, drag) =

@@ -14,6 +14,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- Separate folder opening, view switching, and photo search in the desktop title bar.
+- Give the left rail a dedicated resize target beside the folder controls.
 - Refine desktop typography and control states, clarify workspace boundaries,
   and reserve room for the Compare zoom sync control.
 - Use CullR as the project name in the documentation and project site.
@@ -28,6 +30,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Fixed
 
+- Use explicit single-precision stroke widths to support newer Rust compilers.
 - Resolve strict Clippy failures from nested conditions and remove the unused direct Rayon workspace declaration.
 - Restore XMP parser compatibility with quick-xml 0.43.
 - Resolve strict Clippy diagnostics in XMP parsing and writing.
