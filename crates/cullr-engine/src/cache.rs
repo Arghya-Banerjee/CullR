@@ -29,7 +29,11 @@ impl Cache {
 
     pub(crate) fn get(&mut self, key: Key) -> Option<Pixels> {
         let pixels = self.lru.get(&key).cloned();
-        if pixels.is_some() { self.stats.hits += 1 } else { self.stats.misses += 1 }
+        if pixels.is_some() {
+            self.stats.hits += 1;
+        } else {
+            self.stats.misses += 1;
+        }
         pixels
     }
 

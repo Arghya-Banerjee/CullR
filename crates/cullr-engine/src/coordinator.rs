@@ -269,7 +269,7 @@ impl State {
 
     fn result(&mut self, result: Finished) {
         let (job, outcome) = match result {
-            Finished::Photo(job, outcome) => (job, *outcome),
+            Finished::Photo(job, outcome) => (job, outcome),
             Finished::Folders(path, children) => {
                 match children {
                     Ok(children) => {
@@ -300,7 +300,7 @@ impl State {
             Outcome::Cancelled => self.schedule_navigation(),
             Outcome::Metadata(item) => {
                 self.metadata_loaded.insert(item.0);
-                self.meta.push(item);
+                self.meta.push(*item);
                 if self.meta.len() >= 256 {
                     self.flush_meta();
                 }

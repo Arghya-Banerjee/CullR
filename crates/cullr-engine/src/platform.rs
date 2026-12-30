@@ -2,7 +2,7 @@
 
 use std::{io, path::{Component, Path, PathBuf}};
 
-use crate::{DriveInfo, DriveKind};
+use crate::DriveInfo;
 
 #[cfg(windows)]
 mod windows;
@@ -36,7 +36,7 @@ pub(crate) fn volume(path: &Path) -> DriveInfo {
         DriveInfo {
             label: drive_root.display().to_string(),
             root: drive_root,
-            kind: DriveKind::Unknown,
+            kind: crate::DriveKind::Unknown,
             has_recycle_bin: false,
             read_only: false,
         }

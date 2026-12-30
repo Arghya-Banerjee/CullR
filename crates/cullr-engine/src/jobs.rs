@@ -14,13 +14,13 @@ pub(crate) enum Work {
 }
 
 pub(crate) enum Finished {
-    Photo(Job, Box<Outcome>),
+    Photo(Job, Outcome),
     Folders(std::path::PathBuf, std::io::Result<Vec<FolderInfo>>),
 }
 
 pub(crate) enum Outcome {
     Pixels(Product, Pixels),
-    Metadata(MetadataItem),
+    Metadata(Box<MetadataItem>),
     Cancelled,
     Error(DecodeError),
 }
@@ -35,7 +35,7 @@ pub(crate) fn spawn(number: usize, input: Receiver<Work>, output: Sender<Finishe
                             tracing::warn!(path = %job.entry.file.path.display(), "decoder panic");
                             Outcome::Error(DecodeError::Corrupt("decoder panic".into()))
                         });
-                    Finished::Photo(job, Box::new(result))
+                    Finished::Photo(job, result)
                 }
                 Work::Folders(path) => {
                     let children = scan::subfolders(&path);
@@ -62,7 +62,7 @@ fn run(job: &Job, gate: &IoGate, disk: Option<&diskcache::Client>) -> Outcome {
             None
         });
         drop(permit);
-        return Outcome::Metadata((job.key.id, exif, xmp));
+        return Outcome::Metadata(Box::new((job.key.id, exif, xmp)));
     }
 
     let (product, develop) = match job.key.kind {

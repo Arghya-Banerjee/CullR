@@ -83,10 +83,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     }
-    while watch {
-        let event = events.recv()?;
-        if matches!(event, Event::FsChanges { .. } | Event::DriveDisconnected { .. } | Event::DriveReconnected { .. }) {
-            println!("{event:?}");
+    if watch {
+        loop {
+            let event = events.recv()?;
+            if matches!(event, Event::FsChanges { .. } | Event::DriveDisconnected { .. } | Event::DriveReconnected { .. }) {
+                println!("{event:?}");
+            }
         }
     }
     let _ = engine.shutdown(Duration::from_secs(3));
