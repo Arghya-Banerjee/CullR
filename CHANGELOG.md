@@ -14,6 +14,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- Refine desktop typography and control states, clarify workspace boundaries,
+  and reserve room for the Compare zoom sync control.
 - Use CullR as the project name in the documentation and project site.
 - Improve aperture contrast in the shared README and site banner.
 - Expand the README with a sample contact sheet, Windows download warnings,

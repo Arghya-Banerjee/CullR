@@ -29,6 +29,11 @@ pub(crate) fn title(
         .exact_height(CHROME_HEIGHT)
         .frame(Frame::NONE.fill(theme::CHROME))
         .show(ctx, |ui| {
+            let rect = ui.max_rect();
+            ui.painter().line_segment(
+                [rect.left_bottom(), rect.right_bottom()],
+                Stroke::new(1.0_f32, theme::HAIRLINE),
+            );
             ui.horizontal_centered(|ui| {
                 ui.add_space(10.0);
                 ui.strong("Cullr");
@@ -239,6 +244,12 @@ pub(crate) fn splitter(ui: &mut egui::Ui, rect: Rect, size: &mut u16, edge: Spli
             pos2(rect.right(), rect.center().y),
         ]
     };
-    ui.painter()
-        .line_segment(line, Stroke::new(1.0_f32, theme::HAIRLINE));
+    let color = if response.dragged() {
+        theme::PRIMARY
+    } else if response.hovered() {
+        theme::SECONDARY
+    } else {
+        theme::HAIRLINE
+    };
+    ui.painter().line_segment(line, Stroke::new(1.0_f32, color));
 }

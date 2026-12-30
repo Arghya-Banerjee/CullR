@@ -11,7 +11,8 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use cullr_core::{Action, Config, ConfigStore, ImageId, Keymap, Product, ViewMode};
 use cullr_engine::{Command, EngineHandle, Event, Stats};
 use egui::{
-    Align2, CentralPanel, Context, Frame, Margin, Rect, SidePanel, TopBottomPanel, pos2, vec2,
+    Align2, CentralPanel, Context, Frame, Margin, Rect, SidePanel, Stroke, TopBottomPanel, pos2,
+    vec2,
 };
 
 use crate::{
@@ -229,6 +230,11 @@ impl CullrApp {
                     .inner_margin(Margin::symmetric(8, 0)),
             )
             .show(ctx, |ui| {
+                let rect = ui.max_rect().expand2(vec2(8.0, 0.0));
+                ui.painter().line_segment(
+                    [rect.left_top(), rect.right_top()],
+                    Stroke::new(1.0, theme::HAIRLINE),
+                );
                 workspace::photo_status(ui, &self.session, self.xmp_pending, self.read_only);
             });
         let mut visible = Vec::new();
@@ -324,9 +330,12 @@ impl CullrApp {
                 {
                     self.banner = None;
                 }
-                let height =
-                    (ui.available_height() - layout::TOOLBAR_HEIGHT - ui.spacing().item_spacing.y)
-                        .max(0.0);
+                let spacing = ui.spacing();
+                let mut controls_height = layout::TOOLBAR_HEIGHT + spacing.item_spacing.y;
+                if self.config.view.mode == ViewMode::Compare {
+                    controls_height += spacing.interact_size.y + spacing.item_spacing.y;
+                }
+                let height = (ui.available_height() - controls_height).max(0.0);
                 ui.allocate_ui(vec2(ui.available_width(), height), |ui| {
                     ui.set_min_height(height);
                     ui.set_max_height(height);

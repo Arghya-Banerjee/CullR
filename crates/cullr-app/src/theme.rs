@@ -1,6 +1,6 @@
 //! Flat, neutral-dark workspace palette and interaction style.
 
-use egui::{Color32, Context, CornerRadius, Shadow, Stroke, vec2};
+use egui::{Color32, Context, CornerRadius, FontId, Shadow, Stroke, TextStyle, vec2};
 
 pub(crate) const MATTE: Color32 = Color32::from_rgb(0x12, 0x12, 0x12);
 pub(crate) const CHROME: Color32 = Color32::from_rgb(0x18, 0x18, 0x18);
@@ -31,13 +31,20 @@ pub(crate) fn label(color: cullr_core::ColorLabel) -> Color32 {
 
 pub(crate) fn apply(ctx: &Context) {
     ctx.style_mut(|style| {
-        style.spacing.item_spacing = vec2(6.0, 4.0);
+        style.spacing.item_spacing = vec2(6.0, 5.0);
         style.spacing.button_padding = vec2(6.0, 3.0);
         style.spacing.interact_size.y = 22.0;
+        for (role, size) in [
+            (TextStyle::Small, 11.0),
+            (TextStyle::Body, 13.0),
+            (TextStyle::Button, 13.0),
+            (TextStyle::Heading, 16.0),
+        ] {
+            style.text_styles.insert(role, FontId::proportional(size));
+        }
         style.animation_time = 0.0;
         let visuals = &mut style.visuals;
         visuals.dark_mode = true;
-        visuals.override_text_color = Some(PRIMARY);
         visuals.panel_fill = PANEL;
         visuals.window_fill = PANEL;
         visuals.window_stroke = Stroke::new(1.0_f32, HAIRLINE);
@@ -49,19 +56,36 @@ pub(crate) fn apply(ctx: &Context) {
         visuals.faint_bg_color = CHROME;
         visuals.selection.bg_fill = ELEVATED;
         visuals.selection.stroke = Stroke::new(1.0_f32, PRIMARY);
-        for widget in [
-            &mut visuals.widgets.noninteractive,
-            &mut visuals.widgets.inactive,
-            &mut visuals.widgets.hovered,
-            &mut visuals.widgets.active,
-            &mut visuals.widgets.open,
+        let widgets = &mut visuals.widgets;
+        for (widget, fill, border) in [
+            (&mut widgets.noninteractive, PANEL, HAIRLINE),
+            (&mut widgets.inactive, PANEL, HAIRLINE),
+            (&mut widgets.hovered, ELEVATED, SECONDARY),
+            (&mut widgets.active, ELEVATED, PRIMARY),
+            (&mut widgets.open, ELEVATED, SECONDARY),
         ] {
             widget.corner_radius = CornerRadius::same(2);
-            widget.bg_fill = ELEVATED;
-            widget.weak_bg_fill = ELEVATED;
-            widget.bg_stroke = Stroke::new(1.0_f32, HAIRLINE);
-            widget.fg_stroke = Stroke::new(1.0_f32, PRIMARY);
             widget.expansion = 0.0;
+            widget.bg_fill = fill;
+            widget.weak_bg_fill = fill;
+            widget.bg_stroke = Stroke::new(1.0, border);
+            widget.fg_stroke = Stroke::new(1.0, PRIMARY);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gives_hover_focus_and_selection_visible_treatment() {
+        let ctx = Context::default();
+        apply(&ctx);
+        let style = ctx.style();
+        let widgets = &style.visuals.widgets;
+        assert_ne!(widgets.inactive.weak_bg_fill, widgets.hovered.weak_bg_fill);
+        assert_ne!(widgets.hovered.bg_stroke, widgets.active.bg_stroke);
+        assert_ne!(widgets.inactive.bg_fill, style.visuals.selection.bg_fill);
+    }
 }
