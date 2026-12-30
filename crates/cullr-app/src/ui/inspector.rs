@@ -108,13 +108,26 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
             Stroke::new(1.0_f32, theme::SECONDARY),
         ));
     }
+    ui.painter().rect_stroke(
+        area,
+        0.0,
+        Stroke::new(1.0_f32, theme::HAIRLINE),
+        StrokeKind::Inside,
+    );
     if let Some(exif) = exif {
-        ui.small(exposure(exif));
+        ui.label(
+            egui::RichText::new(exposure(exif))
+                .small()
+                .color(theme::SECONDARY),
+        );
     }
 }
 
 fn exposure(exif: &ExifSummary) -> String {
     let mut values = Vec::new();
+    if let Some(iso) = exif.iso {
+        values.push(format!("ISO {iso}"));
+    }
     if let Some(mm) = exif.focal_length_mm {
         values.push(format!("{mm:.1} mm"));
     }
@@ -123,9 +136,6 @@ fn exposure(exif: &ExifSummary) -> String {
     }
     if let Some(shutter) = exif.exposure {
         values.push(shutter.to_string());
-    }
-    if let Some(iso) = exif.iso {
-        values.push(format!("ISO {iso}"));
     }
     values.join(" · ")
 }

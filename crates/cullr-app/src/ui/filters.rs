@@ -4,20 +4,41 @@ use cullr_core::{
     ColorLabel, Filter, FormatClass, PickStatus, Rating, RatingOp, SortDirection, SortKey,
     ViewQuery,
 };
-use egui::{ComboBox, Ui};
+use egui::{ComboBox, RichText, Ui};
 
 use crate::{theme, ui::photo::stars_input};
 
 pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
     let before = query.clone();
     ui.strong("Flags");
-    for (flag, label) in [
-        (PickStatus::Picked, "Picked"),
-        (PickStatus::Unflagged, "Unflagged"),
-        (PickStatus::Rejected, "Rejected"),
+    for (flag, label, accent) in [
+        (PickStatus::Picked, "Picked", theme::GREEN),
+        (PickStatus::Unflagged, "Unflagged", theme::PRIMARY),
+        (PickStatus::Rejected, "Rejected", theme::RED),
     ] {
         let mut selected = query.filter.flags.contains(&flag);
-        if ui.checkbox(&mut selected, label).changed() {
+        let text = if selected {
+            RichText::new(label).strong()
+        } else {
+            RichText::new(label).color(theme::SECONDARY)
+        };
+        let changed = ui
+            .scope(|ui| {
+                if selected {
+                    let widgets = &mut ui.style_mut().visuals.widgets;
+                    for widget in [
+                        &mut widgets.inactive,
+                        &mut widgets.hovered,
+                        &mut widgets.active,
+                    ] {
+                        widget.bg_stroke.color = accent;
+                        widget.fg_stroke.color = accent;
+                    }
+                }
+                ui.checkbox(&mut selected, text).changed()
+            })
+            .inner;
+        if changed {
             if selected {
                 query.filter.flags.insert(flag);
             } else {
@@ -33,8 +54,12 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
         .rating
         .map_or(Rating::ZERO, |(_, rating)| rating);
     ui.horizontal_wrapped(|ui| {
+        let comparison = op.map_or_else(
+            || RichText::new("Any").color(theme::SECONDARY),
+            |value| RichText::new(operator(value)).strong(),
+        );
         ComboBox::from_id_salt("rating_op")
-            .selected_text(op.map_or("Any", operator))
+            .selected_text(comparison)
             .show_ui(ui, |ui| {
                 ui.selectable_value(&mut op, None, "Any");
                 for value in [RatingOp::AtLeast, RatingOp::Exactly, RatingOp::AtMost] {
@@ -53,10 +78,15 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
     ui.strong("Color labels");
     ui.horizontal_wrapped(|ui| {
         for color in ColorLabel::ALL {
-            let text = egui::RichText::new("■").color(theme::label(color));
+            let active = query.filter.labels.contains(&color);
+            let text = RichText::new("■").color(theme::label(color)).size(15.0);
             if ui
-                .selectable_label(query.filter.labels.contains(&color), text)
-                .on_hover_text(color.lightroom_name())
+                .add(theme::outlined_choice(text, active))
+                .on_hover_text(format!(
+                    "{} · {}",
+                    color.lightroom_name(),
+                    if active { "Active" } else { "Inactive" },
+                ))
                 .clicked()
                 && !query.filter.labels.remove(&color)
             {
@@ -74,7 +104,10 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
             (FormatClass::Other, "Other"),
         ] {
             if ui
-                .selectable_label(query.filter.formats.contains(&format), name)
+                .add(theme::outlined_choice(
+                    RichText::new(name),
+                    query.filter.formats.contains(&format),
+                ))
                 .clicked()
                 && !query.filter.formats.remove(&format)
             {

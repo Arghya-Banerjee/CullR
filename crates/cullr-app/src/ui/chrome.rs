@@ -1,7 +1,5 @@
 //! Custom title bar and undecorated-window resize edges.
 
-use std::path::Path;
-
 use cullr_core::ViewMode;
 use egui::viewport::ResizeDirection;
 use egui::{
@@ -23,7 +21,6 @@ pub(crate) struct Chrome {
 pub(crate) fn title(
     ctx: &Context,
     icon: Option<&egui::TextureHandle>,
-    folder: Option<&Path>,
     mode: ViewMode,
     search: &mut String,
     focus_search: bool,
@@ -45,15 +42,10 @@ pub(crate) fn title(
                 }
                 ui.label(RichText::new("CullR").heading().strong());
                 ui.separator();
-                if let Some(folder) = folder {
-                    let name = folder.file_name().unwrap_or(folder.as_os_str());
-                    ui.add_sized(
-                        vec2(132.0, 22.0),
-                        egui::Label::new(name.to_string_lossy()).truncate(),
-                    )
-                    .on_hover_text(folder.display().to_string());
-                }
                 ui.add_space(8.0);
+                let open = ui.button("Open Folder…").clicked();
+                let leading_width = rect.width() - ui.available_width();
+                ui.add_space((rect.width() * 0.26 - leading_width).max(12.0));
                 let chosen = Frame::NONE
                     .fill(theme::PANEL)
                     .stroke(Stroke::new(1.0_f32, theme::HAIRLINE))
@@ -67,7 +59,10 @@ pub(crate) fn title(
                                 (ViewMode::Loupe, "Loupe"),
                                 (ViewMode::Compare, "Compare"),
                             ] {
-                                if ui.selectable_label(mode == value, name).clicked() {
+                                if ui
+                                    .add(theme::outlined_choice(RichText::new(name), mode == value))
+                                    .clicked()
+                                {
                                     chosen = value;
                                 }
                             }
@@ -84,13 +79,22 @@ pub(crate) fn title(
                         TextEdit::singleline(search)
                             .id(id)
                             .hint_text("Search photos…")
-                            .desired_width(176.0),
+                            .margin(Margin {
+                                left: 24,
+                                ..Margin::symmetric(6, 4)
+                            })
+                            .desired_width((rect.width() * 0.27).clamp(150.0, 420.0)),
                     )
                     .on_hover_text("Search file names, titles, captions, and keywords");
+                let lens = pos2(query.rect.left() + 10.0, query.rect.center().y - 1.0);
+                let stroke = Stroke::new(1.0_f32, theme::SECONDARY);
+                ui.painter().circle_stroke(lens, 3.5, stroke);
+                ui.painter()
+                    .line_segment([lens + vec2(2.5, 2.5), lens + vec2(5.5, 5.5)], stroke);
                 if focus_search {
                     query.request_focus();
                 }
-                let window_controls = ui.allocate_ui_with_layout(
+                ui.allocate_ui_with_layout(
                     ui.available_size(),
                     Layout::right_to_left(Align::Center),
                     |ui| {
@@ -109,9 +113,7 @@ pub(crate) fn title(
                         if button(ui, "Minimize", "−", false) {
                             ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
                         }
-                        ui.add_space(8.0);
-                        let open = ui.button(RichText::new("Open Folder…").strong()).clicked();
-                        ui.add_space(6.0);
+
                         let (_, drag) =
                             ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
                         if drag.double_clicked() {
@@ -119,11 +121,10 @@ pub(crate) fn title(
                         } else if drag.drag_started() {
                             ctx.send_viewport_cmd(ViewportCommand::StartDrag);
                         }
-                        open
                     },
                 );
                 Chrome {
-                    open: window_controls.inner,
+                    open,
                     mode: chosen,
                     search_changed: query.changed(),
                 }

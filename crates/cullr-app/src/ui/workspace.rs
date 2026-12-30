@@ -138,9 +138,10 @@ pub(crate) fn info(ui: &mut Ui, session: &Session) {
         .active()
         .and_then(|id| session.catalog.entry(id))
     else {
+        ui.label(RichText::new("Select a photo to see file details").color(theme::SECONDARY));
         return;
     };
-    ui.label(RichText::new(&entry.file_name).strong());
+    row(ui, "File", &entry.file_name);
     row(ui, "Format", &format!("{:?}", entry.format));
     row(
         ui,
@@ -183,9 +184,12 @@ pub(crate) fn info(ui: &mut Ui, session: &Session) {
 }
 
 fn row(ui: &mut Ui, label: &str, value: &str) {
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(label).color(theme::SECONDARY));
-        ui.label(value);
+    ui.horizontal(|ui| {
+        ui.add_sized(
+            vec2(76.0, 16.0),
+            egui::Label::new(RichText::new(label).color(theme::SECONDARY)).truncate(),
+        );
+        ui.add(egui::Label::new(value).truncate()).on_hover_text(value);
     });
 }
 

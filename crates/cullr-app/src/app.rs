@@ -212,7 +212,6 @@ impl CullrApp {
         let chrome = ui::chrome::title(
             ctx,
             self.title_icon.as_ref(),
-            self.session.root.as_deref(),
             self.config.view.mode,
             &mut self.session.query.search,
             std::mem::take(&mut self.search_focus),
@@ -529,7 +528,8 @@ impl CullrApp {
                         .id_salt("info_scroll")
                         .show(ui, |ui| {
                             let active = self.session.selection.active();
-                            egui::CollapsingHeader::new("Histogram")
+                            egui::CollapsingHeader::new("HISTOGRAM")
+                                .id_salt("Histogram")
                                 .default_open(true)
                                 .show(ui, |ui| {
                                     let data = active
@@ -540,7 +540,9 @@ impl CullrApp {
                                         .and_then(|entry| entry.exif.as_ref());
                                     ui::inspector::histogram(ui, data, exif);
                                 });
-                            egui::CollapsingHeader::new("File and camera")
+                            ui.separator();
+                            egui::CollapsingHeader::new("FILE & CAMERA")
+                                .id_salt("File and camera")
                                 .default_open(true)
                                 .show(ui, |ui| workspace::info(ui, &self.session));
                             let targets = self.session.targets(self.config.view.mode);
@@ -594,7 +596,8 @@ impl CullrApp {
                             }
                         });
                 }
-                egui::CollapsingHeader::new("Folders")
+                egui::CollapsingHeader::new("FOLDERS")
+                    .id_salt("Folders")
                     .default_open(true)
                     .show(ui, |ui| {
                         let now = Instant::now();
@@ -639,7 +642,8 @@ impl CullrApp {
                         }
                     });
                 ui.separator();
-                egui::CollapsingHeader::new("Filters")
+                egui::CollapsingHeader::new("FILTERS")
+                    .id_salt("Filters")
                     .default_open(true)
                     .show(ui, |ui| {
                         if ui::filters::show(ui, &mut self.session.query) {

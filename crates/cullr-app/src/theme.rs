@@ -29,6 +29,16 @@ pub(crate) fn label(color: cullr_core::ColorLabel) -> Color32 {
     }
 }
 
+pub(crate) fn outlined_choice(text: egui::RichText, selected: bool) -> egui::Button<'static> {
+    if selected {
+        egui::Button::new(text.strong())
+            .fill(ELEVATED)
+            .stroke(Stroke::new(1.5_f32, PRIMARY))
+    } else {
+        egui::Button::new(text)
+    }
+}
+
 pub(crate) fn apply(ctx: &Context) {
     ctx.style_mut(|style| {
         style.spacing.item_spacing = vec2(6.0, 5.0);

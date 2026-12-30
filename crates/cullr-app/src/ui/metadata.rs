@@ -102,7 +102,9 @@ impl MetadataEditor {
                 draft.text = value.unwrap_or_default().to_owned();
             }
         }
-        egui::CollapsingHeader::new("Metadata")
+        ui.separator();
+        egui::CollapsingHeader::new("METADATA")
+            .id_salt("Metadata")
             .default_open(true)
             .show(ui, |ui| {
                 for index in 0..2 {
@@ -126,7 +128,9 @@ impl MetadataEditor {
                     }
                 });
             });
-        egui::CollapsingHeader::new("Keywords")
+        ui.separator();
+        egui::CollapsingHeader::new("KEYWORDS")
+            .id_salt("Keywords")
             .default_open(true)
             .show(ui, |ui| {
                 self.chips(ui, &session.catalog, targets, &mut edits);
@@ -147,29 +151,38 @@ impl MetadataEditor {
         ui.horizontal_wrapped(|ui| {
             for (word, count) in words.values() {
                 ui.push_id(word, |ui| {
-                    let partial = *count < targets.len();
-                    if partial {
-                        if ui
-                            .button(RichText::new(word).color(theme::SECONDARY))
-                            .on_hover_text("Partial · click to apply to all")
-                            .clicked()
-                        {
-                            edits.extend(edit::add_keywords(
-                                catalog,
-                                targets,
-                                std::slice::from_ref(word),
-                            ));
-                        }
-                    } else {
-                        ui.label(word);
-                    }
-                    if ui
-                        .small_button("×")
-                        .on_hover_text(format!("Remove {word}"))
-                        .clicked()
-                    {
-                        edits.extend(edit::remove_keyword(catalog, targets, word));
-                    }
+                    egui::Frame::NONE
+                        .fill(theme::ELEVATED)
+                        .stroke(egui::Stroke::new(1.0_f32, theme::HAIRLINE))
+                        .inner_margin(egui::Margin::symmetric(4, 1))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = 3.0;
+                                let partial = *count < targets.len();
+                                if partial {
+                                    if ui
+                                        .button(RichText::new(word).color(theme::SECONDARY))
+                                        .on_hover_text("Partial · click to apply to all")
+                                        .clicked()
+                                    {
+                                        edits.extend(edit::add_keywords(
+                                            catalog,
+                                            targets,
+                                            std::slice::from_ref(word),
+                                        ));
+                                    }
+                                } else {
+                                    ui.label(word);
+                                }
+                                if ui
+                                    .small_button("×")
+                                    .on_hover_text(format!("Remove {word}"))
+                                    .clicked()
+                                {
+                                    edits.extend(edit::remove_keyword(catalog, targets, word));
+                                }
+                            });
+                        });
                 });
             }
         });
@@ -207,7 +220,8 @@ impl MetadataEditor {
         let response = ui.add(
             TextEdit::singleline(&mut self.keyword)
                 .id(id)
-                .hint_text("Add keyword…"),
+                .hint_text("Add keyword…")
+                .desired_width(f32::INFINITY),
         );
         if response.changed() {
             self.suggestion = 0;
@@ -267,8 +281,16 @@ fn field_ui(
     catalog: &Catalog,
     targets: &[ImageId],
 ) -> Option<Edit> {
-    ui.label(field.caption());
-    let hint = if draft.mixed { "Mixed" } else { "" };
+    ui.label(RichText::new(field.caption()).small());
+    let hint = if draft.mixed {
+        "Mixed values"
+    } else {
+        match field {
+            Field::Title => "Enter title",
+            Field::Caption => "Enter caption",
+            Field::Creator | Field::Copyright => "",
+        }
+    };
     let response = if matches!(field, Field::Caption) {
         egui::ScrollArea::vertical()
             .id_salt("caption")
@@ -277,12 +299,17 @@ fn field_ui(
                 ui.add(
                     TextEdit::multiline(&mut draft.text)
                         .hint_text(hint)
-                        .desired_rows(2),
+                        .desired_width(f32::INFINITY)
+                        .desired_rows(3),
                 )
             })
             .inner
     } else {
-        ui.add(TextEdit::singleline(&mut draft.text).hint_text(hint))
+        ui.add(
+            TextEdit::singleline(&mut draft.text)
+                .hint_text(hint)
+                .desired_width(f32::INFINITY),
+        )
     };
     draft.dirty |= response.changed();
     let commit = response.lost_focus()

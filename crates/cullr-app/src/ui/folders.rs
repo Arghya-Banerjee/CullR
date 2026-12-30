@@ -8,7 +8,10 @@ use std::{
 
 use cullr_core::FilesConfig;
 use cullr_engine::{DriveInfo, FolderInfo};
-use egui::{RichText, Ui};
+use egui::{
+    Align2, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Ui, WidgetInfo, WidgetType, pos2,
+    vec2,
+};
 
 use crate::theme;
 
@@ -44,13 +47,9 @@ impl Folders {
         active: Option<&Path>,
     ) -> FolderActions {
         let mut actions = FolderActions::default();
-        actions.rescan |= ui
-            .checkbox(&mut settings.include_subfolders, "Include subfolders")
-            .changed();
-        actions.rescan |= ui
-            .checkbox(&mut settings.group_raw_jpeg, "Group RAW + JPEG")
-            .changed();
-        ui.separator();
+        actions.rescan |= folder_switch(ui, &mut settings.include_subfolders, "Include subfolders");
+        actions.rescan |= folder_switch(ui, &mut settings.group_raw_jpeg, "Group RAW+JPEG");
+        ui.add_space(4.0);
         for (heading, list) in [
             ("Pinned", settings.pinned_folders.clone()),
             ("Recent", settings.recent_folders.clone()),
@@ -109,7 +108,10 @@ impl Folders {
                     .unwrap_or(path.as_os_str())
                     .to_string_lossy();
                 let row = ui
-                    .selectable_label(active == Some(path), name)
+                    .add(theme::outlined_choice(
+                        RichText::new(name),
+                        active == Some(path),
+                    ))
                     .on_hover_text(path.display().to_string());
                 if row.clicked() {
                     actions.open = Some(path.to_owned());
@@ -160,4 +162,43 @@ impl Folders {
             }
         });
     }
+}
+
+fn folder_switch(ui: &mut Ui, value: &mut bool, label: &str) -> bool {
+    let (row, mut response) =
+        ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
+    if response.clicked() {
+        *value = !*value;
+        response.mark_changed();
+    }
+    response.widget_info(|| {
+        WidgetInfo::selected(WidgetType::Checkbox, ui.is_enabled(), *value, label)
+    });
+
+    let track = Rect::from_center_size(pos2(row.right() - 12.0, row.center().y), vec2(24.0, 12.0));
+    let border = if response.hovered() || response.has_focus() || *value {
+        theme::PRIMARY
+    } else {
+        theme::SECONDARY
+    };
+    let painter = ui.painter();
+    painter.rect_filled(track, 2.0, theme::ELEVATED);
+    painter.rect_stroke(track, 2.0, Stroke::new(1.0_f32, border), StrokeKind::Inside);
+    let knob_x = if *value {
+        track.right() - 6.0
+    } else {
+        track.left() + 6.0
+    };
+    let knob = Rect::from_center_size(pos2(knob_x, track.center().y), vec2(8.0, 8.0));
+    painter.rect_filled(knob, 1.0, border);
+    painter
+        .with_clip_rect(Rect::from_min_max(row.min, pos2(track.left() - 4.0, row.bottom())))
+        .text(
+            pos2(row.left(), row.center().y),
+            Align2::LEFT_CENTER,
+            label,
+            FontId::proportional(12.0),
+            theme::PRIMARY,
+        );
+    response.changed()
 }

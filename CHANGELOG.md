@@ -14,6 +14,9 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- Match the header and navigation rail to the desktop concept, with stronger
+  active filter indicators.
+- Separate histogram, file details, metadata, and keywords in the inspector.
 - Use the CullR wordmark and icon in the single-row desktop header.
 - Improve the grouping and narrow-width layout of folders, filters, and Grid sizing.
 - Separate folder opening, view switching, and photo search in the desktop title bar.
