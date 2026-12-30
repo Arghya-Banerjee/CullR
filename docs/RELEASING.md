@@ -2,9 +2,23 @@
 
 The release consists of a portable ZIP, a per-user Windows installer, and SHA-256 checksums. The ZIP includes the same `cullr.exe` that the installer installs.
 
+## First public release
+
+| GitHub field | Value for the first release |
+| --- | --- |
+| Repository | `<owner>/Cullr` |
+| Repository description | Native Windows RAW photo viewer and culling tool with XMP sidecars |
+| Suggested topics | `rust`, `windows`, `photography`, `photo-culling`, `raw`, `xmp` |
+| Tag | `v0.1.0` |
+| Target | The exact commit on `main` used to build and verify the packages |
+| Release title | `Cullr v0.1.0` |
+| Release description | [Copy the first-release notes](release-notes/v0.1.0.md) |
+| Release status | Draft until the final download assets have passed Windows QA |
+| Release assets | `Cullr-Setup-x64.exe`, `Cullr-Portable-x64.zip`, `SHA256SUMS.txt` |
+
 ## Prepare the release on Windows x64
 
-Use Visual Studio 2022 Build Tools with **Desktop development with C++** and a Windows SDK, the repository’s Rust toolchain, [Inno Setup 6.3 or newer](https://jrsoftware.org/isdl.php), and [GitHub CLI](https://cli.github.com/).
+Use Visual Studio 2022 Build Tools with **Desktop development with C++** and a Windows SDK, Rust stable 1.95 or newer with the `x86_64-pc-windows-msvc` target, [Inno Setup 6.3 or newer](https://jrsoftware.org/isdl.php), and [GitHub CLI](https://cli.github.com/) if publishing from PowerShell. Open **Developer PowerShell for VS 2022** and work from the repository root.
 
 If moving work from another machine, import the verified bundle into your local Cullr checkout. Start with a clean `main` checkout.
 
@@ -15,16 +29,18 @@ git merge --ff-only FETCH_HEAD
 
 For the first public `v0.1.0`, use the existing workspace version. Merge the Unreleased entries into `[0.1.0]`, update its date to the actual release date, and leave an empty Unreleased section above it. For later releases, also bump `workspace.package.version` in `Cargo.toml`.
 
-If `Cargo.lock` is missing, generate it on the build machine. Run the checks, then commit the lockfile and release notes with the version change, if any.
+If `Cargo.lock` is missing, generate it on the build machine. Run the checks, then commit the lockfile and changelog with the version change, if any. Build the upload artifacts from that clean commit.
 
 ```powershell
-cargo generate-lockfile
+rustc --version
+rustup target list --installed
+if (-not (Test-Path -LiteralPath Cargo.lock)) { cargo generate-lockfile }
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
 ```
 
-Generate the lockfile only when it is missing. If the workspace version changed, update the local package entries with `cargo metadata --format-version 1` before running the locked checks.
+If the MSVC target is missing, run `rustup target add x86_64-pc-windows-msvc` on the build machine. If the workspace version changed, update the local package entries with `cargo metadata --format-version 1` before running the locked checks. Resolve any failed checks before packaging.
 
 ## Package and verify
 
@@ -36,13 +52,20 @@ With Inno Setup installed in its default location, run:
 
 For a custom Inno Setup installation, pass `-InnoSetup "<path-to>\ISCC.exe"`. If Cargo cannot find the Windows SDK resource compiler, use Developer PowerShell or set `CULLR_RC` to the absolute path of `rc.exe`.
 
-The output directory is `target\dist`.
+Wait for the script to finish successfully. The output directory is `target\dist`.
 
 | File | Purpose |
 | --- | --- |
 | `Cullr-Portable-x64.zip` | Standalone `cullr.exe` and license notices |
 | `Cullr-Setup-x64.exe` | Per-user setup, Start menu entry, and uninstall |
 | `SHA256SUMS.txt` | Published download checksums |
+
+For a manual hash comparison from the repository root, run the following commands. Match each full hash to the line for the same filename in `SHA256SUMS.txt`.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\target\dist\Cullr-Setup-x64.exe, .\target\dist\Cullr-Portable-x64.zip
+Get-Content -LiteralPath .\target\dist\SHA256SUMS.txt
+```
 
 Follow the [Windows QA checklist](QA.md) on the build and check these packaging details on a clean Windows x64 test profile:
 
@@ -69,18 +92,20 @@ git push -u origin main
 
 If you already created an empty GitHub repository, replace the `gh repo create` command with `git remote add origin "https://github.com/$repo.git"`. If the local `origin` is already configured and points to that repository, go directly to the push. For later updates, use `git push origin main`.
 
-Create the first tag from the commit you packaged, then create a draft release. Substitute the matching version tag for later releases.
+Create the first tag from the commit you packaged, then create a draft release. For later releases, substitute the matching tag, title, and release notes file.
 
 ```powershell
 $tag = "v0.1.0"
 git tag -a $tag -m "Cullr $tag"
 git push origin $tag
-gh release create $tag "target/dist/Cullr-Portable-x64.zip" "target/dist/Cullr-Setup-x64.exe" "target/dist/SHA256SUMS.txt" --repo $repo --verify-tag --draft --title "Cullr $tag" --notes "Windows x64 release. Choose Setup or Portable. See CHANGELOG.md for details."
+gh release create $tag "target/dist/Cullr-Portable-x64.zip" "target/dist/Cullr-Setup-x64.exe" "target/dist/SHA256SUMS.txt" --repo $repo --verify-tag --draft --title "Cullr $tag" --notes-file "docs/release-notes/v0.1.0.md"
 gh release view $tag --repo $repo --web
 ```
 
-Review the draft, paste the matching changelog notes, and confirm all three assets are present. Publish from the browser or run:
+You can also create the draft from **Releases** on GitHub. Select the pushed tag, enter the title, paste the release description, and attach the three files from `target\dist`. Review the draft and confirm the downloads and verification claims before publishing. Publish from the browser or run:
 
 ```powershell
 gh release edit $tag --repo $repo --draft=false
 ```
+
+Open the public release while signed out and confirm the title, tag, and three assets are visible. Download from the published release and compare the downloaded package hashes with the published checksum file. If GitHub Pages is enabled, follow the download link from the public site.

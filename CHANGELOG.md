@@ -21,6 +21,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Document the manually checked photo review features and the pending Lightroom Classic handoff checks.
 - Move full shortcuts and configuration details into a dedicated user guide.
 - Expand the release guide with Windows packaging checks and GitHub publishing commands.
+- Add copy-ready first-release notes and the GitHub fields for publishing v0.1.0.
 
 ### Fixed
 
