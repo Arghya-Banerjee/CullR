@@ -130,10 +130,10 @@ impl Compare {
                 painter.rect_stroke(rect, 0.0, Stroke::new(1.0, theme::PRIMARY), StrokeKind::Inside);
             }
             painter.text(rect.right_top() + vec2(-8.0, 7.0), Align2::RIGHT_TOP, title, FontId::proportional(12.0), theme::PRIMARY);
-            if overlay {
-                if let Some(id) = id {
-                    inspector::overlay(&painter, rect, session, id);
-                }
+            if overlay
+                && let Some(id) = id
+            {
+                inspector::overlay(&painter, rect, session, id);
             }
         }
         if self.focus == Pane::Select {

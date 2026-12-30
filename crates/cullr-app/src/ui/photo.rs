@@ -68,22 +68,22 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
                 }
             }
         }
-        if keep_active {
-            if let Some(index) = session.selection.active().and_then(|id| session.view.iter().position(|&item| item == id)) {
-                let bounds = cell(rect.min, index, columns, size, row_height, strip);
-                if !ui.clip_rect().contains_rect(bounds) {
-                    ui.scroll_to_rect(bounds, Some(Align::Center));
-                }
+        if keep_active
+            && let Some(index) = session.selection.active().and_then(|id| session.view.iter().position(|&item| item == id))
+        {
+            let bounds = cell(rect.min, index, columns, size, row_height, strip);
+            if !ui.clip_rect().contains_rect(bounds) {
+                ui.scroll_to_rect(bounds, Some(Align::Center));
             }
         }
-        if response.clicked() || response.double_clicked() {
-            if let Some(pointer) = response.interact_pointer_pos() {
-                let x = ((pointer.x - rect.left()) / size).max(0.0) as usize;
-                let y = ((pointer.y - rect.top()) / row_height).max(0.0) as usize;
-                let index = if strip { x } else { y * columns + x.min(columns - 1) };
-                if let Some(&id) = session.view.get(index) {
-                    click = Some((id, response.double_clicked(), ui.input(|input| input.modifiers)));
-                }
+        if (response.clicked() || response.double_clicked())
+            && let Some(pointer) = response.interact_pointer_pos()
+        {
+            let x = ((pointer.x - rect.left()) / size).max(0.0) as usize;
+            let y = ((pointer.y - rect.top()) / row_height).max(0.0) as usize;
+            let index = if strip { x } else { y * columns + x.min(columns - 1) };
+            if let Some(&id) = session.view.get(index) {
+                click = Some((id, response.double_clicked(), ui.input(|input| input.modifiers)));
             }
         }
     });
@@ -164,11 +164,11 @@ pub(crate) fn stars_input(ui: &mut Ui, value: Rating, label: &str) -> Option<Rat
     let (rect, response) = ui.allocate_exact_size(vec2(79.0, 17.0), Sense::click());
     stars(ui.painter(), rect, value, 1.0);
     let response = response.on_hover_text(label);
-    if response.clicked() {
-        if let Some(position) = response.interact_pointer_pos() {
-            let index = ((position.x - rect.left()) / (rect.width() / 5.0)).floor().clamp(0.0, 4.0) as u8 + 1;
-            return Rating::try_from(if index == value.stars() { 0 } else { index }).ok();
-        }
+    if response.clicked()
+        && let Some(position) = response.interact_pointer_pos()
+    {
+        let index = ((position.x - rect.left()) / (rect.width() / 5.0)).floor().clamp(0.0, 4.0) as u8 + 1;
+        return Rating::try_from(if index == value.stars() { 0 } else { index }).ok();
     }
     None
 }

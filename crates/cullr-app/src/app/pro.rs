@@ -12,10 +12,10 @@ use super::CullrApp;
 
 impl CullrApp {
     pub(super) fn sync_compare_focus(&mut self) {
-        if let Some(id) = self.compare.active() {
-            if self.session.selection.active() != Some(id) {
-                self.session.selection.click(id);
-            }
+        if let Some(id) = self.compare.active()
+            && self.session.selection.active() != Some(id)
+        {
+            self.session.selection.click(id);
         }
     }
 

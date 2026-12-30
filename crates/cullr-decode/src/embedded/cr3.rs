@@ -15,25 +15,21 @@ pub(super) fn locate(file: &RangeFile) -> Result<(EmbeddedPreviews, Vec<Candidat
     let root = boxes(file, 0..file.len)?;
     let movie = root.iter().find(|span| span.tag == *b"moov");
     let mut candidates = Vec::new();
-    if let Some(movie) = movie {
-        if let Some(track) = children(file, movie, b"trak")? {
-            if let Some(media) = children(file, &track, b"mdia")? {
-                if let Some(info) = children(file, &media, b"minf")? {
-                    if let Some(table) = children(file, &info, b"stbl")? {
-                        if let Some(candidate) = jpeg_track(file, &table)? {
-                            candidates.push(candidate);
-                        }
-                    }
-                }
-            }
-        }
+    if let Some(movie) = movie
+        && let Some(track) = children(file, movie, b"trak")?
+        && let Some(media) = children(file, &track, b"mdia")?
+        && let Some(info) = children(file, &media, b"minf")?
+        && let Some(table) = children(file, &info, b"stbl")?
+        && let Some(candidate) = jpeg_track(file, &table)?
+    {
+        candidates.push(candidate);
     }
     let scan = discover(file, &root)?;
     for node in &scan {
-        if matches!(&node.tag, b"uuid" | b"PRVW" | b"THMB") {
-            if let Some(preview) = canon_preview(file, node)? {
-                candidates.push(preview);
-            }
+        if matches!(&node.tag, b"uuid" | b"PRVW" | b"THMB")
+            && let Some(preview) = canon_preview(file, node)?
+        {
+            candidates.push(preview);
         }
     }
     let mut previews = EmbeddedPreviews::default();

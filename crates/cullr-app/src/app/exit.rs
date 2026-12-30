@@ -44,10 +44,10 @@ impl Exit {
     }
 
     pub(super) fn frame(&mut self, ctx: &Context, engine: &mut Option<EngineHandle>) -> bool {
-        if self.thread.as_ref().is_some_and(std::thread::JoinHandle::is_finished) {
-            if let Some(thread) = self.thread.take() {
-                let _ = thread.join();
-            }
+        if self.thread.as_ref().is_some_and(std::thread::JoinHandle::is_finished)
+            && let Some(thread) = self.thread.take()
+        {
+            let _ = thread.join();
         }
         if self.allow_close {
             return true;

@@ -241,11 +241,11 @@ impl State {
         }
         let Some(session) = self.session.as_ref() else { return };
         let Some(entry) = session.lookup(id) else { return };
-        if let Kind::Pixels(product) = kind {
-            if let Some(pixels) = self.cache.get((session.id, id, product)) {
-                self.emit_pixels(session.id, id, product, pixels);
-                return;
-            }
+        if let Kind::Pixels(product) = kind
+            && let Some(pixels) = self.cache.get((session.id, id, product))
+        {
+            self.emit_pixels(session.id, id, product, pixels);
+            return;
         }
         let epoch = if lane <= Lane::Prefetch {
             self.navigation.as_ref().map(|nav| (session.nav.clone(), nav.epoch))
@@ -312,18 +312,21 @@ impl State {
                 let provisional = !pixels.image.is_final();
                 self.cache.put((key.session, key.id, product), pixels.clone());
                 self.emit_pixels(key.session, key.id, product, pixels);
-                if let Product::Display(edge) = product {
-                    if provisional && self.navigation.as_ref().is_some_and(|nav| (nav.active == key.id || nav.candidate == Some(key.id)) && nav.edge == edge) {
-                        self.request(key.id, Kind::Develop(edge), Lane::Prefetch);
-                    }
+                if let Product::Display(edge) = product
+                    && provisional
+                    && self.navigation.as_ref().is_some_and(|nav| {
+                        (nav.active == key.id || nav.candidate == Some(key.id)) && nav.edge == edge
+                    })
+                {
+                    self.request(key.id, Kind::Develop(edge), Lane::Prefetch);
                 }
             }
             Outcome::Error(error) => {
-                if let DecodeError::Io(source) = &error {
-                    if delete::disconnected(source, &folder.drive) {
-                        self.offline();
-                        return;
-                    }
+                if let DecodeError::Io(source) = &error
+                    && delete::disconnected(source, &folder.drive)
+                {
+                    self.offline();
+                    return;
                 }
                 if !matches!(key.kind, Kind::Develop(_)) {
                     self.send(Event::DecodeFailed {
@@ -347,11 +350,11 @@ impl State {
     }
 
     fn flush_meta(&mut self) {
-        if !self.meta.is_empty() {
-            if let Some(session) = self.session.as_ref().map(|folder| folder.id) {
-                let items = std::mem::take(&mut self.meta);
-                self.send(Event::MetadataBatch { session, items });
-            }
+        if !self.meta.is_empty()
+            && let Some(session) = self.session.as_ref().map(|folder| folder.id)
+        {
+            let items = std::mem::take(&mut self.meta);
+            self.send(Event::MetadataBatch { session, items });
         }
     }
 }

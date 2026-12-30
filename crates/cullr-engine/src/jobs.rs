@@ -104,12 +104,11 @@ fn run(job: &Job, gate: &IoGate, disk: Option<&diskcache::Client>) -> Outcome {
         Ok(image) => image,
         Err(error) => return Outcome::Error(error),
     };
-    if !cache_hit && product == Product::Thumb(ThumbBucket::M512) {
-        if let Some(cache) = disk {
-            if let Ok(bytes) = encode_thumb_jpeg(&image, 85) {
-                cache.put(&job.entry, image.width, image.height, bytes);
-            }
-        }
+    if !cache_hit && product == Product::Thumb(ThumbBucket::M512)
+        && let Some(cache) = disk
+        && let Ok(bytes) = encode_thumb_jpeg(&image, 85)
+    {
+        cache.put(&job.entry, image.width, image.height, bytes);
     }
     let histogram = matches!(product, Product::Display(_)).then(|| Arc::new(histogram(&image)));
     Outcome::Pixels(product, Pixels { image: Arc::new(image), histogram })

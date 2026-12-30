@@ -93,10 +93,10 @@ impl Session {
             match result {
                 Ok(events) => {
                     for event in events {
-                        if let Some((old, new)) = watcher::rename(&event) {
-                            if !watcher::ignored(&old) && !watcher::ignored(&new) {
-                                question.renames.push((old, new));
-                            }
+                        if let Some((old, new)) = watcher::rename(&event)
+                            && !watcher::ignored(&old) && !watcher::ignored(&new)
+                        {
+                            question.renames.push((old, new));
                         }
                         for path in &event.paths {
                             if watcher::ignored(path) {

@@ -178,8 +178,10 @@ impl CullrApp {
                     let before = self.session.selection.active();
                     let shown = ui::photo::filmstrip(ui, &mut self.session, &self.textures, size, self.config.ui.dim_rejected_opacity, keep_visible, markers);
                     let after = self.session.selection.active();
-                    if compare && before != after {
-                        if let Some(id) = after { self.compare.choose_candidate(id); }
+                    if compare && before != after
+                        && let Some(id) = after
+                    {
+                        self.compare.choose_candidate(id);
                     }
                     visible.extend(shown.visible);
                     overscan.extend(shown.overscan);
@@ -199,10 +201,10 @@ impl CullrApp {
 
         self.rails(ctx);
         CentralPanel::default().frame(workspace::background(theme::MATTE)).show(ctx, |ui| {
-            if let Some(message) = &self.banner {
-                if workspace::banner(ui, message) {
-                    self.banner = None;
-                }
+            if let Some(message) = &self.banner
+                && workspace::banner(ui, message)
+            {
+                self.banner = None;
             }
             let height = (ui.available_height() - layout::TOOLBAR_HEIGHT - ui.spacing().item_spacing.y).max(0.0);
             ui.allocate_ui(vec2(ui.available_width(), height), |ui| {
@@ -229,10 +231,10 @@ impl CullrApp {
                         let fallback = active.and_then(|id| self.session.catalog.entry(id)).and_then(|entry| entry.decode_failed.as_deref())
                             .unwrap_or(if self.session.root.is_none() { "Open a folder to start culling" } else { "" });
                         self.loupe_rect = workspace::loupe(ui, &mut self.loupe, texture, fallback, true);
-                        if self.config.ui.show_exif_overlay {
-                            if let Some(id) = active {
-                                ui::inspector::overlay(ui.painter(), self.loupe_rect, &self.session, id);
-                            }
+                        if self.config.ui.show_exif_overlay
+                            && let Some(id) = active
+                        {
+                            ui::inspector::overlay(ui.painter(), self.loupe_rect, &self.session, id);
                         }
                     }
                     ViewMode::Compare => {
@@ -261,11 +263,12 @@ impl CullrApp {
             self.folder_ms = Some(elapsed);
             tracing::info!("startup: folder restored in {elapsed} ms");
         }
-        if let Some((id, since)) = self.advance_started {
-            if self.session.selection.active() == Some(id) && self.display_texture().is_some() {
-                self.advance_ms = Some(since.elapsed().as_secs_f64() * 1000.0);
-                self.advance_started = None;
-            }
+        if let Some((id, since)) = self.advance_started
+            && self.session.selection.active() == Some(id)
+            && self.display_texture().is_some()
+        {
+            self.advance_ms = Some(since.elapsed().as_secs_f64() * 1000.0);
+            self.advance_started = None;
         }
         self.request_products(ctx, visible, overscan, thumb_size);
         if self.perf {

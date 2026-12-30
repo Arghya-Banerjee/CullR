@@ -85,10 +85,10 @@ impl Session {
         }
         self.view = build_view(&self.catalog, &self.query);
         self.selection.retain(&self.view);
-        if self.selection.active().is_none() {
-            if let Some(&id) = self.view.first() {
-                self.selection.click(id);
-            }
+        if self.selection.active().is_none()
+            && let Some(&id) = self.view.first()
+        {
+            self.selection.click(id);
         }
     }
 

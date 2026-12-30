@@ -256,10 +256,10 @@ impl Keymap {
             map.bindings.retain(|_, bound| *bound != action);
         }
         for (action, chord) in requests {
-            if let Some(chord) = chord {
-                if let Some(displaced) = map.bindings.insert(chord, action) {
-                    warnings.push(format!("{chord} reassigned from {}", displaced.config_name()));
-                }
+            if let Some(chord) = chord
+                && let Some(displaced) = map.bindings.insert(chord, action)
+            {
+                warnings.push(format!("{chord} reassigned from {}", displaced.config_name()));
             }
         }
         (map, warnings)

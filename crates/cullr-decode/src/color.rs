@@ -24,14 +24,14 @@ pub(crate) fn to_srgb(pixels: &mut [u8], icc: Option<&[u8]>, adobe_rgb: bool) {
 
     TRANSFORMS.with(|cache| {
         let mut cache = cache.borrow_mut();
-        if let Some(index) = cache.iter().position(|entry| entry.key == key && entry.icc.as_deref() == icc) {
-            if let Some(entry) = cache.remove(index) {
-                if let Some(transform) = &entry.transform {
-                    transform.apply(pixels);
-                }
-                cache.push_front(entry);
-                return;
+        if let Some(index) = cache.iter().position(|entry| entry.key == key && entry.icc.as_deref() == icc)
+            && let Some(entry) = cache.remove(index)
+        {
+            if let Some(transform) = &entry.transform {
+                transform.apply(pixels);
             }
+            cache.push_front(entry);
+            return;
         }
         let transform = match icc {
             Some(icc) => Profile::new_from_slice(icc, false),

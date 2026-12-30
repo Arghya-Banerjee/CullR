@@ -65,28 +65,27 @@ pub(super) fn locate(file: &RangeFile, header: &[u8]) -> Result<(EmbeddedPreview
         if seen.len() == 1 {
             previews.orientation = value(0x0112).and_then(|value| u16::try_from(value).ok()).filter(|value| (1..=8).contains(value));
         }
-        if value(0x00fe).unwrap_or_default() & 1 == 0 {
-            if let Some((width, height)) = value(0x0100).zip(value(0x0101)) {
-                let size = u64::from(width) * u64::from(height);
-                if width > 0 && height > 0 && previews.dimensions.is_none_or(|(w, h)| size > u64::from(w) * u64::from(h)) {
-                    previews.dimensions = Some((width, height));
-                }
+        if value(0x00fe).unwrap_or_default() & 1 == 0
+            && let Some((width, height)) = value(0x0100).zip(value(0x0101))
+        {
+            let size = u64::from(width) * u64::from(height);
+            if width > 0 && height > 0 && previews.dimensions.is_none_or(|(w, h)| size > u64::from(w) * u64::from(h)) {
+                previews.dimensions = Some((width, height));
             }
         }
         if let Some((offset, len)) = value(0x0201).zip(value(0x0202)) {
             ranges.push((u64::from(offset), u64::from(len), PreviewKind::Preview));
         }
-        if matches!(value(0x0103), Some(6 | 7)) && value(0x00fe).is_some_and(|kind| kind & 1 != 0) {
-            if let Some((offset, len)) = value(0x0111).zip(value(0x0117)) {
-                ranges.push((u64::from(offset), u64::from(len), PreviewKind::Preview));
-            }
+        if matches!(value(0x0103), Some(6 | 7)) && value(0x00fe).is_some_and(|kind| kind & 1 != 0)
+            && let Some((offset, len)) = value(0x0111).zip(value(0x0117))
+        {
+            ranges.push((u64::from(offset), u64::from(len), PreviewKind::Preview));
         }
-        if rw2 {
-            if let Some(field) = fields.get(&0x002e) {
-                if let Some((len, offset)) = order.long(&field[4..]).zip(order.long(&field[8..])) {
-                    ranges.push((u64::from(offset), u64::from(len), PreviewKind::Preview));
-                }
-            }
+        if rw2
+            && let Some(field) = fields.get(&0x002e)
+            && let Some((len, offset)) = order.long(&field[4..]).zip(order.long(&field[8..]))
+        {
+            ranges.push((u64::from(offset), u64::from(len), PreviewKind::Preview));
         }
         let next = order.long(&table[usize::from(count) * 12..]).ok_or_else(|| invalid("truncated ifd chain"))?;
         todo.push((next, depth));

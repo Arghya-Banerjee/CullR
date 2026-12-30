@@ -25,10 +25,10 @@ impl CullrApp {
             ctx.request_repaint();
         }
         self.session.rebuild();
-        if let Some(path) = &self.select_after_open {
-            if self.session.focus_path(path) || !self.session.indexing {
-                self.select_after_open = None;
-            }
+        if let Some(path) = &self.select_after_open
+            && (self.session.focus_path(path) || !self.session.indexing)
+        {
+            self.select_after_open = None;
         }
     }
 
@@ -69,13 +69,12 @@ impl CullrApp {
                             self.session.mark_dirty();
                         }
                     }
-                    if let Some(xmp) = xmp {
-                        if let Some(sidecar) = self.session.catalog.entry(id).map(|entry| entry.sidecar) {
-                            if !self.local_edits.contains(&sidecar) {
-                                self.session.catalog.set_metadata_from_disk(sidecar, xmp.to_library_metadata());
-                                self.session.mark_dirty();
-                            }
-                        }
+                    if let Some(xmp) = xmp
+                        && let Some(sidecar) = self.session.catalog.entry(id).map(|entry| entry.sidecar)
+                        && !self.local_edits.contains(&sidecar)
+                    {
+                        self.session.catalog.set_metadata_from_disk(sidecar, xmp.to_library_metadata());
+                        self.session.mark_dirty();
                     }
                 }
             }
@@ -151,10 +150,10 @@ impl CullrApp {
                 }
                 self.session.add(added);
                 for (path, xmp) in sidecars_changed {
-                    if let Some(id) = self.session.catalog.sidecar_id(&path) {
-                        if !self.local_edits.contains(&id) {
-                            self.session.catalog.set_metadata_from_disk(id, xmp.map_or_else(cullr_core::LibraryMetadata::default, |data| data.to_library_metadata()));
-                        }
+                    if let Some(id) = self.session.catalog.sidecar_id(&path)
+                        && !self.local_edits.contains(&id)
+                    {
+                        self.session.catalog.set_metadata_from_disk(id, xmp.map_or_else(cullr_core::LibraryMetadata::default, |data| data.to_library_metadata()));
                     }
                 }
                 self.bridge.clear();

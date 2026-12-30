@@ -53,10 +53,10 @@ impl Folders {
         let expanded = self.expanded.contains(path);
         ui.push_id(path, |ui| {
             ui.horizontal(|ui| {
-                if expandable && ui.small_button(if expanded { "▾" } else { "▸" }).clicked() {
-                    if !self.expanded.remove(path) {
-                        self.expanded.insert(path.to_owned());
-                    }
+                if expandable && ui.small_button(if expanded { "▾" } else { "▸" }).clicked()
+                    && !self.expanded.remove(path)
+                {
+                    self.expanded.insert(path.to_owned());
                 }
                 let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy();
                 let row = ui.selectable_label(active == Some(path), name);

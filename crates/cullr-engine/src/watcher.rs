@@ -52,10 +52,10 @@ pub(crate) fn sidecar(path: &Path) -> bool {
 
 pub(crate) fn rename(event: &notify::Event) -> Option<(PathBuf, PathBuf)> {
     use notify::{EventKind, event::{ModifyKind, RenameMode}};
-    if matches!(event.kind, EventKind::Modify(ModifyKind::Name(RenameMode::Both))) {
-        if let [old, new] = event.paths.as_slice() {
-            return Some((old.clone(), new.clone()));
-        }
+    if matches!(event.kind, EventKind::Modify(ModifyKind::Name(RenameMode::Both)))
+        && let [old, new] = event.paths.as_slice()
+    {
+        return Some((old.clone(), new.clone()));
     }
     None
 }

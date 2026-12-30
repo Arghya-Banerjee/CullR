@@ -19,10 +19,10 @@ pub(crate) fn navigator(ui: &mut Ui, texture: Option<&Texture>, viewport: &mut V
     let painter = ui.painter().with_clip_rect(canvas);
     painter.rect_filled(canvas, 0.0, theme::MATTE);
     texture.paint(&painter, area, 1.0);
-    if (response.clicked() || response.dragged()) && area.is_positive() {
-        if let Some(pos) = response.interact_pointer_pos() {
-            viewport.center = ((pos - area.min) / area.size()).clamp(vec2(0.0, 0.0), vec2(1.0, 1.0));
-        }
+    if (response.clicked() || response.dragged()) && area.is_positive()
+        && let Some(pos) = response.interact_pointer_pos()
+    {
+        viewport.center = ((pos - area.min) / area.size()).clamp(vec2(0.0, 0.0), vec2(1.0, 1.0));
     }
     if viewport.zoom != Zoom::Fit && loupe.is_positive() {
         let original = vec2(texture.dimensions.0 as f32, texture.dimensions.1 as f32);
