@@ -6,6 +6,10 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Fixed
+
+- Resolve strict Clippy failures from nested conditions and remove the unused direct Rayon workspace declaration.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

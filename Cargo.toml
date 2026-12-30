@@ -26,7 +26,6 @@ wgpu = { version = "27.0", default-features = false, features = ["dx12", "vulkan
 # Worker coordination.
 crossbeam-channel = "0.5"
 parking_lot = "0.13"
-rayon = "1.12"
 
 # Image decoding, resizing and metadata.
 image = { version = "0.25", default-features = false, features = ["png", "webp", "tiff", "bmp", "jpeg"] }
