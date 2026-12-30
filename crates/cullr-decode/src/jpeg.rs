@@ -5,12 +5,12 @@ use std::io::Cursor;
 use jpeg_decoder::{Decoder, PixelFormat};
 use zune_jpeg::{JpegDecoder, zune_core::{bytestream::ZCursor, colorspace::ColorSpace, options::DecoderOptions}};
 
-use crate::{DecodeError, Result, Target, exif, pipeline::Frame, rgba_len};
+use crate::{DecodeError, RgbaBuffer, Result, Target, exif, pipeline::Frame, rgba_len};
 
 pub(crate) fn decode(bytes: &[u8], target: Target) -> Result<Frame> {
     let options = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGBA);
     let mut decoder = JpegDecoder::new_with_options(ZCursor::new(bytes), options);
-    decoder.decode_headers().map_err(corrupt)?;
+    decoder.decode_headers().map_err(|error| DecodeError::corrupt(&error))?;
     let info = decoder.info().ok_or_else(|| DecodeError::Corrupt("missing jpeg dimensions".into()))?;
     let dims = (u32::from(info.width), u32::from(info.height));
     rgba_len(dims.0, dims.1)?;
@@ -34,7 +34,7 @@ pub(crate) fn decode(bytes: &[u8], target: Target) -> Result<Frame> {
     let (pixels, decoded_dims) = match scaled {
         Some(scaled) => scaled,
         None => {
-            let pixels = decoder.decode().map_err(corrupt)?;
+            let pixels = decoder.decode().map_err(|error| DecodeError::corrupt(&error))?;
             if pixels.len() != rgba_len(dims.0, dims.1)? {
                 return Err(DecodeError::Corrupt("jpeg output is not rgba".into()));
             }
@@ -44,12 +44,12 @@ pub(crate) fn decode(bytes: &[u8], target: Target) -> Result<Frame> {
     Ok(Frame { pixels, dims: decoded_dims, source_dims: dims, orientation, icc, adobe_rgb })
 }
 
-fn scaled(bytes: &[u8], (width, height): (u32, u32)) -> Result<(Vec<u8>, (u32, u32))> {
+fn scaled(bytes: &[u8], (width, height): (u32, u32)) -> Result<RgbaBuffer> {
     let mut decoder = Decoder::new(Cursor::new(bytes));
-    let width = u16::try_from(width).map_err(corrupt)?;
-    let height = u16::try_from(height).map_err(corrupt)?;
-    decoder.scale(width, height).map_err(corrupt)?;
-    let bytes = decoder.decode().map_err(corrupt)?;
+    let width = u16::try_from(width).map_err(|error| DecodeError::corrupt(&error))?;
+    let height = u16::try_from(height).map_err(|error| DecodeError::corrupt(&error))?;
+    decoder.scale(width, height).map_err(|error| DecodeError::corrupt(&error))?;
+    let bytes = decoder.decode().map_err(|error| DecodeError::corrupt(&error))?;
     let info = decoder.info().ok_or_else(|| DecodeError::Corrupt("missing scaled jpeg dimensions".into()))?;
     let dims = (u32::from(info.width), u32::from(info.height));
     let len = rgba_len(dims.0, dims.1)?;
@@ -71,8 +71,4 @@ fn scaled(bytes: &[u8], (width, height): (u32, u32)) -> Result<(Vec<u8>, (u32, u
         return Err(DecodeError::Corrupt("invalid scaled jpeg buffer".into()));
     }
     Ok((rgba, dims))
-}
-
-fn corrupt(error: impl ToString) -> DecodeError {
-    DecodeError::Corrupt(error.to_string())
 }

@@ -46,6 +46,14 @@ pub enum DecodeError {
     NoPreview,
 }
 
+impl DecodeError {
+    pub(crate) fn corrupt(error: &(impl ToString + ?Sized)) -> Self {
+        Self::Corrupt(error.to_string())
+    }
+}
+
+type RgbaBuffer = (Vec<u8>, (u32, u32));
+
 /// Decode operation result.
 pub type Result<T> = std::result::Result<T, DecodeError>;
 

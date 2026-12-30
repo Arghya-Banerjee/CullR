@@ -8,8 +8,8 @@ use crate::{DecodeError, PixelSource, Result, Target, pipeline::Frame, raster::f
 
 pub(crate) fn preview(path: &Path, target: Target, ratio: f32) -> Result<(Frame, PixelSource)> {
     guarded(|| {
-        let source = RawSource::new(path).map_err(corrupt)?;
-        let decoder = rawler::get_decoder(&source).map_err(corrupt)?;
+        let source = RawSource::new(path).map_err(|error| DecodeError::corrupt(&error))?;
+        let decoder = rawler::get_decoder(&source).map_err(|error| DecodeError::corrupt(&error))?;
         let params = RawDecodeParams::default();
         let mut best = None;
         let order = match target {
@@ -40,10 +40,10 @@ pub(crate) fn preview(path: &Path, target: Target, ratio: f32) -> Result<(Frame,
 
 pub(crate) fn develop(path: &Path) -> Result<Frame> {
     guarded(|| {
-        let source = RawSource::new(path).map_err(corrupt)?;
-        let decoder = rawler::get_decoder(&source).map_err(corrupt)?;
-        let raw = decoder.raw_image(&source, &RawDecodeParams::default(), false).map_err(corrupt)?;
-        let image = RawDevelop::default().develop_intermediate(&raw).map_err(corrupt)?
+        let source = RawSource::new(path).map_err(|error| DecodeError::corrupt(&error))?;
+        let decoder = rawler::get_decoder(&source).map_err(|error| DecodeError::corrupt(&error))?;
+        let raw = decoder.raw_image(&source, &RawDecodeParams::default(), false).map_err(|error| DecodeError::corrupt(&error))?;
+        let image = RawDevelop::default().develop_intermediate(&raw).map_err(|error| DecodeError::corrupt(&error))?
             .to_dynamic_image().ok_or(DecodeError::Unsupported("developed raw pixel layout"))?;
         Ok(frame_from_image(image, raw.orientation.to_u16(), None))
     })
@@ -52,8 +52,4 @@ pub(crate) fn develop(path: &Path) -> Result<Frame> {
 fn guarded<T>(decode: impl FnOnce() -> Result<T>) -> Result<T> {
     catch_unwind(AssertUnwindSafe(decode))
         .map_err(|_| DecodeError::Corrupt("raw decoder rejected the source".into()))?
-}
-
-fn corrupt(error: impl ToString) -> DecodeError {
-    DecodeError::Corrupt(error.to_string())
 }

@@ -4,7 +4,7 @@ use std::cell::RefCell;
 
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer, images::Image};
 
-use crate::{DecodeError, Result, Target, rgba_len};
+use crate::{DecodeError, RgbaBuffer, Result, Target, rgba_len};
 
 thread_local! {
     static RESIZER: RefCell<Resizer> = RefCell::new(Resizer::new());
@@ -23,7 +23,7 @@ pub(crate) fn fit((width, height): (u32, u32), target: Target) -> (u32, u32) {
     (scale(width), scale(height))
 }
 
-pub(crate) fn resize(pixels: Vec<u8>, dimensions: (u32, u32), target: Target) -> Result<(Vec<u8>, (u32, u32))> {
+pub(crate) fn resize(pixels: Vec<u8>, dimensions: (u32, u32), target: Target) -> Result<RgbaBuffer> {
     let (width, height) = dimensions;
     if pixels.len() != rgba_len(width, height)? {
         return Err(DecodeError::Corrupt("incorrect pixel buffer length".into()));
@@ -33,16 +33,12 @@ pub(crate) fn resize(pixels: Vec<u8>, dimensions: (u32, u32), target: Target) ->
         return Ok((pixels, fitted));
     }
     let alpha = pixels.chunks_exact(4).any(|pixel| pixel[3] != 255);
-    let src = Image::from_vec_u8(width, height, pixels, PixelType::U8x4).map_err(corrupt)?;
+    let src = Image::from_vec_u8(width, height, pixels, PixelType::U8x4).map_err(|error| DecodeError::corrupt(&error))?;
     let mut dst = Image::new(fitted.0, fitted.1, PixelType::U8x4);
     let filter = if matches!(target, Target::LongEdge(0..=1024)) { FilterType::Bilinear } else { FilterType::Lanczos3 };
     let options = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(filter)).use_alpha(alpha);
-    RESIZER.with(|resizer| resizer.borrow_mut().resize(&src, &mut dst, &options)).map_err(corrupt)?;
+    RESIZER.with(|resizer| resizer.borrow_mut().resize(&src, &mut dst, &options)).map_err(|error| DecodeError::corrupt(&error))?;
     Ok((dst.into_vec(), fitted))
-}
-
-fn corrupt(error: impl ToString) -> DecodeError {
-    DecodeError::Corrupt(error.to_string())
 }
 
 /// Multiplies straight RGB samples by alpha after display color conversion.
