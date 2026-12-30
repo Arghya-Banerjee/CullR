@@ -11,9 +11,9 @@ use cullr_decode::DecodeError;
 
 use crate::{
     Command, EngineConfig, Event, FolderInfo, MetadataItem, Notifier, Request, ShutdownReport,
-    cache::{Cache, Pixels}, delete, diskcache, jobs::{self, Finished, Outcome, Work}, platform, scan,
+    cache::{Cache, Pixels}, delete, diskcache, jobs::{self, Finished, Outcome, Work}, platform,
     scheduler::{Job, Key, Kind, Lane, Scheduler}, session::{Notices, Session},
-    watcher::RecentWrites, xmp_writer::{self, Write, Writer},
+    watcher::RecentWrites, xmp_writer::{self, Writer},
 };
 
 mod changes;
