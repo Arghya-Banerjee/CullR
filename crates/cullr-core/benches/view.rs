@@ -21,10 +21,14 @@ fn views(criterion: &mut Criterion) {
     let mut group = criterion.benchmark_group("catalog-10000");
     for sort in [SortKey::CaptureTime, SortKey::FileName, SortKey::Rating, SortKey::FileSize, SortKey::Modified] {
         let query = ViewQuery { sort, ..ViewQuery::default() };
-        group.bench_function(format!("{sort:?}"), |bench| bench.iter(|| build_view(black_box(&catalog), black_box(&query))));
+        group.bench_function(format!("{sort:?}"), |bench| {
+            bench.iter(|| build_view(black_box(&catalog), black_box(&query)));
+        });
     }
     let query = ViewQuery { search: "DSC1 JPG".into(), ..ViewQuery::default() };
-    group.bench_function("search-two-tokens", |bench| bench.iter(|| build_view(black_box(&catalog), black_box(&query))));
+    group.bench_function("search-two-tokens", |bench| {
+        bench.iter(|| build_view(black_box(&catalog), black_box(&query)));
+    });
     group.finish();
 }
 

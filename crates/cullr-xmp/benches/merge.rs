@@ -10,7 +10,7 @@ fn merge(criterion: &mut Criterion) {
     let fixture = include_bytes!("../tests/fixtures/lightroom_classic_raw.xmp");
     let patch = XmpPatch { rating: Some(Rating::try_from(5).expect("five stars is valid")), ..XmpPatch::default() };
     criterion.bench_function("merge Lightroom XMP", |bench| {
-        bench.iter(|| merge_into(black_box(fixture), black_box(&patch), "0.1.0"))
+        bench.iter(|| merge_into(black_box(fixture), black_box(&patch), "0.1.0"));
     });
 }
 
