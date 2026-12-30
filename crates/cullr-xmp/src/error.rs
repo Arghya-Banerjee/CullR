@@ -35,6 +35,9 @@ pub enum Error {
 /// Result of a sidecar operation.
 pub type Result<T> = std::result::Result<T, Error>;
 
-pub(crate) fn malformed(position: usize, message: impl ToString) -> Error {
-    Error::Malformed { position, message: message.to_string() }
+pub(crate) fn malformed(position: usize, message: &(impl ToString + ?Sized)) -> Error {
+    Error::Malformed {
+        position,
+        message: message.to_string(),
+    }
 }

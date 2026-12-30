@@ -55,7 +55,7 @@ pub(crate) struct Document<'a> {
 impl<'a> Document<'a> {
     pub(crate) fn read(bytes: &'a [u8]) -> Result<Self> {
         let bytes = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(bytes);
-        let source = std::str::from_utf8(bytes).map_err(|error| malformed(error.valid_up_to(), error))?;
+        let source = std::str::from_utf8(bytes).map_err(|error| malformed(error.valid_up_to(), &error))?;
         let mut reader = NsReader::from_reader(bytes);
         reader.config_mut().check_comments = true;
         let mut nodes = Vec::<Node>::new();
@@ -64,7 +64,7 @@ impl<'a> Document<'a> {
 
         loop {
             let at = reader.buffer_position() as usize;
-            let event = reader.read_event().map_err(|error| malformed(at, error))?;
+            let event = reader.read_event().map_err(|error| malformed(at, &error))?;
             let end = reader.buffer_position() as usize;
             match event {
                 Event::Start(ref tag) | Event::Empty(ref tag) => {
@@ -81,10 +81,10 @@ impl<'a> Document<'a> {
                     let mut cursor = at + 1 + name.len();
                     let mut attributes = Vec::new();
                     for attribute in tag.attributes() {
-                        let attribute = attribute.map_err(|error| malformed(cursor, error))?;
+                        let attribute = attribute.map_err(|error| malformed(cursor, &error))?;
                         let key = attribute.key.as_ref();
                         let value = unescape(attribute.value.as_ref())
-                            .map_err(|error| malformed(cursor, error))?
+                            .map_err(|error| malformed(cursor, &error))?
                             .into_owned();
                         let (resolved, _) = reader.resolver().resolve_attribute(attribute.key);
                         let start = cursor;
@@ -124,7 +124,7 @@ impl<'a> Document<'a> {
                 Event::Text(_) | Event::GeneralRef(_) => {
                     let raw = &source[at..end];
                     if let Some(&id) = stack.last() {
-                        let value = unescape(raw).map_err(|error| malformed(at, error))?;
+                        let value = unescape(raw).map_err(|error| malformed(at, &error))?;
                         nodes[id].text.push_str(&value);
                     } else if !raw.trim().is_empty() {
                         return Err(malformed(at, "text outside the root element"));
@@ -183,6 +183,6 @@ fn read_namespace(resolved: ResolveResult<'_>, at: usize) -> Result<String> {
     match resolved {
         ResolveResult::Bound(uri) => Ok(uri.as_ref().to_owned()),
         ResolveResult::Unbound => Ok(String::new()),
-        ResolveResult::Unknown(prefix) => Err(malformed(at, format!("unbound prefix {prefix}"))),
+        ResolveResult::Unknown(prefix) => Err(malformed(at, &format!("unbound prefix {prefix}"))),
     }
 }

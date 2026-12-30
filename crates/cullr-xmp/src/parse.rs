@@ -43,7 +43,9 @@ fn property(data: &mut XmpData, doc: &Document<'_>, uri: &str, name: &str, text:
         (DC, "rights") => language(&mut data.rights, list.is_some(), items, text),
         (DC, "subject") => sequence(&mut data.subject, list.is_some(), items, text),
         (DC, "creator") => sequence(&mut data.creator, list.is_some(), items, text),
-        (LR, "hierarchicalSubject") => sequence(&mut data.hierarchical_subject, list.is_some(), items, text),
+        (LR, "hierarchicalSubject") => {
+            sequence(&mut data.hierarchical_subject, list.is_some(), items, text);
+        }
         _ => {}
     }
 }

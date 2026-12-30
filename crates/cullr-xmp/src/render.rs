@@ -23,7 +23,14 @@ pub(crate) struct Property {
 
 pub(crate) fn properties(patch: &XmpPatch) -> Vec<Property> {
     let mut properties = Vec::new();
-    let mut add = |uri, prefix, name, value| properties.push(Property { uri, prefix, name, value });
+    let mut add = |uri, prefix, name, value| {
+        properties.push(Property {
+            uri,
+            prefix,
+            name,
+            value,
+        });
+    };
     if let Some(rating) = patch.rating {
         add(XMP, "xmp", "Rating", Value::Attribute(Some(rating.stars().to_string())));
     }

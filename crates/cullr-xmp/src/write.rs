@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use std::ops::Range;
 
 use crate::{Result, XmpPatch};
-use crate::document::{Document, LR, Node, RDF, XML, local_name};
+use crate::document::{Attribute, Document, LR, Node, RDF, XML, local_name};
 use crate::error::malformed;
 use crate::render::{Property, Value, attr_text, element, language_item, properties};
 
@@ -98,7 +98,7 @@ fn rewrite_property(
     bindings: &mut BTreeMap<String, String>,
     changes: &mut Changes,
 ) {
-    let (attrs, nodes) = occurrences(doc, descriptions, property);
+    let PropertyOccurrences { attrs, nodes } = occurrences(doc, descriptions, property);
     match &property.value {
         Value::Attribute(value) => {
             if let Some(value) = value {
@@ -148,11 +148,16 @@ fn rewrite_property(
     }
 }
 
+struct PropertyOccurrences<'a> {
+    attrs: Vec<(usize, &'a Attribute)>,
+    nodes: Vec<(usize, &'a Node)>,
+}
+
 fn occurrences<'a>(
     doc: &'a Document<'_>,
     descriptions: &[usize],
     property: &Property,
-) -> (Vec<(usize, &'a crate::document::Attribute)>, Vec<(usize, &'a Node)>) {
+) -> PropertyOccurrences<'a> {
     let mut attrs = Vec::new();
     let mut nodes = Vec::new();
     for &id in descriptions {
@@ -163,7 +168,7 @@ fn occurrences<'a>(
         nodes.extend(description.children.iter().map(|&child| &doc.nodes[child])
             .filter(|node| node.named(property.uri, property.name)).map(|node| (id, node)));
     }
-    (attrs, nodes)
+    PropertyOccurrences { attrs, nodes }
 }
 
 fn rewrite_languages(
