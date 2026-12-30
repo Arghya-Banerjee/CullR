@@ -14,6 +14,7 @@
     <a class="wordmark" href="{{ '/' | relative_url }}">Cullr</a>
     <nav aria-label="Main navigation">
       <a href="{{ '/' | relative_url }}#downloads">Downloads</a>
+      <a href="{{ '/guide/' | relative_url }}">User guide</a>
       <a href="{{ '/compatibility/' | relative_url }}">Compatibility</a>
       {% if repo and repo != empty %}<a href="{{ repo }}">GitHub</a>{% endif %}
     </nav>
@@ -26,7 +27,8 @@
       <span>Cullr · MIT or Apache 2.0</span>
       {% if repo and repo != empty %}
       <nav aria-label="Project links">
-        <a href="{{ repo }}/blob/main/docs/USER_GUIDE.md">User guide</a>
+        <a href="{{ repo }}/blob/main/docs/QA.md">Windows QA</a>
+        <a href="{{ repo }}/blob/main/docs/RELEASING.md">Release guide</a>
         <a href="{{ repo }}/blob/main/CONTRIBUTING.md">Contributing</a>
         <a href="{{ repo }}/issues">Issues</a>
       </nav>

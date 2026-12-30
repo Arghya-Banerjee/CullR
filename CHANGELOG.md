@@ -10,7 +10,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 - Add Windows x64 portable and per-user installer packaging with SHA-256 checksums.
 - Add GitHub issue and pull request templates, a contribution guide, and security reporting instructions.
-- Add a GitHub Pages site for downloads, quick start, and format and XMP compatibility.
+- Add a GitHub Pages site for downloads, the user guide, and format and XMP compatibility.
 
 ### Changed
 

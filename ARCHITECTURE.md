@@ -65,4 +65,4 @@ The app embeds a transparent PNG for the running window. On Windows MSVC builds,
 
 ## Project site
 
-GitHub Pages publishes the project site from `docs/`. Jekyll renders the download homepage and compatibility page with a shared layout. The site uses repository metadata for GitHub Releases and support links. Windows packages are distributed as release assets.
+GitHub Pages publishes the project site from `docs/`. Jekyll renders the download homepage, user guide, and compatibility page with a shared layout. The site uses repository metadata for GitHub Releases and support links. Windows packages are distributed as release assets.

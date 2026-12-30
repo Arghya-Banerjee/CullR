@@ -1,3 +1,10 @@
+---
+layout: default
+title: User guide
+description: Learn how to review photos, use culling shortcuts, and configure Cullr on Windows.
+permalink: /guide/
+---
+
 # Cullr user guide
 
 Cullr is a Windows photo viewer for reviewing RAW and raster photos and saving culling decisions in XMP sidecars.
@@ -105,10 +112,10 @@ Install rustup and Visual Studio 2022 Build Tools with **Desktop development wit
 cargo run --release -p cullr-app -- "<folder>"
 ```
 
-See [Releasing](RELEASING.md) and the [Windows QA checklist](QA.md).
+The project repository includes a release guide and a Windows QA checklist.
 
 ## License
 
-Licensed under either the [MIT license](../LICENSE-MIT) or the [Apache License, Version 2.0](../LICENSE-APACHE) at your option.
+Licensed under either the MIT license or the Apache License, Version 2.0 at your option.
 
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in Cullr by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
