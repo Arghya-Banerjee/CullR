@@ -88,7 +88,7 @@ fn seek_penalty(root: &Path) -> bool {
         let _ = CloseHandle(handle);
         result
     };
-    result.is_ok() && written >= 9 && descriptor.IncursSeekPenalty
+    result.is_ok() && written >= 9 && descriptor.IncursSeekPenalty != 0
 }
 
 pub(super) fn move_without_replacing(from: &Path, to: &Path) -> io::Result<()> {
