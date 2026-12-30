@@ -233,7 +233,7 @@ impl CullrApp {
                 let rect = ui.max_rect().expand2(vec2(8.0, 0.0));
                 ui.painter().line_segment(
                     [rect.left_top(), rect.right_top()],
-                    Stroke::new(1.0, theme::HAIRLINE),
+                    Stroke::new(1.0_f32, theme::HAIRLINE),
                 );
                 workspace::photo_status(ui, &self.session, self.xmp_pending, self.read_only);
             });

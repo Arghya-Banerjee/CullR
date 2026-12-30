@@ -68,8 +68,8 @@ pub(crate) fn apply(ctx: &Context) {
             widget.expansion = 0.0;
             widget.bg_fill = fill;
             widget.weak_bg_fill = fill;
-            widget.bg_stroke = Stroke::new(1.0, border);
-            widget.fg_stroke = Stroke::new(1.0, PRIMARY);
+            widget.bg_stroke = Stroke::new(1.0_f32, border);
+            widget.fg_stroke = Stroke::new(1.0_f32, PRIMARY);
         }
     });
 }
