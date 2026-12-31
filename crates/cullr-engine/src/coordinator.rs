@@ -409,7 +409,7 @@ impl State {
         };
         self.busy = self.busy.saturating_sub(1);
         let key = job.key;
-        self.scheduler.finish(key);
+        let lane = self.scheduler.finish(&job);
         let Some(folder) = self
             .session
             .as_ref()
@@ -437,7 +437,7 @@ impl State {
                 }
             }
             Outcome::Pixels(product, pixels) => {
-                if job.lane == Lane::Background && matches!(product, Product::Thumb(_)) {
+                if lane == Lane::Background && matches!(product, Product::Thumb(_)) {
                     return;
                 }
                 let provisional = !pixels.image.is_final();

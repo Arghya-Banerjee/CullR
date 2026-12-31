@@ -1,6 +1,7 @@
 //! End-to-end scan, folder listing, thumbnail, sidecar write and safe-move coverage.
 
 use std::{
+    collections::HashSet,
     fs,
     sync::Arc,
     time::{Duration, Instant},
@@ -42,6 +43,80 @@ fn folder_listing_refresh_updates_child_counts() {
     fs::remove_file(child.join("shot.jpg")).unwrap();
     fs::remove_dir(child).unwrap();
     assert!(list().is_empty());
+    assert!(engine.shutdown(Duration::from_secs(3)).unwritten.is_empty());
+}
+
+#[test]
+fn delivers_thumbnails_after_switching_folders_and_scan_scope() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("shoot");
+    let nested = root.join("day-two");
+    fs::create_dir_all(&nested).unwrap();
+    let mut jpeg = Vec::new();
+    JpegEncoder::new(&mut jpeg)
+        .encode(&[180; 8 * 8 * 3], 8, 8, ExtendedColorType::Rgb8)
+        .unwrap();
+    for path in [root.join("first.jpg"), nested.join("second.jpg")] {
+        fs::write(path, &jpeg).unwrap();
+    }
+
+    let config = EngineConfig {
+        disk_cache: Some(temp.path().join("thumbs.sqlite3")),
+        workers: Some(2),
+        ..EngineConfig::default()
+    };
+    let (engine, events) = start(config, Arc::new(|| {}));
+    for (folder, recursive, expected) in [
+        (&root, false, 1),
+        (&root, true, 2),
+        (&nested, false, 1),
+        (&root, true, 2),
+        (&root, false, 1),
+    ] {
+        engine.send(Command::OpenFolder {
+            path: folder.to_path_buf(),
+            include_subfolders: recursive,
+            group_raw_jpeg: true,
+        });
+        let timeout = Instant::now() + Duration::from_secs(10);
+        let session = loop {
+            if let Event::FolderOpened { session, root } = events.recv_deadline(timeout).unwrap() {
+                assert_eq!(&root, folder);
+                break session;
+            }
+        };
+        let mut missing = HashSet::new();
+        loop {
+            match events.recv_deadline(timeout).unwrap() {
+                Event::ScanBatch { entries, .. } => {
+                    missing.extend(entries.into_iter().map(|entry| entry.id));
+                }
+                Event::ScanFinished { total, .. } => {
+                    assert_eq!(total, expected);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(missing.len(), expected);
+        engine.send(Command::VisibleThumbs {
+            session,
+            visible: missing.iter().copied().collect(),
+            overscan: Vec::new(),
+            bucket: ThumbBucket::M512,
+        });
+        while !missing.is_empty() {
+            if let Event::Thumb {
+                session: delivered,
+                id,
+                ..
+            } = events.recv_deadline(timeout).unwrap()
+                && delivered == session
+            {
+                missing.remove(&id);
+            }
+        }
+    }
     assert!(engine.shutdown(Duration::from_secs(3)).unwritten.is_empty());
 }
 
