@@ -31,7 +31,7 @@ pub(crate) fn segment(
     ui: &mut Ui,
     rect: Rect,
     label: &str,
-    mode: Option<ViewMode>,
+    mode: ViewMode,
     active: bool,
 ) -> Response {
     let response = ui.interact(rect, ui.next_auto_id(), Sense::click());
@@ -39,49 +39,43 @@ pub(crate) fn segment(
     response.widget_info(|| {
         WidgetInfo::selected(WidgetType::SelectableLabel, ui.is_enabled(), active, label)
     });
-    let painter = ui.painter();
+    let painter = ui.painter().with_clip_rect(rect);
     if active {
-        surface(painter, rect, 5, theme::TRACK_BORDER, theme::ACTIVE_BORDER);
+        surface(&painter, rect, 5, theme::TRACK_BORDER, theme::ACTIVE_BORDER);
     } else if response.hovered() || response.has_focus() {
         painter.rect_filled(rect, 5, theme::HOVER);
     }
     let color = if active { theme::WHITE } else { theme::SECONDARY };
     let galley = painter.layout_no_wrap(label.to_owned(), FontId::proportional(12.5), color);
-    let left = rect.center().x - (galley.size().x + 17.0) / 2.0;
-    let icon = pos2(left + 5.5, rect.center().y);
-    let text = pos2(left + 17.0, rect.center().y - galley.size().y / 2.0);
-    mode_icon(painter, icon, mode, color);
+    let left = rect.center().x - (galley.size().x + 19.0) / 2.0;
+    let icon = pos2(left + 6.5, rect.center().y);
+    let text = pos2(left + 19.0, rect.center().y - galley.size().y / 2.0);
+    mode_icon(&painter, icon, mode, color);
     painter.galley(text, galley, color);
     response
 }
 
-fn mode_icon(painter: &Painter, center: Pos2, mode: Option<ViewMode>, color: Color32) {
+fn mode_icon(painter: &Painter, center: Pos2, mode: ViewMode, color: Color32) {
     let stroke = Stroke::new(1.0_f32, color);
-    let bounds = Rect::from_center_size(center, vec2(11.0, 10.0));
+    let bounds = Rect::from_center_size(center, vec2(13.0, 12.0));
     match mode {
-        Some(ViewMode::Grid | ViewMode::Compare) => {
+        ViewMode::Grid | ViewMode::Compare => {
             painter.rect_stroke(bounds, 1, stroke, StrokeKind::Inside);
             painter.line_segment([bounds.center_top(), bounds.center_bottom()], stroke);
-            if mode == Some(ViewMode::Grid) {
+            if mode == ViewMode::Grid {
                 painter.line_segment([bounds.left_center(), bounds.right_center()], stroke);
             }
         }
-        Some(ViewMode::Loupe) => {
+        ViewMode::Loupe => {
             let lens = center - vec2(1.0, 1.0);
-            painter.circle_stroke(lens, 3.5, stroke);
-            painter.line_segment([lens + vec2(2.5, 2.5), lens + vec2(5.5, 5.5)], stroke);
-        }
-        None => {
-            painter.line_segment([bounds.left_top(), bounds.right_top()], stroke);
-            painter.line_segment([bounds.left_top(), center], stroke);
-            painter.line_segment([bounds.right_top(), center], stroke);
-            painter.line_segment([center, bounds.center_bottom()], stroke);
+            painter.circle_stroke(lens, 4.0, stroke);
+            painter.line_segment([lens + vec2(2.8, 2.8), lens + vec2(6.0, 6.0)], stroke);
         }
     }
 }
 
-pub(crate) fn folder(painter: &Painter, center: Pos2) {
-    let body = Rect::from_center_size(center + vec2(0.0, 1.0), vec2(13.0, 8.0));
+pub(crate) fn folder(painter: &Painter, center: Pos2, size: egui::Vec2) {
+    let body = Rect::from_center_size(center + vec2(0.0, 1.0), size);
     let stroke = Stroke::new(1.0_f32, theme::SECTION);
     painter.rect_stroke(body, 1, stroke, StrokeKind::Inside);
     painter.line_segment(
@@ -90,16 +84,15 @@ pub(crate) fn folder(painter: &Painter, center: Pos2) {
     );
 }
 
-pub(crate) const DOT_INSET: f32 = 8.0;
-
 pub(crate) fn dot(
     ui: &mut Ui,
     color: Color32,
     active: bool,
     diameter: f32,
+    slot: f32,
     name: &str,
 ) -> Response {
-    let size = vec2(diameter + DOT_INSET, diameter + DOT_INSET);
+    let size = vec2(slot, slot);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     response.widget_info(|| {
         WidgetInfo::selected(WidgetType::SelectableLabel, ui.is_enabled(), active, name)
@@ -109,7 +102,7 @@ pub(crate) fn dot(
         ui.painter().circle_stroke(
             rect.center(),
             diameter / 2.0 + 3.0,
-            Stroke::new(if active { 2.0_f32 } else { 1.0 }, theme::PRIMARY),
+            Stroke::new(if active { 2.0_f32 } else { 1.0 }, theme::WHITE),
         );
     }
     response.on_hover_text(name)

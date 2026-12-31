@@ -154,7 +154,7 @@ impl Folders {
                     painter.rect_stroke(body, 1, stroke, StrokeKind::Inside);
                     painter.circle_filled(body.right_bottom() - vec2(3.0, 3.0), 1.0, theme::SECTION);
                 } else {
-                    widgets::folder(&painter, center);
+                    widgets::folder(&painter, center, vec2(13.0, 8.0));
                 }
                 let count_width = if count.is_some() { 32.0 } else { 4.0 };
                 let text = Rect::from_min_max(

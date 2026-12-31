@@ -232,7 +232,7 @@ impl MetadataEditor {
             .fill(theme::CONTROL)
             .stroke(egui::Stroke::new(1.0_f32, border))
             .corner_radius(99)
-            .inner_margin(egui::Margin::symmetric(10, 4))
+            .inner_margin(egui::Margin::symmetric(12, 5))
             .show(ui, |ui| {
                 ui.add(
                     TextEdit::singleline(&mut self.keyword)

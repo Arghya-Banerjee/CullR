@@ -207,8 +207,10 @@ impl CullrApp {
             .collect();
         self.textures.begin_frame(ctx, &pinned);
 
+        let window_center_x = ctx.content_rect().center().x;
         if ui::chrome::title(
             ctx,
+            window_center_x,
             &mut self.session.query.search,
             std::mem::take(&mut self.search_focus),
         ) {
@@ -279,6 +281,7 @@ impl CullrApp {
         self.session.rebuild();
         let toolbar = ui::chrome::workspace(
             ctx,
+            window_center_x,
             self.config.view.mode,
             self.session.root.as_deref(),
         );
@@ -289,10 +292,6 @@ impl CullrApp {
             self.open(Open { folder, select: None });
         }
         self.set_mode(toolbar.mode);
-        if toolbar.filters {
-            self.layout.reveal_filters = true;
-            ctx.request_repaint();
-        }
         if self.config.view.mode == ViewMode::Compare {
             self.compare.reconcile(&self.session.view);
             self.sync_compare_focus();

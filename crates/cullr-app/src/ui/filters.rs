@@ -42,7 +42,7 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery, counts: &[usize; 6]) -> b
             let top = Rect::from_center_size(column.center_top() + vec2(0.0, 15.0), vec2(30.0, 30.0));
             let active = query.filter.labels.contains(&color);
             let clicked = ui.scope_builder(egui::UiBuilder::new().max_rect(top), |ui| {
-                widgets::dot(ui, theme::label(color), active, 22.0, caption).clicked()
+                widgets::dot(ui, theme::label(color), active, 22.0, 30.0, caption).clicked()
             }).inner;
             ui.painter().text(
                 column.center_bottom(),
@@ -60,7 +60,7 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery, counts: &[usize; 6]) -> b
     ui.strong("Formats");
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        ui.spacing_mut().button_padding.x = 3.0;
+        ui.spacing_mut().button_padding.x = 4.0;
         let width = ((ui.available_width() - 12.0) / 4.0).max(1.0);
         for (format, name) in [
             (FormatClass::Raw, "RAW"),
@@ -72,7 +72,7 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery, counts: &[usize; 6]) -> b
                 RichText::new(name).size(11.5),
                 query.filter.formats.contains(&format),
             );
-            if ui.add_sized(vec2(width, 26.0), button).clicked()
+            if ui.add_sized(vec2(width, 28.0), button).clicked()
                 && !query.filter.formats.remove(&format)
             {
                 query.filter.formats.insert(format);
@@ -82,6 +82,7 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery, counts: &[usize; 6]) -> b
     ui.add_space(4.0);
     ui.strong("Sort by");
     ui.horizontal(|ui| {
+        ui.spacing_mut().interact_size.y = 30.0;
         let width = (ui.available_width() - 54.0).max(60.0);
         ComboBox::from_id_salt("sort_key")
             .width(width)
@@ -150,6 +151,7 @@ fn rating_filter(ui: &mut Ui, filter: &mut Filter, counts: &[usize; 6]) {
     let (mut op, mut rating) = filter.rating.unwrap_or((RatingOp::AtLeast, Rating::ZERO));
     let mut active = filter.rating.is_some();
     ui.horizontal(|ui| {
+        ui.spacing_mut().interact_size.y = 26.0;
         ui.strong("Rating");
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let mode = if active && rating == Rating::ZERO {
@@ -218,7 +220,7 @@ fn rating_chip(
     has_stars: bool,
     selected: bool,
 ) -> bool {
-    let (rect, response) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(vec2(width, 26.0), Sense::click());
     let fill = if selected {
         theme::ELEVATED
     } else if response.hovered() {

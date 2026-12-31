@@ -14,8 +14,11 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
-- Brighten the desktop shell and add the orange aperture badge, a balanced
-  rating grid, and a compact sizing footer.
+- Restore the original transparent icon, align the three viewing modes under
+  Search, and give the center culling toolbar distinct selection, editing,
+  and auto-advance areas.
+- Brighten the desktop shell and add a balanced rating grid and compact
+  sizing footer.
 - Group photo counts with their filenames and folder paths, and refine the
   inspector, culling controls, and filmstrip scrollbar.
 - Separate Grid and Filmstrip photos with gutters, clarify selection, and

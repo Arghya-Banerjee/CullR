@@ -5,7 +5,7 @@ use cullr_core::ThumbBucket;
 pub(crate) const CHROME_HEIGHT: f32 = 36.0;
 pub(crate) const WORKSPACE_HEIGHT: f32 = 54.0;
 pub(crate) const STATUS_HEIGHT: f32 = 26.0;
-pub(crate) const TOOLBAR_HEIGHT: f32 = 42.0;
+pub(crate) const TOOLBAR_HEIGHT: f32 = 48.0;
 pub(crate) const DEFAULT_LEFT: u16 = 240;
 pub(crate) const DEFAULT_RIGHT: u16 = 280;
 pub(crate) const DEFAULT_FILMSTRIP: u16 = 84;
@@ -18,7 +18,6 @@ pub(crate) fn filmstrip_thumb_max(height: u16) -> u16 {
 #[derive(Default)]
 pub(crate) struct Layout {
     pub(crate) focus: bool,
-    pub(crate) reveal_filters: bool,
     pub(crate) columns: usize,
     pub(crate) last_active_scroll: Option<cullr_core::ImageId>,
 }

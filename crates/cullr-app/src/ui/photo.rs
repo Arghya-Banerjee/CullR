@@ -425,11 +425,11 @@ pub(crate) fn fit(area: Rect, (width, height): (u32, u32)) -> Rect {
     Rect::from_center_size(area.center(), size * scale)
 }
 
-pub(crate) const STAR_CONTROL_WIDTH: f32 = 104.0;
+pub(crate) const STAR_CONTROL_WIDTH: f32 = 124.0;
 
 pub(crate) fn stars_input(ui: &mut Ui, value: Rating, label: &str) -> Option<Rating> {
-    let (well, response) = ui.allocate_exact_size(vec2(STAR_CONTROL_WIDTH, 28.0), Sense::click());
-    let rect = well.shrink2(vec2(5.0, 6.0));
+    let (well, response) = ui.allocate_exact_size(vec2(STAR_CONTROL_WIDTH, 30.0), Sense::click());
+    let rect = well.shrink2(vec2(10.0, 6.5));
     let hover = response.hovered() || response.has_focus();
     ui.painter().rect_filled(well, 6, theme::INPUT);
     ui.painter().rect_stroke(

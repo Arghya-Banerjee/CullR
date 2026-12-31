@@ -49,6 +49,12 @@ pub(crate) const FIELD_LABEL: Color32 = Color32::from_rgb(0x8a, 0x96, 0xa6);
 pub(crate) const TOOL_RULE: Color32 = Color32::from_rgb(0x2a, 0x33, 0x42);
 pub(crate) const STAR_HOVER: Color32 = Color32::from_rgb(0xff, 0xc1, 0x55);
 
+pub(crate) const ACTION_CONTROL: Color32 = Color32::from_rgb(0x1f, 0x24, 0x2d);
+pub(crate) const ACTION_BORDER: Color32 = Color32::from_rgb(0x31, 0x39, 0x46);
+pub(crate) const AUTO_WELL: Color32 = Color32::from_rgb(0x15, 0x25, 0x1d);
+pub(crate) const AUTO_BORDER: Color32 = Color32::from_rgb(0x26, 0x52, 0x39);
+pub(crate) const PICK_KEY: Color32 = Color32::from_rgb(0x4a, 0xde, 0x80);
+
 // Windows close-button hover convention.
 pub(crate) const CLOSE_HOVER: Color32 = Color32::from_rgb(0xc4, 0x2b, 0x1c);
 

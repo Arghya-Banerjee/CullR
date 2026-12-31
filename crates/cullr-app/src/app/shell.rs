@@ -46,7 +46,7 @@ impl CullrApp {
                 let controls = bounds.shrink2(vec2(14.0, 5.0));
                 let action = ui.scope_builder(UiBuilder::new().max_rect(controls), |ui| {
                     ui.set_clip_rect(ui.clip_rect().intersect(bounds));
-                    workspace::toolbar(
+                    workspace::toolbar::show(
                         ui,
                         &self.session,
                         self.config.view.mode,
@@ -61,11 +61,6 @@ impl CullrApp {
     }
 
     pub(super) fn left_sidebar(&mut self, ctx: &Context) {
-        let reveal_filters = std::mem::take(&mut self.layout.reveal_filters);
-        if reveal_filters {
-            self.layout.focus = false;
-            self.config.ui.left_rail_collapsed = false;
-        }
         if self.layout.focus {
             return;
         }
@@ -113,7 +108,7 @@ impl CullrApp {
                 if body.is_positive() {
                     ui.scope_builder(UiBuilder::new().max_rect(body), |ui| {
                         ui.set_clip_rect(ui.clip_rect().intersect(body));
-                        self.folders_panel(ui, reveal_filters);
+                        self.folders_panel(ui);
                     });
                 }
                 let footer = Rect::from_min_max(
@@ -211,7 +206,7 @@ impl CullrApp {
         }
     }
 
-    fn folders_panel(&mut self, ui: &mut egui::Ui, reveal_filters: bool) {
+    fn folders_panel(&mut self, ui: &mut egui::Ui) {
         egui::ScrollArea::vertical()
             .id_salt("folders_scroll")
             .show(ui, |ui| {
@@ -283,18 +278,14 @@ impl CullrApp {
                         }
                     });
                 ui.separator();
-                let filters = egui::CollapsingHeader::new(widgets::section("FILTERS"))
+                egui::CollapsingHeader::new(widgets::section("FILTERS"))
                     .id_salt("Filters")
-                    .open(reveal_filters.then_some(true))
                     .default_open(true)
                     .show(ui, |ui| {
                         if ui::filters::show(ui, &mut self.session.query, &self.session.rating_counts) {
                             self.session.mark_dirty();
                         }
                     });
-                if reveal_filters {
-                    filters.header_response.scroll_to_me(Some(egui::Align::Min));
-                }
             });
     }
 }
