@@ -43,6 +43,11 @@ struct FolderRow<'a> {
 }
 
 impl Folders {
+    /// The current drive snapshot for volume checks in the app.
+    pub(crate) fn drives(&self) -> &[DriveInfo] {
+        &self.drives
+    }
+
     pub(crate) fn request_drives(&mut self, refresh: bool) -> bool {
         if !refresh && self.drive_requests.is_some() {
             return false;

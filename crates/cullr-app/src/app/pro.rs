@@ -31,7 +31,7 @@ impl CullrApp {
         }
         let recycle_bin = self.session.root.as_ref().is_some_and(|root| {
             let root = root.to_string_lossy().to_lowercase();
-            self.folders.drives.iter().any(|drive| {
+            self.folders.drives().iter().any(|drive| {
                 drive.has_recycle_bin
                     && root.starts_with(&drive.root.to_string_lossy().to_lowercase())
             })
