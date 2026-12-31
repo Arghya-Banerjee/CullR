@@ -2,7 +2,20 @@
 
 The release consists of a portable ZIP, a per-user Windows installer, and SHA-256 checksums. The ZIP includes the same `cullr.exe` that the installer installs.
 
-## First public release
+## Release v0.2.0
+
+| GitHub field | Value |
+| --- | --- |
+| Tag | `v0.2.0` |
+| Target | The exact commit on `main` used to build and verify the packages |
+| Release title | `Cullr v0.2.0` |
+| Release description | [Copy the v0.2.0 release notes](release-notes/v0.2.0.md) |
+| Release status | Draft until the final download assets have passed Windows QA |
+| Release assets | `Cullr-Setup-x64.exe`, `Cullr-Portable-x64.zip`, `SHA256SUMS.txt` |
+
+Merge the desktop redesign into `main` before tagging. Record the actual release date beside `[0.2.0]` in `CHANGELOG.md` when the publishing date is set. Build and verify the artifacts from the commit that will carry the tag.
+
+## First public release reference
 
 | GitHub field | Value for the first release |
 | --- | --- |

@@ -6,11 +6,12 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.2.0]
+
 ### Added
 
-- Add Windows x64 portable and per-user installer packaging with SHA-256 checksums.
-- Add GitHub issue and pull request templates, a contribution guide, and security reporting instructions.
-- Add a GitHub Pages site for downloads, the user guide, and format and XMP compatibility.
+- Add a one-shot Folders refresh for drives and expanded directories.
+- Scan Windows release assets with VirusTotal after publication when configured.
 
 ### Changed
 
@@ -29,7 +30,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
   show a square color-label swatch in Grid captions.
 - Redesign the workspace with a slate palette, centered search, folder
   breadcrumbs, and culling controls between the two sidebars.
-- Show an image-only, resizable filmstrip with an 84 px default height and
+- Show an image-only, resizable filmstrip with an 88 px default height and
   move both thumbnail size controls into the left sidebar.
 - Add live rating counts, an exposure summary, and pending and failed XMP
   status in the footer.
@@ -41,14 +42,6 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Refine desktop typography and control states, clarify workspace boundaries,
   and reserve room for the Compare zoom sync control.
 - Use CullR as the project name in the documentation and project site.
-- Improve aperture contrast in the shared README and site banner.
-- Expand the README with a sample contact sheet, Windows download warnings,
-  checksum instructions, and guidance on XMP, safe moves, and troubleshooting.
-- Use the same CullR aperture artwork in the README banner, window, executable, and installer.
-- Document the manually checked photo review features and the pending Lightroom Classic handoff checks.
-- Move full shortcuts and configuration details into a dedicated user guide.
-- Expand the release guide with Windows packaging checks and GitHub publishing commands.
-- Add copy-ready first-release notes and the GitHub fields for publishing v0.1.0.
 
 ### Fixed
 
@@ -56,20 +49,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Apply Include Subfolders to the latest folder during a switch or reload.
 - Fix a UI freeze when clicking Folders section and group headers.
 - Restore the desktop build by fixing the safe-delete dialog's drive lookup.
-- Add a one-shot Folders refresh for drives and expanded directories.
 - Use explicit single-precision stroke widths to support newer Rust compilers.
-- Resolve strict Clippy failures from nested conditions and remove the unused direct Rayon workspace declaration.
-- Restore XMP parser compatibility with quick-xml 0.43.
-- Resolve strict Clippy diagnostics in XMP parsing and writing.
-- Address additional strict Clippy diagnostics in the decoder, worker engine, and desktop UI, including panel sizing and Windows-specific imports.
-- Reject embedded JPEG previews whose byte ranges extend past the end of a RAW file.
-- Fix strict Clippy diagnostics in the catalog and XMP benchmarks and the read-only sidecar test.
-- Address strict Clippy diagnostics in fixed-width decoder and icon pixel processing.
-- Fix strict Clippy diagnostics in synthetic decoder test fixtures.
-- Fix the Windows engine build by converting the storage seek-penalty flag to a Rust boolean and removing stale imports.
-- Fix strict Clippy diagnostics in engine startup, safe moves, and sidecar watching.
-- Fix desktop warnings for stroke widths, statement formatting, and ownership.
-- Preserve third-party attribute line endings when editing adjacent XMP fields.
 
 ## [0.1.0] - 2026-12-29
 
@@ -84,11 +64,34 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Compare with synchronized zoom, Navigator, RGB and luma histogram, EXIF overlay, batch metadata and keywords, shortcut help and custom bindings.
 - Safe-delete confirmation and a retry option for unsaved XMP writes.
 - Procedural window icon, release instructions and Windows verification checklist.
+- Add Windows x64 portable and per-user installer packaging with SHA-256 checksums.
+- Add GitHub issue and pull request templates, a contribution guide, and security reporting instructions.
+- Add a GitHub Pages site for downloads, the user guide, and format and XMP compatibility.
 
 ### Changed
 
 - Give both Compare panes interactive decode priority and keep background cache warming out of the GPU upload queue.
+- Improve aperture contrast in the shared README and site banner.
+- Expand the README with a sample contact sheet, Windows download warnings,
+  checksum instructions, and guidance on XMP, safe moves, and troubleshooting.
+- Use the same CullR aperture artwork in the README banner, window, executable, and installer.
+- Document the manually checked photo review features and the pending Lightroom Classic handoff checks.
+- Move full shortcuts and configuration details into a dedicated user guide.
+- Expand the release guide with Windows packaging checks and GitHub publishing commands.
+- Add copy-ready first-release notes and the GitHub fields for publishing v0.1.0.
 
 ### Fixed
 
 - Preserve shortcut override order from the TOML file.
+- Resolve strict Clippy failures from nested conditions and remove the unused direct Rayon workspace declaration.
+- Restore XMP parser compatibility with quick-xml 0.43.
+- Resolve strict Clippy diagnostics in XMP parsing and writing.
+- Address additional strict Clippy diagnostics in the decoder, worker engine, and desktop UI, including panel sizing and Windows-specific imports.
+- Reject embedded JPEG previews whose byte ranges extend past the end of a RAW file.
+- Fix strict Clippy diagnostics in the catalog and XMP benchmarks and the read-only sidecar test.
+- Address strict Clippy diagnostics in fixed-width decoder and icon pixel processing.
+- Fix strict Clippy diagnostics in synthetic decoder test fixtures.
+- Fix the Windows engine build by converting the storage seek-penalty flag to a Rust boolean and removing stale imports.
+- Fix strict Clippy diagnostics in engine startup, safe moves, and sidecar watching.
+- Fix desktop warnings for stroke widths, statement formatting, and ownership.
+- Preserve third-party attribute line endings when editing adjacent XMP fields.

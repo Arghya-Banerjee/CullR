@@ -110,9 +110,9 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 37. Inspect the Compare Filmstrip. S and C identify the pair.
 38. Resize Grid thumbnails with [ and ]. Grid size changes within its configured range.
 39. Resize Filmstrip thumbnails in Loupe. Only the Filmstrip size changes.
-40. Drag and reset the left rail divider. It stays within 160–380 px and resets to 230 px.
-41. Drag and reset the right rail divider. It stays within 220–420 px and resets to 275 px.
-42. Drag and reset the Filmstrip divider. It stays within 76–240 px and resets to 108 px.
+40. Drag and reset the left rail divider. It stays within 220–340 px and resets to 248 px.
+41. Drag and reset the right rail divider. It stays within 250–360 px and resets to 280 px.
+42. Drag and reset the Filmstrip divider. It stays within 76–240 px and resets to 88 px.
 43. Collapse and reopen both rails and the tray. The controls restore their regions.
 44. Press Tab twice. Focus Mode hides and restores the configured regions.
 45. Use 1–5 and 0. The painted stars follow the selected rating.
@@ -161,7 +161,7 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
    folder tree with the approved desktop concept. Resize the window and rails
    and confirm the view buttons, search, switches, and splitters remain usable.
 2. Drag the filmstrip between its minimum and maximum heights. Adjust its
-   thumbnail size at the right edge, collapse and expand the tray, and confirm
+   thumbnail size in the left sidebar, collapse and expand the tray, and confirm
    that selection and Compare markers continue to track the current view.
 3. Switch between portrait and landscape photos. Grid and Filmstrip keep their
    gutters and preserve aspect ratio. Clicking a gutter leaves selection intact.
@@ -170,6 +170,14 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
    the caption. Clearing the label removes the swatch.
 5. Open a folder with thousands of photos and scroll quickly in both galleries.
    Check that photo order, keyboard navigation, and range selection are correct.
+6. Reopen the same folder from Open Folder, Recent, and Pinned. Scroll Grid and
+   Filmstrip and verify that readable photos load a thumbnail as they enter view.
+7. Enable Include Subfolders in a folder with photos at two levels. Verify that
+   nested photos appear, and disappear when it is disabled. Repeat while switching
+   folders and check that the final setting applies to the newly selected folder.
+8. Expand a drive and create or remove a subfolder in Explorer. Click the refresh
+   icon once and confirm the folder list reflects the change. Repeat after
+   connecting or ejecting a drive and check the drive list.
 
 ## Follow-up after the desktop redesign
 

@@ -13,17 +13,19 @@ CullR is a Windows photo viewer for reviewing RAW and raster photos and saving c
 
 Use **Open Folder…** or drop a folder onto the window. Dropping a photo opens its parent folder and selects the file when it is visible. The Folders rail shows pinned and recent folders and available drives. Expand a folder to see immediate child folders and their photo counts. Right-click a folder to pin it or open it in Explorer. **Include subfolders** adds photos from nested directories. **Group RAW + JPEG** shows matching files together and keeps their metadata shared.
 
+Click the circular arrows in the **Folders** header to refresh drives and expanded directories after connecting storage or changing folders outside Cullr. The title bar toggles the left sidebar, inspector, and Filmstrip.
+
 - **Grid** is the contact sheet. Click a photo to select it, use Ctrl+Click to toggle selection, or use Shift+Click to select a range. Double-click or press Enter to open the Loupe.
 - **Loupe** shows one photo. Choose Fit, Fill or 1:1, scroll to zoom around the pointer, and drag to pan. The Navigator shows the visible portion of the image.
 - **Compare** places the Select and Candidate side by side. Left and Right move the Candidate, Up swaps the photos, and clicking a pane focuses it. Sync links zoom and pan. Drag the divider to resize the panes.
-- **Filmstrip** follows the active item across views. Its thumbnail size is independent of the Grid.
+- **Filmstrip** follows the active item across views. The left sidebar footer has separate thumbnail size controls for Grid and Filmstrip.
 - The **Histogram** shows RGB and encoded luma for the display image. The File and Camera panel shows the source information and EXIF.
 
 ## Cull and filter
 
 Ratings, flags, colors, metadata and keywords apply to the Grid selection or to the active Loupe or Compare photo. **Auto-advance** moves to the following image after a single-photo culling edit. Undo and redo apply to ratings, flags, labels and library metadata. Keyword suggestions come from the folder and recent keyword history.
 
-The Filter field searches file names, titles, captions and keywords. Every search word must appear. The Filters rail combines flags, rating, colors and format. Sort by capture time, file name, rating, size or modification time. **Clear filters** also clears the search field and preserves the sort.
+The Search field searches file names, titles, captions and keywords. Every search word must appear. The Filters rail combines flags, rating, colors and format. Sort by capture time, file name, rating, size or modification time. **Clear filters** also clears the search field and preserves the sort.
 
 Select photos and press Delete to confirm a safe move. The dialog offers the Windows Recycle Bin on eligible fixed volumes and **Move to _Rejected folder** for local moves. Removable and network volumes offer the folder move. Matching RAW and JPEG companions and unshared XMP sidecars move with the photos. CullR's Undo history covers metadata edits. Use the Windows Recycle Bin or Explorer to recover files after a move.
 
@@ -73,7 +75,7 @@ Settings are stored in `%APPDATA%\Cullr\config.toml`. Close CullR before editing
 
 | Section | Keys and defaults |
 |---|---|
-| `ui` | `left_rail_width = 230` (160–380), `right_rail_width = 275` (220–420), `filmstrip_height = 108` (76–240), `grid_thumb_size = 180` (80–400, step 20), `filmstrip_thumb_size = 92` (48 to the available tray height), `auto_advance = false`, `dim_rejected_opacity = 0.55` (0–1) |
+| `ui` | `left_rail_width = 248` (220–340), `right_rail_width = 280` (250–360), `filmstrip_height = 88` (76–240), `grid_thumb_size = 180` (80–400, step 20), `filmstrip_thumb_size = 72` (48 to the tray height minus 16 px), `auto_advance = false`, `dim_rejected_opacity = 0.55` (0–1) |
 | `ui` | `left_rail_collapsed = false`, `right_rail_collapsed = false`, `filmstrip_collapsed = false`, `focus_hides_filmstrip = true`, `show_exif_overlay = false`, `compare_split = 0.5` (0.2–0.8 in Compare) |
 | `cache` | `max_ram_mb = 1536` (512–8192 MiB), `prefetch_ahead = 3`, `prefetch_behind = 2`, `enable_disk_thumb_cache = true` |
 | `files` | `group_raw_jpeg = true`, `include_subfolders = false`, `recent_folders = []` (15 entries), `pinned_folders = []`, `restore_last_folder = true`, `last_folder = ""`, `recent_keywords = []` (200 entries) |
