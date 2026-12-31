@@ -1,9 +1,6 @@
 //! Workspace panels and their bindings to the app session.
 
-use std::{
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::sync::Arc;
 
 use cullr_core::{Filter, ViewMode};
 use cullr_engine::Command;
@@ -172,16 +169,30 @@ impl CullrApp {
                     self.compare.set_viewport(self.loupe);
                 }
             }
-            let folders = widgets::section_header(
+            let (folders_open, [refresh, open]) = widgets::section_header_with_actions(
                 ui,
                 "FOLDERS",
-                true,
-                Some(widgets::HeaderAction { icon: icons::draw_plus, label: "Open folder" }),
+                [
+                    widgets::HeaderAction {
+                        icon: icons::draw_refresh,
+                        label: "Refresh folders and drives",
+                    },
+                    widgets::HeaderAction {
+                        icon: icons::draw_plus,
+                        label: "Open folder",
+                    },
+                ],
             );
-            if folders.action {
+            if refresh {
+                self.folders.refresh();
+            }
+            if (refresh || folders_open) && self.folders.request_drives(refresh) {
+                self.send(Command::ListDrives);
+            }
+            if open {
                 self.open_dialog(ui.ctx());
             }
-            if folders.open {
+            if folders_open {
                 self.open_folder_rows(ui);
             }
             ui.separator();
@@ -204,12 +215,6 @@ impl CullrApp {
     }
 
     fn open_folder_rows(&mut self, ui: &mut Ui) {
-        let now = Instant::now();
-        if self.folders.last_drives.is_none_or(|last| now.duration_since(last) >= Duration::from_secs(5)) {
-            self.send(Command::ListDrives);
-            self.folders.last_drives = Some(now);
-        }
-        ui.ctx().request_repaint_after(Duration::from_secs(5));
         let actions = self.folders.show(ui, &mut self.config.files, self.session.root.as_deref());
         for path in actions.list {
             self.send(Command::ListSubfolders { path });

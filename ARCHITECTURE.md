@@ -53,6 +53,8 @@ The eframe UI owns the catalog, visible order, selection and history. Grid and F
 
 The shell mounts the search, status and filmstrip across the viewport. Titlebar toggles control whether each sidebar and the filmstrip mount. The left sidebar reserves the brand row and thumbnail sizing footer when visible. The workspace toolbar supplies a compact brand block when the left sidebar is hidden. The workspace toolbar spans the center and inspector and uses the viewport center to align the viewing modes with Search. The center column has a separate culling toolbar with fixed side zones and a centered control group that can scroll at narrow widths. Shared shell widgets draw disclosure rows and vector icons and scope dark scrollbar colors to scroll containers. The XMP footer reads the writer's pending status and the app's existing journal of failed writes.
 
+The Folders panel requests drives on first use and on manual refresh. The app caches lazy folder listings until refresh, and the engine reads the filesystem for each listing request. The panel retains expansion state and discards outstanding folder replies from before a refresh.
+
 ## From input to sidecar
 
 A viewport key event becomes a normalized chord and resolves through the active keymap. The edit builder collects unique sidecar records for the target photos and records reversible field values. The catalog applies the edit synchronously and rebuilds its view when the changed fields affect membership or order. The engine receives a field-level patch and the XMP writer merges it into the current file before atomic replacement. Its content fingerprint suppresses the matching watcher echo.

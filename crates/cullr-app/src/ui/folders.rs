@@ -1,26 +1,29 @@
 //! Pinned, recent and lazily expanded folder rows.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, hash_map::Entry},
     path::{Path, PathBuf},
-    time::Instant,
 };
 
 use cullr_core::FilesConfig;
 use cullr_engine::{DriveInfo, FolderInfo};
-use egui::{
-    Align2, FontId, Rect, Sense, Ui, WidgetInfo, WidgetType, pos2, vec2,
-};
+use egui::{Align2, FontId, Rect, Sense, Ui, WidgetInfo, WidgetType, pos2, vec2};
 
 use crate::{icons, theme, ui::widgets};
 
 #[derive(Default)]
 pub(crate) struct Folders {
-    pub(crate) drives: Vec<DriveInfo>,
-    pub(crate) children: HashMap<PathBuf, Vec<FolderInfo>>,
-    pub(crate) last_drives: Option<Instant>,
+    drives: Vec<DriveInfo>,
+    drive_requests: Option<usize>,
+    children: HashMap<PathBuf, Vec<FolderInfo>>,
     expanded: HashSet<PathBuf>,
-    requested: HashSet<PathBuf>,
+    pending: HashMap<PathBuf, Listing>,
+}
+
+#[derive(PartialEq, Eq)]
+enum Listing {
+    Current,
+    Stale,
 }
 
 #[derive(Default)]
@@ -40,6 +43,41 @@ struct FolderRow<'a> {
 }
 
 impl Folders {
+    pub(crate) fn request_drives(&mut self, refresh: bool) -> bool {
+        if !refresh && self.drive_requests.is_some() {
+            return false;
+        }
+        *self.drive_requests.get_or_insert(0) += 1;
+        true
+    }
+
+    pub(crate) fn finish_drives(&mut self, drives: Vec<DriveInfo>) {
+        if let Some(pending) = &mut self.drive_requests
+            && *pending > 0
+        {
+            *pending -= 1;
+            // The coordinator replies in request order. Only show the newest snapshot.
+            if *pending == 0 {
+                self.drives = drives;
+            }
+        }
+    }
+
+    pub(crate) fn refresh(&mut self) {
+        self.drives.clear();
+        self.children.clear();
+        // Wait for each outstanding reply before requesting that path again.
+        for listing in self.pending.values_mut() {
+            *listing = Listing::Stale;
+        }
+    }
+
+    pub(crate) fn finish_listing(&mut self, path: PathBuf, children: Vec<FolderInfo>) {
+        if self.pending.remove(&path) == Some(Listing::Current) {
+            self.children.insert(path, children);
+        }
+    }
+
     pub(crate) fn show(
         &mut self,
         ui: &mut Ui,
@@ -152,7 +190,7 @@ impl Folders {
                     ui.close();
                 }
             });
-            if self.expanded.contains(path) {
+            if expandable && self.expanded.contains(path) {
                 if let Some(children) = self.children.get(path).cloned() {
                     for child in &children {
                         self.row(ui, settings, active, FolderRow {
@@ -162,7 +200,8 @@ impl Folders {
                             depth: depth.saturating_add(1),
                         }, actions);
                     }
-                } else if self.requested.insert(path.to_owned()) {
+                } else if let Entry::Vacant(entry) = self.pending.entry(path.to_owned()) {
+                    entry.insert(Listing::Current);
                     actions.list.push(path.to_owned());
                 }
             }
@@ -202,4 +241,53 @@ fn folder_switch(ui: &mut Ui, value: &mut bool, label: &str) -> bool {
             theme::PRIMARY,
         );
     response.changed()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use cullr_engine::FolderInfo;
+
+    use super::{Folders, Listing};
+
+    #[test]
+    fn refresh_drops_cached_and_in_flight_children() {
+        let path = PathBuf::from("photos");
+        let cached = PathBuf::from("archive");
+        let reply = vec![FolderInfo {
+            path: path.join("removed"),
+            name: "removed".into(),
+            image_count: 1,
+            has_children: false,
+        }];
+        let mut folders = Folders::default();
+        folders.expanded.insert(path.clone());
+        folders.children.insert(cached, Vec::new());
+        folders.pending.insert(path.clone(), Listing::Current);
+
+        folders.refresh();
+        assert!(folders.expanded.contains(&path));
+        assert!(folders.children.is_empty());
+
+        folders.finish_listing(path.clone(), reply);
+        assert!(!folders.pending.contains_key(&path));
+        assert!(folders.children.is_empty());
+
+        folders.pending.insert(path.clone(), Listing::Current);
+        folders.finish_listing(path.clone(), Vec::new());
+        assert!(folders.children.get(&path).is_some_and(Vec::is_empty));
+    }
+
+    #[test]
+    fn only_initial_load_and_refresh_request_drives() {
+        let mut folders = Folders::default();
+        assert!(folders.request_drives(false));
+        assert!(!folders.request_drives(false));
+        assert!(folders.request_drives(true));
+        folders.finish_drives(Vec::new());
+        assert_eq!(folders.drive_requests, Some(1));
+        folders.finish_drives(Vec::new());
+        assert!(!folders.request_drives(false));
+    }
 }

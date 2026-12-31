@@ -1,10 +1,10 @@
 //! Coordinator ownership, request dispatch and result batching.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashSet,
     path::PathBuf,
     sync::atomic::Ordering,
-    time::{Duration, Instant, SystemTime},
+    time::{Duration, Instant},
 };
 
 use crossbeam_channel::{Receiver, Sender, select, tick, unbounded};
@@ -12,7 +12,7 @@ use cullr_core::{ImageId, Product, SessionId, ThumbBucket};
 use cullr_decode::DecodeError;
 
 use crate::{
-    Command, EngineConfig, Event, FolderInfo, MetadataItem, Notifier, Request, ShutdownReport,
+    Command, EngineConfig, Event, MetadataItem, Notifier, Request, ShutdownReport,
     cache::{Cache, Pixels},
     delete, diskcache,
     jobs::{self, Finished, Outcome, Work},
@@ -24,8 +24,6 @@ use crate::{
 };
 
 mod changes;
-
-type FolderCache = HashMap<PathBuf, (SystemTime, Vec<FolderInfo>)>;
 
 #[derive(Clone)]
 struct Navigation {
@@ -55,7 +53,6 @@ struct State {
     meta: Vec<MetadataItem>,
     metadata_loaded: HashSet<ImageId>,
     last_poll: Instant,
-    folders: FolderCache,
 }
 
 pub(crate) fn run(
@@ -115,7 +112,6 @@ pub(crate) fn run(
         visible: None,
         meta: Vec::new(),
         last_poll: Instant::now(),
-        folders: HashMap::new(),
         metadata_loaded: HashSet::new(),
     };
     let timer = tick(Duration::from_millis(16));
@@ -242,20 +238,17 @@ impl State {
                 drives: platform::list_drives(),
             }),
             Command::ListSubfolders { path } => {
-                let modified = std::fs::metadata(&path)
-                    .and_then(|metadata| metadata.modified())
-                    .ok();
-                if let Some((_, children)) = self
-                    .folders
-                    .get(&path)
-                    .filter(|(timestamp, _)| Some(*timestamp) == modified)
+                if let Err(error) = self.work.send(Work::Folders(path))
+                    && let Work::Folders(path) = error.0
                 {
+                    self.error(format!(
+                        "could not list {}: folder worker unavailable",
+                        path.display()
+                    ));
                     self.send(Event::Subfolders {
                         path,
-                        children: children.clone(),
+                        children: Vec::new(),
                     });
-                } else {
-                    let _ = self.work.send(Work::Folders(path));
                 }
             }
             Command::SetRamBudget(bytes) => self.cache.set_budget(bytes),
@@ -406,17 +399,11 @@ impl State {
         let (job, outcome) = match result {
             Finished::Photo(job, outcome) => (job, outcome),
             Finished::Folders(path, children) => {
-                match children {
-                    Ok(children) => {
-                        if let Ok(time) =
-                            std::fs::metadata(&path).and_then(|metadata| metadata.modified())
-                        {
-                            self.folders.insert(path.clone(), (time, children.clone()));
-                        }
-                        self.send(Event::Subfolders { path, children });
-                    }
-                    Err(error) => self.error(format!("could not list {}: {error}", path.display())),
-                }
+                let children = children.unwrap_or_else(|error| {
+                    self.error(format!("could not list {}: {error}", path.display()));
+                    Vec::new()
+                });
+                self.send(Event::Subfolders { path, children });
                 return;
             }
         };

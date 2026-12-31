@@ -68,7 +68,17 @@ pub(crate) fn section_header(
     default_open: bool,
     action: Option<HeaderAction>,
 ) -> SectionHeader {
-    header(ui, title, 26.0, None, default_open, action)
+    let (open, [action]) = header(ui, title, 26.0, None, default_open, [action]);
+    SectionHeader { open, action }
+}
+
+/// Paints a section header with two independent action buttons in left-to-right order.
+pub(crate) fn section_header_with_actions(
+    ui: &mut Ui,
+    title: &str,
+    actions: [HeaderAction; 2],
+) -> (bool, [bool; 2]) {
+    header(ui, title, 26.0, None, true, actions.map(Some))
 }
 
 /// Paints a nested section at a slightly smaller height.
@@ -78,28 +88,31 @@ pub(crate) fn subgroup_header(
     icon: crate::icons::Icon,
     action: Option<HeaderAction>,
 ) -> SectionHeader {
-    header(ui, title, 24.0, Some(icon), true, action)
+    let (open, [action]) = header(ui, title, 24.0, Some(icon), true, [action]);
+    SectionHeader { open, action }
 }
 
-fn header(
+fn header<const N: usize>(
     ui: &mut Ui,
     title: &str,
     height: f32,
     icon: Option<crate::icons::Icon>,
     default_open: bool,
-    action: Option<HeaderAction>,
-) -> SectionHeader {
+    actions: [Option<HeaderAction>; N],
+) -> (bool, [bool; N]) {
     use crate::icons;
 
     let (_, bounds) = ui.allocate_space(vec2(ui.available_width(), height));
     let id = ui.make_persistent_id(("section", title));
     let action_slot = 24.0;
-    let right = if action.is_some() { bounds.right() - action_slot } else { bounds.right() };
+    let right = bounds.right() - action_slot * actions.iter().flatten().count() as f32;
     let body = Rect::from_min_max(bounds.min, pos2(right, bounds.bottom()));
     let response = ui.interact(body, id, Sense::click());
+    // Checking a pointer click reads egui input through the same context lock.
+    let clicked = response.clicked();
     let open = ui.ctx().data_mut(|data| {
         let open = data.get_persisted::<bool>(id).unwrap_or(default_open);
-        if response.clicked() {
+        if clicked {
             data.insert_persisted(id, !open);
             !open
         } else {
@@ -122,16 +135,24 @@ fn header(
     let text = Rect::from_min_max(pos2(left, body.top()), body.max);
     let font = theme::semibold(if icon.is_some() { 12.0 } else { 11.0 });
     paint_text(ui.painter(), text, title, font, theme::SECTION);
-    let action = action.is_some_and(|action| {
-        let rect = Rect::from_center_size(
-            pos2(bounds.right() - action_slot / 2.0, bounds.center().y),
-            vec2(action_slot, height),
-        );
-        icon_button_at(ui, rect, action.icon, "", action.label, IconButtonStyle::Ghost)
+    let mut left = right;
+    let clicked = actions.map(|action| {
+        action.is_some_and(|action| {
+            let rect = Rect::from_min_size(pos2(left, bounds.top()), vec2(action_slot, height));
+            left += action_slot;
+            icon_button_at(
+                ui,
+                rect,
+                action.icon,
+                "",
+                action.label,
+                IconButtonStyle::Ghost,
+            )
             .on_hover_text(action.label)
             .clicked()
+        })
     });
-    SectionHeader { open, action }
+    (open, clicked)
 }
 
 /// Fits a square icon to the requested center.
@@ -407,4 +428,53 @@ pub(crate) fn size_slider(
     painter.circle_filled(knob, 6.5, theme::WHITE);
     crate::icons::draw_image(painter, icon_rect(pos2(row.left() + 64.0, y), 10.0), theme::SECTION);
     crate::icons::draw_image(painter, icon_rect(pos2(row.right() - 7.0, y), 15.0), theme::SECTION);
+}
+
+#[cfg(test)]
+mod tests {
+    use egui::{
+        CentralPanel, Context, Event, FontDefinitions, FontFamily, Modifiers, PointerButton, Pos2,
+        RawInput, vec2,
+    };
+
+    use super::section_header;
+
+    #[test]
+    fn primary_click_toggles_section_header() {
+        let ctx = Context::default();
+        let mut fonts = FontDefinitions::default();
+        let fallback = fonts.families[&FontFamily::Proportional].clone();
+        fonts.families.insert(crate::theme::semibold_family(), fallback);
+        ctx.set_fonts(fonts);
+        let mut target = Pos2::ZERO;
+        let mut open = false;
+        let _ = ctx.run(RawInput::default(), |ctx| {
+            CentralPanel::default().show(ctx, |ui| {
+                target = ui.min_rect().min + vec2(8.0, 10.0);
+                open = section_header(ui, "FOLDERS", true, None).open;
+            });
+        });
+        assert!(open);
+
+        for pressed in [true, false] {
+            let input = RawInput {
+                events: vec![
+                    Event::PointerMoved(target),
+                    Event::PointerButton {
+                        pos: target,
+                        button: PointerButton::Primary,
+                        pressed,
+                        modifiers: Modifiers::NONE,
+                    },
+                ],
+                ..RawInput::default()
+            };
+            let _ = ctx.run(input, |ctx| {
+                CentralPanel::default().show(ctx, |ui| {
+                    open = section_header(ui, "FOLDERS", true, None).open;
+                });
+            });
+            assert_eq!(open, pressed);
+        }
+    }
 }

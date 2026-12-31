@@ -216,9 +216,9 @@ impl CullrApp {
                 self.bridge.clear();
                 self.session.mark_dirty();
             }
-            Event::Drives { drives } => self.folders.drives = drives,
+            Event::Drives { drives } => self.folders.finish_drives(drives),
             Event::Subfolders { path, children } => {
-                self.folders.children.insert(path, children);
+                self.folders.finish_listing(path, children);
             }
             Event::Stats { stats } => self.stats = stats,
             Event::Error { message } => self.banner = Some(message),

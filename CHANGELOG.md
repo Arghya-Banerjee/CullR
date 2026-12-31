@@ -52,6 +52,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Fixed
 
+- Fix a UI freeze when clicking Folders section and group headers.
+- Add a one-shot Folders refresh for drives and expanded directories.
 - Use explicit single-precision stroke widths to support newer Rust compilers.
 - Resolve strict Clippy failures from nested conditions and remove the unused direct Rayon workspace declaration.
 - Restore XMP parser compatibility with quick-xml 0.43.

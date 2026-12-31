@@ -1,4 +1,4 @@
-//! End-to-end scan, thumbnail, sidecar write and safe-move coverage.
+//! End-to-end scan, folder listing, thumbnail, sidecar write and safe-move coverage.
 
 use std::{
     fs,
@@ -10,6 +10,40 @@ use cullr_core::{Rating, ThumbBucket};
 use cullr_engine::{Command, DeleteMode, EngineConfig, Event, start};
 use cullr_xmp::XmpPatch;
 use image::{ExtendedColorType, codecs::jpeg::JpegEncoder};
+
+#[test]
+fn folder_listing_refresh_updates_child_counts() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().to_owned();
+    let child = root.join("shoot");
+    fs::create_dir(&child).unwrap();
+    let (engine, events) = start(EngineConfig::default(), Arc::new(|| {}));
+    let list = || {
+        engine.send(Command::ListSubfolders { path: root.clone() });
+        let timeout = Instant::now() + Duration::from_secs(10);
+        loop {
+            if let Event::Subfolders { path, children } = events.recv_deadline(timeout).unwrap() {
+                assert_eq!(path, root);
+                break children;
+            }
+        }
+    };
+
+    let folders = list();
+    assert_eq!(folders.len(), 1);
+    assert_eq!(folders[0].image_count, 0);
+
+    // Updating the child does not change the directory entries in the parent.
+    fs::write(child.join("shot.jpg"), b"").unwrap();
+    let folders = list();
+    assert_eq!(folders.len(), 1);
+    assert_eq!(folders[0].image_count, 1);
+
+    fs::remove_file(child.join("shot.jpg")).unwrap();
+    fs::remove_dir(child).unwrap();
+    assert!(list().is_empty());
+    assert!(engine.shutdown(Duration::from_secs(3)).unwritten.is_empty());
+}
 
 #[test]
 fn scans_decodes_writes_and_moves_with_a_collision() {

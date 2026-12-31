@@ -116,6 +116,31 @@ pub(crate) fn draw_compare_split(painter: &Painter, rect: Rect, color: Color32) 
     g.path(&[[8.0, 3.0], [8.0, 13.0]]);
 }
 
+/// Draws two circular arrows for a manual refresh.
+pub(crate) fn draw_refresh(painter: &Painter, rect: Rect, color: Color32) {
+    let g = Glyph::new(painter, rect, color);
+    g.path(&[
+        [2.5, 7.0],
+        [3.5, 4.5],
+        [5.5, 3.0],
+        [8.0, 2.5],
+        [10.5, 3.0],
+        [12.5, 4.5],
+        [13.5, 6.5],
+    ]);
+    g.path(&[[13.5, 3.5], [13.5, 6.5], [10.5, 6.5]]);
+    g.path(&[
+        [13.5, 9.0],
+        [12.5, 11.5],
+        [10.5, 13.0],
+        [8.0, 13.5],
+        [5.5, 13.0],
+        [3.5, 11.5],
+        [2.5, 9.5],
+    ]);
+    g.path(&[[2.5, 12.5], [2.5, 9.5], [5.5, 9.5]]);
+}
+
 /// Draws a centered plus.
 pub(crate) fn draw_plus(painter: &Painter, rect: Rect, color: Color32) {
     let g = Glyph::new(painter, rect, color);
