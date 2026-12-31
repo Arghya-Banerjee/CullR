@@ -40,18 +40,27 @@ impl CullrApp {
         let ctx = ctx.clone();
         let output = self.open_sender.clone();
         self.spawn_helper("cullr-drop", move || {
-            let request = if path.is_dir() {
-                Some(Open {
+            let request = match std::fs::metadata(&path) {
+                Ok(metadata) if metadata.is_dir() => Some(Open {
                     folder: path,
                     select: None,
-                })
-            } else {
-                path.parent()
-                    .map(|parent| parent.to_owned())
+                }),
+                Ok(metadata) if metadata.is_file() => path
+                    .parent()
+                    .map(std::path::Path::to_owned)
                     .map(|folder| Open {
                         folder,
                         select: Some(path),
+                    }),
+                Ok(_) => None,
+                Err(error) => {
+                    tracing::warn!(path = %path.display(), %error, "could not inspect dropped path");
+                    // Submit the path to the normal folder opener so it can show the error.
+                    Some(Open {
+                        folder: path,
+                        select: None,
                     })
+                }
             };
             if let Some(request) = request {
                 let _ = output.send(request);

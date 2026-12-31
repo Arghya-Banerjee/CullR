@@ -260,6 +260,7 @@ impl State {
     }
 
     fn open(&mut self, root: PathBuf, recursive: bool) {
+        let started = Instant::now();
         self.close();
         self.next_session = self.next_session.wrapping_add(1);
         let id = SessionId(self.next_session);
@@ -271,7 +272,20 @@ impl State {
         if session.read_only {
             self.send(Event::FolderReadOnly { session: id, root });
         }
-        if let Err(error) = session.scan_initial(|event| self.send(event)) {
+        tracing::debug!(path = %session.root.display(), elapsed = ?started.elapsed(), "folder opened");
+        let mut first_batch = true;
+        if let Err(error) = session.scan_initial(|event| {
+            match &event {
+                Event::ScanBatch { .. } if std::mem::take(&mut first_batch) => {
+                    tracing::debug!(elapsed = ?started.elapsed(), "first folder scan batch");
+                }
+                Event::ScanFinished { total, .. } => {
+                    tracing::debug!(elapsed = ?started.elapsed(), total, "folder scan finished");
+                }
+                _ => {}
+            }
+            self.send(event);
+        }) {
             self.error(format!(
                 "could not scan {}: {error}",
                 session.root.display()

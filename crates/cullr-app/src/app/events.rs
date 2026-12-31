@@ -46,6 +46,7 @@ impl CullrApp {
                     self.banner = None;
                 }
                 self.session.begin(session, root);
+                self.folder_preview_since = Some(Instant::now());
                 self.session.query.grouped = self.config.files.group_raw_jpeg;
                 self.textures.clear();
                 self.bridge.clear();
@@ -94,6 +95,7 @@ impl CullrApp {
                 bucket,
                 image,
             } if self.session.id == Some(session) => {
+                self.record_first_preview();
                 self.textures.queue((id, Product::Thumb(bucket)), image);
             }
             Event::Display {
@@ -113,6 +115,7 @@ impl CullrApp {
                         self.histogram.remove(&victim);
                     }
                 }
+                self.record_first_preview();
                 self.histogram.insert(id, histogram);
                 self.textures.queue((id, Product::Display(0)), image);
             }
@@ -153,7 +156,10 @@ impl CullrApp {
                 self.exit.failed(&sidecar);
                 if self.session.id == Some(session) {
                     if read_only {
-                        self.show_read_only();
+                        self.banner = Some(format!(
+                            "Could not write {}. Changes are kept in memory.",
+                            sidecar.display()
+                        ));
                     } else {
                         self.banner = Some(format!("Could not save {}", sidecar.display()));
                     }
@@ -223,6 +229,12 @@ impl CullrApp {
             Event::Stats { stats } => self.stats = stats,
             Event::Error { message } => self.banner = Some(message),
             _ => {}
+        }
+    }
+
+    fn record_first_preview(&mut self) {
+        if let Some(started) = self.folder_preview_since.take() {
+            tracing::debug!(elapsed = ?started.elapsed(), "first folder preview delivered");
         }
     }
 

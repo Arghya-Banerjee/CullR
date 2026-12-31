@@ -75,6 +75,7 @@ pub(crate) struct CullrApp {
     first_frame_ms: u128,
     folder_ms: Option<u128>,
     advance_started: Option<(ImageId, Instant)>,
+    folder_preview_since: Option<Instant>,
     advance_ms: Option<f64>,
 }
 
@@ -144,6 +145,7 @@ impl CullrApp {
             first_frame_ms: 0,
             folder_ms: None,
             advance_started: None,
+            folder_preview_since: None,
             advance_ms: None,
         }
     }
