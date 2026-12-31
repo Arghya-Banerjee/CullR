@@ -6,9 +6,10 @@
   --border: #2a2a30;
   --text: #f4f4f5;
   --muted: #a1a1aa;
-  --accent: #7c3aed;
-  --accent-hover: #6d28d9;
-  --accent-soft: #c4b5fd;
+  --accent: #38bdf8;
+  --accent-hover: #6ee7b7;
+  --accent-soft: #7dd3fc;
+  --accent-ink: #082638;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -49,7 +50,7 @@ a:hover {
   left: -9999px;
   top: 0;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
   padding: 0.5rem 0.9rem;
   font-size: 0.85rem;
   font-weight: 600;
@@ -213,7 +214,7 @@ kbd {
 }
 
 .cullr-page .pill.accent strong {
-  color: var(--accent-soft);
+  color: var(--accent-hover);
 }
 
 .cullr-page .cta-row {
@@ -249,7 +250,7 @@ kbd {
 .cullr-page .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 .cullr-page .btn.primary:hover {

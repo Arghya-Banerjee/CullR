@@ -11,34 +11,34 @@
 
 <p align="center">
   <a href="https://github.com/Arghya-Banerjee/CullR/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Arghya-Banerjee/CullR?style=flat-square&label=download&labelColor=242424&color=7c3aed" alt="Latest release">
+    <img src="https://img.shields.io/github/v/release/Arghya-Banerjee/CullR?style=flat-square&label=download&labelColor=242424&color=0369a1" alt="Latest release">
   </a>
   <a href="https://github.com/Arghya-Banerjee/CullR/releases">
-    <img src="https://img.shields.io/github/downloads/Arghya-Banerjee/CullR/total?style=flat-square&label=downloads&labelColor=242424&color=3f3f46" alt="Total downloads">
+    <img src="https://img.shields.io/github/downloads/Arghya-Banerjee/CullR/total?style=flat-square&label=downloads&labelColor=242424&color=047857" alt="Total downloads">
   </a>
   <a href="#download-and-install">
-    <img src="https://img.shields.io/badge/Windows%2010%20%2F%2011-x64-3f3f46?style=flat-square&labelColor=242424" alt="Windows 10/11 x64">
+    <img src="https://img.shields.io/badge/Windows%2010%20%2F%2011-x64-155e75?style=flat-square&labelColor=242424" alt="Windows 10/11 x64">
   </a>
   <a href="https://hits.sh/github.com/Arghya-Banerjee/CullR/">
-    <img src="https://hits.sh/github.com/Arghya-Banerjee/CullR.svg?style=flat-square&label=visits&labelColor=242424&color=3f3f46" alt="Repo visits">
+    <img src="https://hits.sh/github.com/Arghya-Banerjee/CullR.svg?style=flat-square&label=visits&labelColor=242424&color=155e75" alt="Repo visits">
   </a>
   <a href="LICENSE-MIT">
-    <img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3f3f46?style=flat-square&labelColor=242424" alt="Dual licensed MIT or Apache 2.0">
+    <img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-155e75?style=flat-square&labelColor=242424" alt="Dual licensed MIT or Apache 2.0">
   </a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Arghya-Banerjee/CullR/releases/latest">
-    <img src="https://img.shields.io/badge/DOWNLOAD%20FOR%20WINDOWS-7c3aed?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows">
+    <img src="https://img.shields.io/badge/DOWNLOAD%20FOR%20WINDOWS-0369a1?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows">
   </a>
   <a href="https://github.com/Arghya-Banerjee/CullR/releases">
-    <img src="https://img.shields.io/badge/PORTABLE%20ZIP-1f1f23?style=for-the-badge&logo=powershell&logoColor=d4d4d8" alt="Portable ZIP">
+    <img src="https://img.shields.io/badge/PORTABLE%20ZIP-047857?style=for-the-badge&logo=powershell&logoColor=d4d4d8" alt="Portable ZIP">
   </a>
   <a href="docs/USER_GUIDE.md">
-    <img src="https://img.shields.io/badge/USER%20GUIDE-1f1f23?style=for-the-badge&logo=bookstack&logoColor=d4d4d8" alt="User Guide">
+    <img src="https://img.shields.io/badge/USER%20GUIDE-155e75?style=for-the-badge&logo=bookstack&logoColor=d4d4d8" alt="User Guide">
   </a>
   <a href="https://github.com/Arghya-Banerjee/CullR">
-    <img src="https://img.shields.io/badge/STAR%20ON%20GITHUB-1f1f23?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub">
+    <img src="https://img.shields.io/badge/STAR%20ON%20GITHUB-155e75?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub">
   </a>
 </p>
 

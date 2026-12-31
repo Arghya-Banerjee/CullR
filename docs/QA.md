@@ -77,7 +77,7 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 3. Resize both rails and scroll at normal and high DPI. The scroll thumbs stay beside the workspace divider. Try all three rating operators, then double-click a selected star and check that the operator stays selected at zero.
 4. Select a burst large enough for multiple Survey pages. Press **N**, pin a reference, remove and restore a contender, and apply a rating with a filter active. The reference stays visible and the shortlist changes only when you add, remove, or restore a photo.
 5. Open Compare from Survey and drop a Filmstrip photo onto each pane. Dropping the opposite pane's photo swaps the pair. Return to Survey and verify the original shortlist, page, and focus.
-6. Launch the portable and installed versions. Check 0.2.1 in the app and run the packaging and checksum checks in [Releasing Cullr](RELEASING.md).
+6. Launch the portable and installed versions. Check 0.2.1 in the app, verify the recolored aperture icon in the window, taskbar, Explorer, and installer, and run the packaging and checksum checks in [Releasing Cullr](RELEASING.md).
 
 ## Regression checklist
 

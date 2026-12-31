@@ -23,6 +23,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Use five gold stars and a separate operator to filter ratings. Double-click a
   star to set the threshold to zero.
 - Align both sidebar scrollbars with the workspace dividers.
+- Refresh the aperture icon, desktop accents, banner and project badges with
+  a sky-blue and spring-green palette.
 
 ### Fixed
 
