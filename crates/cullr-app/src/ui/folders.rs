@@ -64,7 +64,7 @@ impl Folders {
                         let (pin, _) = ui.allocate_exact_size(vec2(12.0, 16.0), Sense::hover());
                         let tip = pin.center() + vec2(-4.0, 5.0);
                         let head = pin.center() + vec2(2.0, -3.0);
-                        let stroke = Stroke::new(1.0, theme::SECTION);
+                        let stroke = Stroke::new(1.0_f32, theme::SECTION);
                         ui.painter().line_segment([tip, head], stroke);
                         ui.painter().line_segment([head - vec2(3.0, 2.0), head + vec2(3.0, 2.0)], stroke);
                     }
@@ -150,7 +150,7 @@ impl Folders {
                 let center = pos2(bounds.left() + 11.0, bounds.center().y);
                 if self.drives.iter().any(|drive| drive.root == path) {
                     let body = Rect::from_center_size(center, vec2(13.0, 8.0));
-                    let stroke = Stroke::new(1.0, theme::SECTION);
+                    let stroke = Stroke::new(1.0_f32, theme::SECTION);
                     painter.rect_stroke(body, 1, stroke, StrokeKind::Inside);
                     painter.circle_filled(body.right_bottom() - vec2(3.0, 3.0), 1.0, theme::SECTION);
                 } else {

@@ -139,7 +139,7 @@ fn flag_row(ui: &mut Ui, flag: PickStatus, label: &str, active: bool) -> bool {
     );
     if active {
         ui.painter().circle_stroke(
-            rect.right_center() - vec2(8.0, 0.0), 3.0, Stroke::new(1.0, theme::SECTION),
+            rect.right_center() - vec2(8.0, 0.0), 3.0, Stroke::new(1.0_f32, theme::SECTION),
         );
         ui.painter().circle_filled(rect.right_center() - vec2(8.0, 0.0), 1.6, theme::SECTION);
     }
@@ -188,7 +188,7 @@ fn rating_filter(ui: &mut Ui, filter: &mut Filter, counts: &[usize; 6]) {
             if is_selected {
                 button = button
                     .fill(theme::ELEVATED)
-                    .stroke(Stroke::new(1.0, theme::ACTIVE_BORDER));
+                    .stroke(Stroke::new(1.0_f32, theme::ACTIVE_BORDER));
             }
             if ui.add(button)
                 .on_hover_text(format!("{count} photos rated exactly {stars} in this folder"))

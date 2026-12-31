@@ -41,7 +41,7 @@ pub(crate) fn title(ctx: &Context, search: &mut String, focus_search: bool) -> b
                 "Search file names, titles, captions, and keywords",
             );
             let lens = pos2(response.rect.left() + 11.0, response.rect.center().y - 1.0);
-            let stroke = Stroke::new(1.0, theme::SECONDARY);
+            let stroke = Stroke::new(1.0_f32, theme::SECONDARY);
             ui.painter().circle_stroke(lens, 3.5, stroke);
             ui.painter()
                 .line_segment([lens + vec2(2.5, 2.5), lens + vec2(5.5, 5.5)], stroke);

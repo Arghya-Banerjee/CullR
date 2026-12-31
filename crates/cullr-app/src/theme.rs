@@ -55,7 +55,7 @@ pub(crate) fn outlined_choice(text: egui::RichText, selected: bool) -> egui::But
     if selected {
         egui::Button::new(text.strong())
             .fill(ELEVATED)
-            .stroke(Stroke::new(1.0, ACTIVE_BORDER))
+            .stroke(Stroke::new(1.0_f32, ACTIVE_BORDER))
     } else {
         egui::Button::new(text)
     }
@@ -97,7 +97,7 @@ pub(crate) fn apply(ctx: &Context) {
         visuals.extreme_bg_color = INPUT;
         visuals.faint_bg_color = CHROME;
         visuals.selection.bg_fill = ELEVATED;
-        visuals.selection.stroke = Stroke::new(1.0, ACCENT);
+        visuals.selection.stroke = Stroke::new(1.0_f32, ACCENT);
         let widgets = &mut visuals.widgets;
         for (widget, fill, border) in [
             (&mut widgets.noninteractive, PANEL, HAIRLINE),

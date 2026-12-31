@@ -163,7 +163,7 @@ impl MetadataEditor {
             ui.push_id(word, |ui| {
                 egui::Frame::NONE
                     .fill(theme::CONTROL)
-                    .stroke(egui::Stroke::new(1.0, theme::CONTROL_BORDER))
+                    .stroke(egui::Stroke::new(1.0_f32, theme::CONTROL_BORDER))
                     .corner_radius(5)
                     .inner_margin(egui::Margin::symmetric(4, 1))
                     .show(ui, |ui| {

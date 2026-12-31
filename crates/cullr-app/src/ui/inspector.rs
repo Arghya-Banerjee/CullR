@@ -105,7 +105,7 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
             painter.add(Shape::mesh(mesh));
             painter.add(Shape::line(
                 (0..bins.len()).map(|index| point(bins, index)).collect(),
-                Stroke::new(1.0, color.gamma_multiply(0.7)),
+                Stroke::new(1.0_f32, color.gamma_multiply(0.7)),
             ));
         }
     }

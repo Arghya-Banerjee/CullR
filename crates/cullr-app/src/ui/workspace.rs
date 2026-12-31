@@ -146,7 +146,7 @@ pub(crate) fn toolbar(
                         ui.separator();
                         if let Some(rating) = Frame::NONE
                             .fill(theme::INPUT)
-                            .stroke(Stroke::new(1.0, theme::CONTROL_BORDER))
+                            .stroke(Stroke::new(1.0_f32, theme::CONTROL_BORDER))
                             .corner_radius(6)
                             .inner_margin(egui::Margin::symmetric(4, 4))
                             .show(ui, |ui| stars_input(ui, rating, "Set star rating"))
@@ -177,7 +177,7 @@ pub(crate) fn toolbar(
                 let mut auto = egui::Button::new(auto_label.size(11.5))
                     .min_size(vec2(if compact { 53.0 } else { 96.0 }, 26.0));
                 if *auto_advance {
-                    auto = auto.fill(theme::PICK_WELL).stroke(Stroke::new(1.0, theme::PICK_BORDER));
+                    auto = auto.fill(theme::PICK_WELL).stroke(Stroke::new(1.0_f32, theme::PICK_BORDER));
                 }
                 if ui.add(auto).on_hover_text("Auto-advance").clicked() {
                     *auto_advance = !*auto_advance;

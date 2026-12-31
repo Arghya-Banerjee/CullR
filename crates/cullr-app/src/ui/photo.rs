@@ -277,7 +277,7 @@ fn strip_tile(
         texture.paint_rounded(painter, fit(bounds.shrink(1.0), texture.pixels), alpha);
     }
     let (width, border) = if active {
-        (2.0, theme::ACCENT)
+        (2.0_f32, theme::ACCENT)
     } else if hovered || selected {
         (1.0, theme::SECTION)
     } else {
@@ -479,7 +479,7 @@ fn paint_stars(
         } else {
             painter.add(Shape::closed_line(
                 points.to_vec(),
-                Stroke::new(1.0, outline.gamma_multiply(alpha)),
+                Stroke::new(1.0_f32, outline.gamma_multiply(alpha)),
             ));
         }
     }

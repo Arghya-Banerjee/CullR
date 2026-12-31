@@ -11,15 +11,15 @@ use crate::{theme, ui::photo};
 
 pub(crate) fn surface(p: &Painter, rect: Rect, radius: u8, fill: Color32, border: Color32) {
     p.rect_filled(rect, radius, fill);
-    p.rect_stroke(rect, radius, Stroke::new(1.0, border), StrokeKind::Inside);
+    p.rect_stroke(rect, radius, Stroke::new(1.0_f32, border), StrokeKind::Inside);
 }
 
 pub(crate) fn bottom_rule(ui: &Ui, bounds: Rect) {
-    ui.painter().hline(bounds.x_range(), bounds.bottom() - 0.5, Stroke::new(1.0, theme::HAIRLINE));
+    ui.painter().hline(bounds.x_range(), bounds.bottom() - 0.5, Stroke::new(1.0_f32, theme::HAIRLINE));
 }
 
 pub(crate) fn top_rule(ui: &Ui, bounds: Rect) {
-    ui.painter().hline(bounds.x_range(), bounds.top() + 0.5, Stroke::new(1.0, theme::HAIRLINE));
+    ui.painter().hline(bounds.x_range(), bounds.top() + 0.5, Stroke::new(1.0_f32, theme::HAIRLINE));
 }
 
 pub(crate) fn section(title: &str) -> RichText {
@@ -50,7 +50,7 @@ pub(crate) fn segment(ui: &mut Ui, rect: Rect, label: &str, active: bool) -> Res
 
 pub(crate) fn folder(painter: &Painter, center: Pos2) {
     let body = Rect::from_center_size(center + vec2(0.0, 1.0), vec2(13.0, 8.0));
-    let stroke = Stroke::new(1.0, theme::SECTION);
+    let stroke = Stroke::new(1.0_f32, theme::SECTION);
     painter.rect_stroke(body, 1, stroke, StrokeKind::Inside);
     painter.line_segment(
         [body.left_top() - vec2(0.0, 2.0), body.left_top() + vec2(5.0, -2.0)],
@@ -75,7 +75,7 @@ pub(crate) fn dot(
         ui.painter().circle_stroke(
             rect.center(),
             diameter / 2.0 + 3.0,
-            Stroke::new(if active { 2.0 } else { 1.0 }, theme::PRIMARY),
+            Stroke::new(if active { 2.0_f32 } else { 1.0 }, theme::PRIMARY),
         );
     }
     response.on_hover_text(name)
@@ -138,10 +138,10 @@ pub(crate) fn size_slider(
     painter.circle_filled(knob, 6.5, theme::PRIMARY);
     for (x, size) in [(row.left() + 6.0, 9.0), (row.right() - 8.0, 14.0)] {
         let icon = Rect::from_center_size(pos2(x, y), vec2(size, size * 0.75));
-        painter.rect_stroke(icon, 1, Stroke::new(1.0, theme::SECTION), StrokeKind::Inside);
+        painter.rect_stroke(icon, 1, Stroke::new(1.0_f32, theme::SECTION), StrokeKind::Inside);
         painter.line_segment(
             [icon.left_bottom() + vec2(2.0, -2.0), icon.center()],
-            Stroke::new(1.0, theme::SECTION),
+            Stroke::new(1.0_f32, theme::SECTION),
         );
     }
 }
