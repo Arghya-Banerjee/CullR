@@ -37,10 +37,10 @@ impl CullrApp {
     fn event(&mut self, event: Event) {
         match event {
             Event::FolderOpened { session, root } => {
-                if self.requested.as_ref().is_some_and(|path| path != &root) {
+                let Some(open) = self.opening.acknowledge() else {
                     return;
-                }
-                self.requested = None;
+                };
+                self.select_after_open = open.select;
                 self.config.files.remember_folder(&root);
                 if self.session.id.is_some() {
                     self.banner = None;

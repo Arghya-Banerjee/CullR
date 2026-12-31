@@ -226,10 +226,8 @@ impl CullrApp {
         }
         if let Some(folder) = actions.open {
             self.open(Open { folder, select: None });
-        } else if actions.rescan && let Some(folder) = self.session.root.clone() {
-            let select = self.session.selection.active()
-                .and_then(|id| self.session.catalog.entry(id)).map(|entry| entry.path.clone());
-            self.open(Open { folder, select });
+        } else if actions.rescan && let Some(request) = self.folder_to_reload() {
+            self.open(request);
         }
     }
 }

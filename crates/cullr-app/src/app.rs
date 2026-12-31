@@ -25,13 +25,11 @@ use crate::{
 mod actions;
 mod events;
 mod exit;
+mod opening;
 mod pro;
 mod shell;
 
-struct Open {
-    folder: PathBuf,
-    select: Option<PathBuf>,
-}
+use opening::{Open, Opening};
 
 pub(crate) struct CullrApp {
     pub(crate) title_icon: Option<egui::TextureHandle>,
@@ -58,7 +56,7 @@ pub(crate) struct CullrApp {
     helpers: Vec<std::thread::JoinHandle<()>>,
     open_sender: Sender<Open>,
     open_receiver: Receiver<Open>,
-    requested: Option<PathBuf>,
+    opening: Opening,
     select_after_open: Option<PathBuf>,
     banner: Option<String>,
     codec_notice: bool,
@@ -121,7 +119,7 @@ impl CullrApp {
             helpers: Vec::new(),
             open_sender,
             open_receiver,
-            requested,
+            opening: Opening::new(requested),
             select_after_open: None,
             banner,
             codec_notice: false,

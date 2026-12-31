@@ -52,6 +52,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Fixed
 
+- Show thumbnails when a visible request joins an in-progress disk-cache warmup.
+- Apply Include Subfolders to the latest folder during a switch or reload.
 - Fix a UI freeze when clicking Folders section and group headers.
 - Restore the desktop build by fixing the safe-delete dialog's drive lookup.
 - Add a one-shot Folders refresh for drives and expanded directories.
