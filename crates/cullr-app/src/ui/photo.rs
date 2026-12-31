@@ -142,7 +142,10 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
     } = options;
     let strip = options.strip.is_some();
     let survey = matches!(options.strip, Some(StripMode::Survey));
-    let draggable = matches!(options.strip, Some(StripMode::Compare(_) | StripMode::Survey));
+    let draggable = matches!(
+        options.strip,
+        Some(StripMode::Compare(_) | StripMode::Survey)
+    );
     let mut shown = Shown {
         visible: Vec::new(),
         overscan: Vec::new(),
@@ -266,7 +269,11 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
         }
         if keep_active
             && let Some(index) = session
-                .active(if survey { ViewMode::Survey } else { ViewMode::Grid })
+                .active(if survey {
+                    ViewMode::Survey
+                } else {
+                    ViewMode::Grid
+                })
                 .and_then(|id| session.view.iter().position(|&item| item == id))
         {
             let bounds = geometry.cell(rect.min, index);

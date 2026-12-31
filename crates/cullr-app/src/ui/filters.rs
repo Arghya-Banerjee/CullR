@@ -1,7 +1,8 @@
 //! Composable filters and sort controls.
 
 use cullr_core::{
-    ColorLabel, Filter, FormatClass, PickStatus, Rating, RatingOp, SortDirection, SortKey, ViewQuery,
+    ColorLabel, Filter, FormatClass, PickStatus, Rating, RatingOp, SortDirection, SortKey,
+    ViewQuery,
 };
 use egui::{Align, Align2, ComboBox, FontId, Layout, Rect, RichText, Sense, Stroke, Ui, vec2};
 
@@ -185,7 +186,10 @@ fn rating_filter(ui: &mut Ui, filter: &mut Filter) {
                 .width(54.0)
                 .show_ui(ui, |ui| {
                     for value in [RatingOp::Exactly, RatingOp::AtMost, RatingOp::AtLeast] {
-                        if ui.selectable_value(&mut op, value, operator(value)).clicked() {
+                        if ui
+                            .selectable_value(&mut op, value, operator(value))
+                            .clicked()
+                        {
                             ui.close();
                         }
                     }

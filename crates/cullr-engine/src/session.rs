@@ -279,7 +279,9 @@ mod tests {
         let mut session = Session::open(id, temp.path().join("missing"), false, 1);
         let mut events = Vec::new();
 
-        let error = session.scan_initial(|event| events.push(event)).unwrap_err();
+        let error = session
+            .scan_initial(|event| events.push(event))
+            .unwrap_err();
 
         assert_eq!(error.kind(), io::ErrorKind::NotFound);
         assert!(matches!(

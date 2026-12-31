@@ -99,12 +99,9 @@ impl Bridge {
         if self.survey.as_ref() == Some(&next) {
             return;
         }
-        let (photos, focused, bucket) = next
-            .1
-            .as_ref()
-            .map_or((Vec::new(), None, None), |page| {
-                (page.photos.clone(), page.focused, Some(page.bucket))
-            });
+        let (photos, focused, bucket) = next.1.as_ref().map_or((Vec::new(), None, None), |page| {
+            (page.photos.clone(), page.focused, Some(page.bucket))
+        });
         engine.send(Command::SurveyThumbs {
             session,
             photos,

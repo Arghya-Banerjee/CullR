@@ -30,7 +30,8 @@ pub(crate) fn show(ui: &mut Ui, session: &mut Session, textures: &Textures) -> S
     let canvas = vec2(available.x, (available.y - 34.0).max(1.0));
     let mut max_columns = (canvas.x / 160.0).floor().clamp(1.0, 4.0) as usize;
     let mut max_rows = (canvas.y / 135.0).floor().clamp(1.0, 3.0) as usize;
-    if max_columns == 1 && max_rows == 1
+    if max_columns == 1
+        && max_rows == 1
         && session.survey.reference().is_some()
         && session.survey.len() > 1
     {
@@ -319,7 +320,11 @@ fn tile(ui: &Ui, rect: Rect, session: &Session, id: ImageId, texture: Option<&Te
             0.0,
             Stroke::new(
                 if focused { 2.0_f32 } else { 1.0 },
-                if reference { theme::ACCENT } else { theme::PRIMARY },
+                if reference {
+                    theme::ACCENT
+                } else {
+                    theme::PRIMARY
+                },
             ),
             StrokeKind::Inside,
         );

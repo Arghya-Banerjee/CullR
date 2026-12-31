@@ -122,7 +122,9 @@ impl CullrApp {
         self.compare_from_survey = false;
         match mode {
             ViewMode::Survey => {
-                self.session.survey.seed(&self.session.selection, &self.session.view);
+                self.session
+                    .survey
+                    .seed(&self.session.selection, &self.session.view);
             }
             ViewMode::Compare if previous == ViewMode::Survey => {
                 let Some(pair) = self.session.survey.compare_pair() else {
@@ -130,7 +132,8 @@ impl CullrApp {
                 };
                 self.compare_from_survey = true;
                 self.loupe = Viewport::default();
-                self.compare.start_pair(pair, self.session.survey.active(), self.loupe);
+                self.compare
+                    .start_pair(pair, self.session.survey.active(), self.loupe);
             }
             ViewMode::Compare => {
                 self.compare.start(
@@ -206,10 +209,14 @@ impl CullrApp {
                 self.session.survey.step(-1);
             }
             Action::GridUp if self.config.view.mode == ViewMode::Survey => {
-                self.session.survey.step(-(self.layout.columns.max(1) as isize));
+                self.session
+                    .survey
+                    .step(-(self.layout.columns.max(1) as isize));
             }
             Action::GridDown if self.config.view.mode == ViewMode::Survey => {
-                self.session.survey.step(self.layout.columns.max(1) as isize);
+                self.session
+                    .survey
+                    .step(self.layout.columns.max(1) as isize);
             }
             Action::SurveyRemove if self.config.view.mode == ViewMode::Survey => {
                 if let Some(id) = self.session.survey.active() {
