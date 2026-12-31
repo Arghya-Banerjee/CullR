@@ -157,10 +157,19 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 
 ## Desktop redesign review
 
-The remaining review passes cover the right inspector, the culling controls
-and filmstrip, and the center workspace. Verify that Grid tile captions show
-a filename, five stars, a flag, and a compact square swatch for photos with
-a standard color label. Check a long filename at the smallest Grid size.
+1. At 100%, 125%, and 150% display scaling, compare the single-row header and
+   folder tree with the approved desktop concept. Resize the window and rails
+   and confirm the view buttons, search, switches, and splitters remain usable.
+2. Drag the filmstrip between its minimum and maximum heights. Adjust its
+   thumbnail size at the right edge, collapse and expand the tray, and confirm
+   that selection and Compare markers continue to track the current view.
+3. Switch between portrait and landscape photos. Grid and Filmstrip keep their
+   gutters and preserve aspect ratio. Clicking a gutter leaves selection intact.
+4. At the smallest Grid size, check a long filename and apply a rating, flag,
+   and standard color label. Verify five stars, a flag, and a color square fit
+   the caption. Clearing the label removes the swatch.
+5. Open a folder with thousands of photos and scroll quickly in both galleries.
+   Check that photo order, keyboard navigation, and range selection are correct.
 
 ## Follow-up after the desktop redesign
 

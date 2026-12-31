@@ -49,7 +49,7 @@ The coordinator owns the current folder's index and scheduler. Each session has 
 
 ## Desktop workspace
 
-The eframe UI owns the catalog, visible order, selection and history. The bridge sends only changed navigation and visibility requests. The UI drains the engine event stream in bounded batches. Preparation of egui color images and tiled GPU uploads happens on a worker with a frame budget. Configuration writes are debounced on a separate thread and flushed at exit.
+The eframe UI owns the catalog, visible order, selection and history. Grid and Filmstrip share tile geometry for scroll extents, overscan, and hit testing, including the gutters between tiles. The bridge sends only changed navigation and visibility requests. The UI drains the engine event stream in bounded batches. Preparation of egui color images and tiled GPU uploads happens on a worker with a frame budget. Configuration writes are debounced on a separate thread and flushed at exit.
 
 ## From input to sidecar
 

@@ -88,6 +88,9 @@ pub(crate) fn title(
 
                 ui.add_space(12.0);
                 let id = Id::new("photo_search");
+                // Leave room for the window buttons and a draggable title-bar region.
+                let search_limit = (ui.available_width() - 216.0).max(150.0);
+                let search_width = (rect.width() * 0.28).clamp(150.0, 480.0).min(search_limit);
                 let query = ui
                     .add(
                         TextEdit::singleline(search)
@@ -98,7 +101,7 @@ pub(crate) fn title(
                                 left: 24,
                                 ..Margin::symmetric(6, 4)
                             })
-                            .desired_width((rect.width() * 0.28).clamp(150.0, 480.0)),
+                            .desired_width(search_width),
                     )
                     .on_hover_text("Search file names, titles, captions, and keywords");
                 let lens = pos2(query.rect.left() + 10.0, query.rect.center().y - 1.0);

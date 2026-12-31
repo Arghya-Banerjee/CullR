@@ -341,7 +341,10 @@ impl CullrApp {
 
         self.rails(ctx);
         CentralPanel::default()
-            .frame(workspace::background(theme::MATTE))
+            .frame(workspace::background(theme::MATTE).inner_margin(Margin {
+                bottom: 0,
+                ..Margin::same(8)
+            }))
             .show(ctx, |ui| {
                 if let Some(message) = &self.banner
                     && workspace::banner(ui, message)
@@ -453,16 +456,24 @@ impl CullrApp {
                     self.action(ctx, action, false);
                 }
                 if self.config.view.mode != ViewMode::Grid {
-                    ui.horizontal(|ui| {
-                        workspace::zoom_buttons(ui, &mut self.loupe);
-                        if let Some(percent) = percent {
-                            ui.small(format!("{percent:.0}%"));
-                        }
-                        if self.config.view.mode == ViewMode::Compare {
-                            ui.separator();
-                            ui.checkbox(&mut self.compare.synchronized, "Sync compare zoom");
-                        }
-                    });
+                    egui::ScrollArea::horizontal()
+                        .id_salt("zoom_controls")
+                        .auto_shrink([false, true])
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                if self.config.view.mode == ViewMode::Compare {
+                                    ui.checkbox(
+                                        &mut self.compare.synchronized,
+                                        "Sync compare zoom",
+                                    );
+                                    ui.separator();
+                                }
+                                workspace::zoom_buttons(ui, &mut self.loupe);
+                                if let Some(percent) = percent {
+                                    ui.small(format!("{percent:.0}%"));
+                                }
+                            });
+                        });
                     if self.config.view.mode == ViewMode::Compare {
                         self.compare.set_viewport(self.loupe);
                     }

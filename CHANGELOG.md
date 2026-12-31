@@ -14,6 +14,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- Separate Grid and Filmstrip photos with gutters, clarify selection, and
+  show a square color-label swatch in Grid captions.
 - Give the culling controls, filmstrip, and status distinct rows, with
   thumbnail sizing at the right edge of the filmstrip.
 - Increase header control sizes and use icon-led rows in the folder tree.

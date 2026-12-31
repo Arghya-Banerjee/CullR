@@ -12,8 +12,9 @@ use crate::{
     theme,
 };
 
-const GRID_CAPTION: f32 = 34.0;
-const STRIP_CAPTION: f32 = 16.0;
+mod geometry;
+
+use geometry::Geometry;
 
 pub(crate) struct Shown {
     pub(crate) visible: Vec<ImageId>,
@@ -31,7 +32,27 @@ pub(crate) fn grid(
     keep_active: bool,
 ) -> Shown {
     let size = size.min(ui.available_width()).max(1.0);
-    let columns = (ui.available_width() / size).floor().max(1.0) as usize;
+    let columns = geometry::columns(ui.available_width(), size);
+    if session.view.is_empty() {
+        let message = if session.root.is_none() {
+            "Open a folder to start culling"
+        } else if session.indexing {
+            "Indexing photos…"
+        } else if session.total == 0 {
+            "No supported photos in this folder"
+        } else {
+            "No photos match the current filters"
+        };
+        ui.centered_and_justified(|ui| {
+            ui.label(egui::RichText::new(message).color(theme::SECONDARY));
+        });
+        return Shown {
+            visible: Vec::new(),
+            overscan: Vec::new(),
+            columns,
+            open: false,
+        };
+    }
     gallery(
         ui,
         session,
@@ -101,18 +122,14 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
     } else {
         ScrollArea::vertical()
     };
-    let row_height = size + if strip { STRIP_CAPTION } else { GRID_CAPTION };
+    let geometry = Geometry::new(size, columns, strip);
     let groups = if strip {
         session.view.len()
     } else {
         session.view.len().div_ceil(columns)
     };
-    let step = if strip { size } else { row_height };
-    let total = if strip {
-        vec2(size * groups as f32, row_height)
-    } else {
-        vec2(size * columns as f32, row_height * groups as f32)
-    };
+    let step = geometry.step();
+    let total = geometry.extent(groups);
     let mut click = None;
 
     axis.id_salt(if strip {
@@ -146,10 +163,11 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
                 } else {
                     shown.overscan.push(id);
                 }
-                let bounds = cell(rect.min, index, columns, size, row_height, strip);
+                let bounds = geometry.cell(rect.min, index);
                 tile(
                     ui.painter(),
                     bounds,
+                    geometry.image_height,
                     &options,
                     session,
                     id,
@@ -186,28 +204,21 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
                 .active()
                 .and_then(|id| session.view.iter().position(|&item| item == id))
         {
-            let bounds = cell(rect.min, index, columns, size, row_height, strip);
+            let bounds = geometry.cell(rect.min, index);
             if !ui.clip_rect().contains_rect(bounds) {
                 ui.scroll_to_rect(bounds, Some(Align::Center));
             }
         }
         if (response.clicked() || response.double_clicked())
             && let Some(pointer) = response.interact_pointer_pos()
+            && let Some(index) = geometry.index_at(rect.min, pointer)
+            && let Some(&id) = session.view.get(index)
         {
-            let x = ((pointer.x - rect.left()) / size).max(0.0) as usize;
-            let y = ((pointer.y - rect.top()) / row_height).max(0.0) as usize;
-            let index = if strip {
-                x
-            } else {
-                y * columns + x.min(columns - 1)
-            };
-            if let Some(&id) = session.view.get(index) {
-                click = Some((
-                    id,
-                    response.double_clicked(),
-                    ui.input(|input| input.modifiers),
-                ));
-            }
+            click = Some((
+                id,
+                response.double_clicked(),
+                ui.input(|input| input.modifiers),
+            ));
         }
     });
     if let Some((id, double, modifiers)) = click {
@@ -223,28 +234,10 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
     shown
 }
 
-fn cell(
-    origin: Pos2,
-    index: usize,
-    columns: usize,
-    size: f32,
-    row_height: f32,
-    strip: bool,
-) -> Rect {
-    let (x, y) = if strip {
-        (index, 0)
-    } else {
-        (index % columns, index / columns)
-    };
-    Rect::from_min_size(
-        origin + vec2(size * x as f32, row_height * y as f32),
-        vec2(size, row_height),
-    )
-}
-
 fn tile(
     painter: &Painter,
-    rect: Rect,
+    tile: Rect,
+    image_height: f32,
     gallery: &Gallery,
     session: &Session,
     id: ImageId,
@@ -263,11 +256,7 @@ fn tile(
     } else {
         1.0
     };
-    let tile = rect.shrink(1.0);
-    let frame = Rect::from_min_max(
-        tile.min,
-        pos2(tile.right(), tile.top() + gallery.size - 2.0),
-    );
+    let frame = Rect::from_min_max(tile.min, pos2(tile.right(), tile.top() + image_height));
     painter.rect_filled(
         tile,
         0.0,
@@ -294,49 +283,70 @@ fn tile(
             Align2::CENTER_CENTER,
         );
     }
-    let caption = Rect::from_min_max(pos2(tile.left() + 4.0, frame.bottom()), tile.max);
-    if !gallery.strip {
-        let name = Rect::from_min_size(caption.min, vec2((caption.width() - 4.0).max(1.0), 17.0));
+    let caption = Rect::from_min_max(pos2(tile.left() + 5.0, frame.bottom()), tile.max);
+    let caption_painter = painter.with_clip_rect(caption);
+    let swatch = match &metadata.label {
+        Label::Color(color) => Some(theme::label(*color).gamma_multiply(alpha)),
+        _ => None,
+    };
+    let stars_y = caption.bottom() - if gallery.strip { 14.0 } else { 19.0 };
+    let stars_rect = Rect::from_min_size(
+        pos2(caption.left(), stars_y),
+        vec2((caption.width() - 30.0).clamp(1.0, 72.0), 13.0),
+    );
+    stars(&caption_painter, stars_rect, metadata.rating, alpha);
+    let marker_y = stars_rect.center().y;
+    if gallery.strip {
+        if metadata.pick != PickStatus::Unflagged {
+            flag(
+                &caption_painter,
+                pos2(caption.right() - 13.0, marker_y),
+                metadata.pick,
+                alpha,
+            );
+        }
+    } else {
+        let paired = session.query.grouped && entry.companion.is_some() && caption.width() >= 136.0;
+        let name_width = (caption.width() - if paired { 60.0 } else { 5.0 }).max(1.0);
         clipped_text(
-            painter,
-            name,
+            &caption_painter,
+            Rect::from_min_size(caption.min, vec2(name_width, 21.0)),
             &entry.file_name,
-            if active {
-                theme::PRIMARY
-            } else {
-                theme::SECONDARY
-            },
+            theme::PRIMARY,
             Align2::LEFT_CENTER,
         );
-        if session.query.grouped && entry.companion.is_some() && caption.width() >= 96.0 {
-            painter.text(
-                pos2(caption.right() - 4.0, caption.bottom() - 8.0),
+        if paired {
+            caption_painter.text(
+                pos2(caption.right() - 6.0, caption.top() + 10.5),
                 Align2::RIGHT_CENTER,
                 "RAW+JPG",
-                FontId::proportional(9.0),
+                FontId::proportional(10.0),
                 theme::SECONDARY,
             );
         }
+        let flag_x = caption.right() - if swatch.is_some() { 29.0 } else { 15.0 };
+        flag(&caption_painter, pos2(flag_x, marker_y), metadata.pick, alpha);
+        if let Some(color) = swatch {
+            caption_painter.rect_filled(
+                Rect::from_center_size(pos2(caption.right() - 11.0, marker_y), vec2(9.0, 9.0)),
+                0.0,
+                color,
+            );
+        }
     }
-    let stars_rect = Rect::from_min_size(
-        pos2(caption.left(), caption.bottom() - 14.0),
-        vec2(60.0, 12.0),
-    );
-    stars(painter, stars_rect, metadata.rating, alpha);
-    let flag_start = pos2(stars_rect.right() + 5.0, stars_rect.center().y);
-    flag(painter, flag_start, metadata.pick, alpha);
-    if let Label::Color(color) = &metadata.label {
-        let bar = Rect::from_min_max(pos2(tile.left(), tile.bottom() - 3.0), tile.max);
-        painter.rect_filled(bar, 0.0, theme::label(*color).gamma_multiply(alpha));
+    if let Some(color) = swatch {
+        let bar_height = if gallery.strip { 3.0 } else { 1.0 };
+        let bar = Rect::from_min_max(pos2(tile.left(), tile.bottom() - bar_height), tile.max);
+        painter.rect_filled(bar, 0.0, color);
     }
-    if active {
-        painter.rect_stroke(
-            tile,
-            0.0,
-            Stroke::new(1.0_f32, theme::PRIMARY),
-            StrokeKind::Inside,
-        );
-    }
+    let (width, border) = if active {
+        (2.0_f32, theme::PRIMARY)
+    } else if selected {
+        (1.0_f32, theme::SECONDARY)
+    } else {
+        (1.0_f32, theme::HAIRLINE)
+    };
+    painter.rect_stroke(tile, 0.0, Stroke::new(width, border), StrokeKind::Inside);
 }
 
 pub(crate) fn clipped_text(
@@ -418,10 +428,14 @@ pub(crate) fn stars(painter: &Painter, bounds: Rect, rating: Rating, alpha: f32)
 }
 
 fn flag(painter: &Painter, origin: Pos2, value: PickStatus, alpha: f32) {
-    if value == PickStatus::Unflagged {
-        return;
-    }
-    let stroke = Stroke::new(1.0_f32, theme::PRIMARY.gamma_multiply(alpha));
+    let color = if value == PickStatus::Picked {
+        theme::GREEN
+    } else if value == PickStatus::Rejected {
+        theme::RED
+    } else {
+        theme::SECONDARY
+    };
+    let stroke = Stroke::new(1.0_f32, color.gamma_multiply(alpha));
     painter.line_segment([origin + vec2(0.0, -5.0), origin + vec2(0.0, 5.0)], stroke);
     painter.line_segment([origin + vec2(0.0, -5.0), origin + vec2(7.0, -3.0)], stroke);
     painter.line_segment([origin + vec2(7.0, -3.0), origin + vec2(0.0, 0.0)], stroke);
