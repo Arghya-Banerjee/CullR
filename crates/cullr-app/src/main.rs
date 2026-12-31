@@ -13,6 +13,7 @@ mod app;
 mod bootstrap;
 mod bridge;
 mod icon;
+mod icons;
 mod input;
 mod paths;
 mod persist;
@@ -76,23 +77,28 @@ fn main() -> anyhow::Result<()> {
             group_raw_jpeg: config.files.group_raw_jpeg,
         });
     }
-    let options = bootstrap::options(&config.window);
+    let icon = icon::load();
+    let title_icon = icon.as_ref().map(|icon| {
+        egui::ColorImage::from_rgba_unmultiplied(
+            [icon.width as usize, icon.height as usize],
+            &icon.rgba,
+        )
+    });
+    let options = bootstrap::options(&config.window, icon);
     let fonts = bootstrap::read_fonts();
     eframe::run_native(
-        "Cullr",
+        "CullR",
         options,
         Box::new(move |cc| {
             *repaint.lock() = Some(cc.egui_ctx.clone());
             bootstrap::apply(&cc.egui_ctx, fonts);
-            Ok(Box::new(app::CullrApp::new(
-                config,
-                store,
-                engine,
-                events,
-                folder,
-                started,
-                &cc.egui_ctx,
-            )))
+            let mut app =
+                app::CullrApp::new(config, store, engine, events, folder, started, &cc.egui_ctx);
+            app.title_icon = title_icon.map(|image| {
+                cc.egui_ctx
+                    .load_texture("title icon", image, egui::TextureOptions::LINEAR)
+            });
+            Ok(Box::new(app))
         }),
     )
     .map_err(|error| anyhow::anyhow!("{error}"))

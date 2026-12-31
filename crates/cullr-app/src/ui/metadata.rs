@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashSet};
 use cullr_core::{Catalog, Edit, ImageId, LibraryMetadata, edit};
 use egui::{Key, Modifiers, RichText, TextEdit, Ui};
 
-use crate::{state::session::Session, theme};
+use crate::{icons, state::session::Session, theme, ui::widgets};
 
 #[derive(Clone, Copy)]
 enum Field {
@@ -88,6 +88,12 @@ impl MetadataEditor {
             self.suggestion = 0;
         }
         if targets.is_empty() {
+            ui.separator();
+            if widgets::section_header(ui, "METADATA", true, None).open {
+                ui.small("Select a photo to edit metadata");
+            }
+            ui.separator();
+            widgets::section_header(ui, "KEYWORDS", true, None);
             return edits;
         }
         for (draft, field) in self.drafts.iter_mut().zip(FIELDS) {
@@ -102,77 +108,81 @@ impl MetadataEditor {
                 draft.text = value.unwrap_or_default().to_owned();
             }
         }
-        egui::CollapsingHeader::new("Metadata")
-            .default_open(true)
-            .show(ui, |ui| {
-                for index in 0..2 {
-                    edits.extend(field_ui(
-                        ui,
-                        FIELDS[index],
-                        &mut self.drafts[index],
-                        &session.catalog,
-                        targets,
-                    ));
+        ui.separator();
+        if widgets::section_header(ui, "METADATA", true, None).open {
+            for (field, draft) in FIELDS[..2].iter().zip(&mut self.drafts[..2]) {
+                edits.extend(field_ui(ui, *field, draft, &session.catalog, targets));
+            }
+            if widgets::section_header(ui, "More", false, None).open {
+                for (field, draft) in FIELDS[2..].iter().zip(&mut self.drafts[2..]) {
+                    edits.extend(field_ui(ui, *field, draft, &session.catalog, targets));
                 }
-                egui::CollapsingHeader::new("More").show(ui, |ui| {
-                    for index in 2..4 {
-                        edits.extend(field_ui(
-                            ui,
-                            FIELDS[index],
-                            &mut self.drafts[index],
-                            &session.catalog,
-                            targets,
-                        ));
-                    }
-                });
-            });
-        egui::CollapsingHeader::new("Keywords")
-            .default_open(true)
-            .show(ui, |ui| {
-                self.chips(ui, &session.catalog, targets, &mut edits);
-                if let Some(added) = self.keyword_field(ui, &session.catalog, recent) {
-                    edits.extend(edit::add_keywords(&session.catalog, targets, &added));
-                    for keyword in added.into_iter().rev() {
-                        recent.retain(|existing| existing.to_lowercase() != keyword.to_lowercase());
-                        recent.insert(0, keyword);
-                    }
-                    recent.truncate(200);
+            }
+        }
+        ui.separator();
+        if widgets::section_header(ui, "KEYWORDS", true, None).open {
+            let added = ui
+                .horizontal_wrapped(|ui| {
+                    self.chips(ui, &session.catalog, targets, &mut edits);
+                    ui.vertical(|ui| self.keyword_field(ui, &session.catalog, recent))
+                        .inner
+                })
+                .inner;
+            if let Some(added) = added {
+                edits.extend(edit::add_keywords(&session.catalog, targets, &added));
+                for keyword in added.into_iter().rev() {
+                    recent.retain(|existing| existing.to_lowercase() != keyword.to_lowercase());
+                    recent.insert(0, keyword);
                 }
-            });
+                recent.truncate(200);
+            }
+        }
         edits
     }
 
     fn chips(&self, ui: &mut Ui, catalog: &Catalog, targets: &[ImageId], edits: &mut Vec<Edit>) {
         let words = union(targets.iter().filter_map(|&id| catalog.metadata(id)));
-        ui.horizontal_wrapped(|ui| {
-            for (word, count) in words.values() {
-                ui.push_id(word, |ui| {
-                    let partial = *count < targets.len();
-                    if partial {
-                        if ui
-                            .button(RichText::new(word).color(theme::SECONDARY))
-                            .on_hover_text("Partial · click to apply to all")
+        for (word, count) in words.values() {
+            ui.push_id(word, |ui| {
+                egui::Frame::NONE
+                    .fill(theme::KEYWORD_SURFACE)
+                    .stroke(egui::Stroke::new(1.0_f32, theme::ACTION_BORDER))
+                    .corner_radius(6)
+                    .inner_margin(egui::Margin::symmetric(4, 1))
+                    .show(ui, |ui| {
+                        ui.horizontal_centered(|ui| {
+                            ui.spacing_mut().item_spacing.x = 3.0;
+                            let partial = *count < targets.len();
+                            if partial {
+                                if ui
+                                    .button(RichText::new(word).size(11.5).color(theme::SECONDARY))
+                                    .on_hover_text("Partial · click to apply to all")
+                                    .clicked()
+                                {
+                                    edits.extend(edit::add_keywords(
+                                        catalog,
+                                        targets,
+                                        std::slice::from_ref(word),
+                                    ));
+                                }
+                            } else {
+                                ui.label(RichText::new(word).size(11.5));
+                            }
+                            if widgets::icon_button(
+                                ui,
+                                egui::vec2(20.0, 22.0),
+                                icons::draw_win_close,
+                                "Remove keyword",
+                            )
+                            .on_hover_text(format!("Remove {word}"))
                             .clicked()
-                        {
-                            edits.extend(edit::add_keywords(
-                                catalog,
-                                targets,
-                                std::slice::from_ref(word),
-                            ));
-                        }
-                    } else {
-                        ui.label(word);
-                    }
-                    if ui
-                        .small_button("×")
-                        .on_hover_text(format!("Remove {word}"))
-                        .clicked()
-                    {
-                        edits.extend(edit::remove_keyword(catalog, targets, word));
-                    }
-                });
-            }
-        });
+                            {
+                                edits.extend(edit::remove_keyword(catalog, targets, word));
+                            }
+                        });
+                    });
+            });
+        }
     }
 
     fn keyword_field(
@@ -204,11 +214,38 @@ impl MetadataEditor {
                 }
             });
         }
-        let response = ui.add(
-            TextEdit::singleline(&mut self.keyword)
-                .id(id)
-                .hint_text("Add keyword…"),
-        );
+        let border = if previously_focused {
+            theme::ACCENT
+        } else {
+            theme::ACTION_BORDER
+        };
+        let response = egui::Frame::NONE
+            .fill(theme::KEYWORD_SURFACE)
+            .stroke(egui::Stroke::new(1.0_f32, border))
+            .corner_radius(6)
+            .inner_margin(egui::Margin::symmetric(7, 3))
+            .show(ui, |ui| {
+                ui.horizontal_centered(|ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    let (icon, _) =
+                        ui.allocate_exact_size(egui::vec2(12.0, 18.0), egui::Sense::hover());
+                    icons::draw_plus(
+                        ui.painter(),
+                        widgets::icon_rect(icon.center(), 12.0),
+                        theme::SECTION,
+                    );
+                    ui.add(
+                        TextEdit::singleline(&mut self.keyword)
+                            .id(id)
+                            .hint_text(RichText::new("Add keyword").color(theme::SECONDARY))
+                            .frame(false)
+                            .margin(egui::Margin::ZERO)
+                            .desired_width(90.0),
+                    )
+                })
+                .inner
+            })
+            .inner;
         if response.changed() {
             self.suggestion = 0;
             self.show_suggestions = !self.keyword.contains(',');
@@ -267,22 +304,47 @@ fn field_ui(
     catalog: &Catalog,
     targets: &[ImageId],
 ) -> Option<Edit> {
-    ui.label(field.caption());
-    let hint = if draft.mixed { "Mixed" } else { "" };
+    ui.label(
+        RichText::new(field.caption())
+            .size(12.5)
+            .color(theme::FIELD_LABEL),
+    );
+    let hint = if draft.mixed {
+        "Mixed values"
+    } else {
+        match field {
+            Field::Title => "Enter title",
+            Field::Caption => "Enter caption",
+            Field::Creator | Field::Copyright => "",
+        }
+    };
+    let hint = RichText::new(hint).color(theme::MUTED);
+    let margin = egui::Margin::symmetric(8, 7);
     let response = if matches!(field, Field::Caption) {
-        egui::ScrollArea::vertical()
-            .id_salt("caption")
-            .max_height(84.0)
-            .show(ui, |ui| {
-                ui.add(
+        widgets::scroll(
+            ui,
+            egui::ScrollArea::vertical()
+                .id_salt("caption")
+                .max_height(76.0),
+            |ui| {
+                ui.add_sized(
+                    egui::vec2(ui.available_width(), 76.0),
                     TextEdit::multiline(&mut draft.text)
                         .hint_text(hint)
-                        .desired_rows(2),
+                        .desired_width(f32::INFINITY)
+                        .desired_rows(4)
+                        .margin(margin),
                 )
-            })
-            .inner
+            },
+        )
     } else {
-        ui.add(TextEdit::singleline(&mut draft.text).hint_text(hint))
+        ui.add_sized(
+            egui::vec2(ui.available_width(), 30.0),
+            TextEdit::singleline(&mut draft.text)
+                .margin(margin)
+                .hint_text(hint)
+                .desired_width(f32::INFINITY),
+        )
     };
     draft.dirty |= response.changed();
     let commit = response.lost_focus()

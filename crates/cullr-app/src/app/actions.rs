@@ -79,15 +79,28 @@ impl CullrApp {
     }
 
     pub(super) fn open(&mut self, request: Open) {
-        let Open { folder, select } = request;
-        self.requested = Some(folder.clone());
-        self.select_after_open = select;
-        self.config.files.remember_folder(&folder);
+        let path = request.folder.clone();
+        self.config.files.remember_folder(&path);
+        self.opening.request(request);
         self.send(Command::OpenFolder {
-            path: folder,
+            path,
             include_subfolders: self.config.files.include_subfolders,
             group_raw_jpeg: self.config.files.group_raw_jpeg,
         });
+    }
+
+    pub(super) fn folder_to_reload(&self) -> Option<Open> {
+        self.opening.latest().cloned().or_else(|| {
+            let folder = self.session.root.clone()?;
+            let select = self.select_after_open.clone().or_else(|| {
+                self.session
+                    .selection
+                    .active()
+                    .and_then(|id| self.session.catalog.entry(id))
+                    .map(|entry| entry.path.clone())
+            });
+            Some(Open { folder, select })
+        })
     }
 
     pub(super) fn set_mode(&mut self, mode: ViewMode) {
@@ -228,7 +241,7 @@ impl CullrApp {
                         .saturating_add_signed(change / 2)
                         .clamp(
                             48,
-                            self.config.ui.filmstrip_height.saturating_sub(36).max(48),
+                            super::layout::filmstrip_thumb_max(self.config.ui.filmstrip_height),
                         );
                 }
             }
@@ -262,6 +275,13 @@ impl CullrApp {
         let Some(session) = self.session.id else {
             return;
         };
+        if edit
+            .changes
+            .iter()
+            .any(|change| change.field == cullr_core::MetadataField::Rating)
+        {
+            self.session.mark_rating_counts_dirty();
+        }
         if self.session.should_rebuild_edit(edit) {
             self.session.mark_dirty();
         }

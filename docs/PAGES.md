@@ -1,4 +1,4 @@
-# Publishing the Cullr site
+# Publishing the CullR site
 
 The GitHub Pages source lives in `docs/`. The site hosts download instructions, the user guide, and compatibility notes. The binaries are attached to GitHub Releases, where each version has its own release notes and checksums.
 

@@ -86,7 +86,7 @@ pub(crate) fn help(ctx: &Context, keymap: &Keymap) -> bool {
     let mut close = false;
     Modal::new(Id::new("shortcut_help")).show(ctx, |ui| {
         ui.heading("Keyboard shortcuts");
-        ScrollArea::vertical().max_height(440.0).show(ui, |ui| {
+        crate::ui::widgets::scroll(ui, ScrollArea::vertical().max_height(440.0), |ui| {
             for (group, commands) in groups {
                 ui.strong(group);
                 egui::Grid::new(group).striped(false).show(ui, |ui| {

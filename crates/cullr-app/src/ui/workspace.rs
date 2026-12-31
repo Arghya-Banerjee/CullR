@@ -1,17 +1,19 @@
 //! Loupe, culling toolbar, read-only photo info and status.
 
-use cullr_core::{Action, ColorLabel, Label, LibraryMetadata, PickStatus, Rating, ViewMode};
-use egui::{Align, Align2, Color32, FontId, Frame, Layout, Rect, RichText, Sense, Ui, vec2};
+use egui::{Align, Align2, FontId, Frame, Layout, Rect, RichText, Sense, Ui, vec2};
 
 use crate::{
+    icons,
     state::{
         session::Session,
         viewport::{Viewport, Zoom},
     },
     textures::Texture,
     theme,
-    ui::photo::stars_input,
+    ui::widgets,
 };
+
+pub(crate) mod toolbar;
 
 pub(crate) fn loupe(
     ui: &mut Ui,
@@ -76,56 +78,6 @@ pub(crate) fn loupe(
     area
 }
 
-pub(crate) fn toolbar(
-    ui: &mut Ui,
-    mode: ViewMode,
-    metadata: Option<&LibraryMetadata>,
-    auto_advance: &mut bool,
-    viewport: &mut Viewport,
-    percent: Option<f32>,
-) -> Option<Action> {
-    let rating = metadata.map_or(Rating::ZERO, |meta| meta.rating);
-    let pick = metadata.map_or(PickStatus::Unflagged, |meta| meta.pick);
-    let label = metadata.and_then(|meta| match &meta.label {
-        Label::Color(color) => Some(*color),
-        _ => None,
-    });
-    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-        let mut action = stars_input(ui, rating, "Set star rating").map(Action::SetRating);
-        ui.separator();
-        for (flag, text, command) in [
-            (PickStatus::Picked, "Pick", Action::Pick),
-            (PickStatus::Rejected, "Reject", Action::Reject),
-            (PickStatus::Unflagged, "Unflag", Action::Unflag),
-        ] {
-            if ui.selectable_label(pick == flag, text).clicked() {
-                action = Some(command);
-            }
-        }
-        ui.separator();
-        for color in ColorLabel::ALL {
-            let swatch = RichText::new("■").color(theme::label(color)).size(13.0);
-            if ui
-                .selectable_label(label == Some(color), swatch)
-                .on_hover_text(color.lightroom_name())
-                .clicked()
-            {
-                action = Some(Action::ToggleLabel(color));
-            }
-        }
-        ui.separator();
-        ui.checkbox(auto_advance, "Auto-advance");
-        if matches!(mode, ViewMode::Loupe | ViewMode::Compare) {
-            zoom_buttons(ui, viewport);
-            if let Some(percent) = percent {
-                ui.label(RichText::new(format!("{percent:.0}%")).color(theme::SECONDARY));
-            }
-        }
-        action
-    })
-    .inner
-}
-
 pub(crate) fn zoom_buttons(ui: &mut Ui, viewport: &mut Viewport) {
     for (zoom, label) in [(Zoom::Fit, "Fit"), (Zoom::Fill, "Fill"), (Zoom::One, "1:1")] {
         ui.selectable_value(&mut viewport.zoom, zoom, label);
@@ -138,55 +90,77 @@ pub(crate) fn info(ui: &mut Ui, session: &Session) {
         .active()
         .and_then(|id| session.catalog.entry(id))
     else {
+        ui.small("Select a photo to see file details");
         return;
     };
-    ui.label(RichText::new(&entry.file_name).strong());
-    row(ui, "Format", &format!("{:?}", entry.format));
-    row(
-        ui,
-        "File size",
-        &format!("{:.1} MB", entry.size as f64 / 1_000_000.0),
+    ui.add(
+        egui::Label::new(RichText::new(&entry.file_name).font(theme::semibold(13.5))).truncate(),
+    )
+    .on_hover_text(&entry.file_name);
+    let mut summary = format!(
+        "{:?} • {:.1} MB",
+        entry.format,
+        entry.size as f64 / 1_000_000.0
     );
-    if let Some(exif) = &entry.exif {
-        if exif.dimensions != (0, 0) {
-            row(
-                ui,
-                "Dimensions",
-                &format!("{} × {}", exif.dimensions.0, exif.dimensions.1),
-            );
-        }
-        for (key, value) in [
-            ("Make", &exif.make),
-            ("Camera", &exif.model),
-            ("Lens", &exif.lens),
-        ] {
-            if let Some(value) = value {
-                row(ui, key, value);
-            }
-        }
-        if let Some(value) = exif.focal_length_mm {
-            row(ui, "Focal length", &format!("{value:.1} mm"));
-        }
-        if let Some(value) = exif.aperture {
-            row(ui, "Aperture", &format!("f/{value:.1}"));
-        }
-        if let Some(value) = exif.exposure {
-            row(ui, "Exposure", &value.to_string());
-        }
-        if let Some(value) = exif.iso {
-            row(ui, "ISO", &value.to_string());
-        }
-        if let Some(value) = exif.capture_time {
-            row(ui, "Capture time", &value.to_string());
-        }
+    let Some(exif) = &entry.exif else {
+        ui.label(RichText::new(summary).size(11.5).color(theme::SECTION));
+        return;
+    };
+    if exif.dimensions != (0, 0) {
+        use std::fmt::Write as _;
+        let (width, height) = exif.dimensions;
+        let _ = write!(summary, " • {width} × {height}");
     }
+    ui.add(egui::Label::new(RichText::new(&summary).size(11.5).color(theme::SECTION)).truncate())
+        .on_hover_text(summary);
+    egui::Grid::new("file_camera_values")
+        .num_columns(2)
+        .spacing(vec2(8.0, 0.0))
+        .show(ui, |ui| {
+            for (key, value) in [
+                ("Make", &exif.make),
+                ("Camera", &exif.model),
+                ("Lens", &exif.lens),
+            ] {
+                if let Some(value) = value {
+                    row(ui, key, value, false);
+                }
+            }
+            if let Some(value) = exif.focal_length_mm {
+                row(ui, "Focal length", &format!("{value:.1} mm"), true);
+            }
+            if let Some(value) = exif.aperture {
+                row(ui, "Aperture", &format!("f/{value:.1}"), true);
+            }
+            if let Some(value) = exif.exposure {
+                row(ui, "Exposure", &value.to_string(), true);
+            }
+            if let Some(value) = exif.iso {
+                row(ui, "ISO", &value.to_string(), true);
+            }
+            if let Some(value) = exif.capture_time {
+                row(ui, "Capture time", &value.to_string(), true);
+            }
+        });
 }
 
-fn row(ui: &mut Ui, label: &str, value: &str) {
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(label).color(theme::SECONDARY));
-        ui.label(value);
-    });
+fn row(ui: &mut Ui, label: &str, value: &str, tabular: bool) {
+    let (column, _) = ui.allocate_exact_size(vec2(82.0, 20.0), Sense::hover());
+    widgets::paint_text(
+        ui.painter(),
+        column,
+        label,
+        FontId::proportional(12.0),
+        theme::FIELD_LABEL,
+    );
+    let font = if tabular {
+        FontId::monospace(11.5)
+    } else {
+        FontId::proportional(12.5)
+    };
+    ui.add(egui::Label::new(RichText::new(value).font(font).color(theme::EXIF_VALUE)).truncate())
+        .on_hover_text(value);
+    ui.end_row();
 }
 
 pub(crate) fn banner(ui: &mut Ui, message: &str) -> bool {
@@ -197,7 +171,13 @@ pub(crate) fn banner(ui: &mut Ui, message: &str) -> bool {
             ui.horizontal_centered(|ui| {
                 ui.label(message);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.small_button("×").clicked()
+                    widgets::icon_button(
+                        ui,
+                        vec2(24.0, 24.0),
+                        icons::draw_win_close,
+                        "Dismiss notification",
+                    )
+                    .clicked()
                 })
                 .inner
             })
@@ -206,44 +186,89 @@ pub(crate) fn banner(ui: &mut Ui, message: &str) -> bool {
         .inner
 }
 
-pub(crate) fn photo_status(ui: &mut Ui, session: &Session, pending: usize, read_only: bool) {
-    ui.horizontal_centered(|ui| {
-        if let Some(root) = &session.root {
-            let path = root.display().to_string();
-            ui.label(RichText::new(&path).color(theme::SECONDARY))
-                .on_hover_text(path);
+pub(crate) fn photo_status(
+    ui: &mut Ui,
+    session: &Session,
+    pending: usize,
+    read_only: bool,
+    failed: bool,
+) {
+    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+        let (status, color, draw): (&str, _, Option<icons::Icon>) = if read_only {
+            ("Read-only", theme::REJECT, Some(icons::draw_win_close))
+        } else if failed {
+            ("Write failed", theme::REJECT, Some(icons::draw_win_close))
+        } else if pending > 0 {
+            ("Saving…", theme::STAR, Some(icons::draw_clock))
+        } else if session.root.is_some() {
+            ("Synced", theme::PICK, Some(icons::draw_check))
+        } else {
+            ("Idle", theme::MUTED, None)
+        };
+        ui.label(RichText::new(status).size(11.5).color(color));
+        let (mark, _) = ui.allocate_exact_size(vec2(11.0, 14.0), Sense::hover());
+        if let Some(draw) = draw {
+            draw(ui.painter(), widgets::icon_rect(mark.center(), 11.0), color);
         }
-        ui.label(format!("{} photos", session.view.len()));
-        if session.view.len() < session.total
-            && session.query.filter != cullr_core::Filter::default()
-        {
-            ui.label("Filtered");
-        }
-        if session.indexing {
-            ui.label("Indexing…");
-        } else if session.loaded_metadata < session.total {
-            ui.label(format!(
-                "Reading metadata {} / {}",
-                session.loaded_metadata, session.total
-            ));
-        }
-        let selected = session.selection.selected().len();
-        if selected > 1 {
-            ui.label(format!("{selected} selected"));
-        }
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let status = if read_only {
-                "XMP read-only"
-            } else if pending > 0 {
-                "Saving…"
-            } else {
-                "XMP synced"
-            };
-            ui.label(RichText::new(status).color(theme::SECONDARY));
-        });
+        ui.label(RichText::new("XMP").size(11.5).color(theme::SECTION));
+        let width = ui.available_width().max(0.0);
+        ui.allocate_ui_with_layout(
+            vec2(width, 28.0),
+            Layout::left_to_right(Align::Center),
+            |ui| {
+                let Some(root) = &session.root else {
+                    return;
+                };
+                let path = root.display().to_string();
+                let count = format!("{} photos", session.total);
+                let detail = if session.indexing {
+                    "Indexing…".to_owned()
+                } else if session.loaded_metadata < session.total {
+                    format!(
+                        "Reading metadata {} / {}",
+                        session.loaded_metadata, session.total
+                    )
+                } else if session.view.len() != session.total {
+                    format!("{} shown", session.view.len())
+                } else {
+                    String::new()
+                };
+                ui.horizontal_centered(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    let measure = |text: &str| {
+                        ui.painter()
+                            .layout_no_wrap(
+                                text.to_owned(),
+                                FontId::proportional(11.5),
+                                theme::SECTION,
+                            )
+                            .size()
+                            .x
+                    };
+                    let count_width = measure(&count) + measure("•") + 12.0;
+                    let detail_width = if detail.is_empty() {
+                        0.0
+                    } else {
+                        measure(&detail) + 12.0
+                    };
+                    let path_width =
+                        measure(&path).min((width - count_width - detail_width).max(1.0));
+                    ui.add_sized(
+                        vec2(path_width, 16.0),
+                        egui::Label::new(RichText::new(&path).size(11.5).color(theme::SECTION))
+                            .truncate(),
+                    )
+                    .on_hover_text(path);
+                    ui.label(RichText::new("•").small().color(theme::SECTION));
+                    ui.label(RichText::new(count).size(11.5).color(theme::SECTION));
+                    if !detail.is_empty() {
+                        ui.add(
+                            egui::Label::new(RichText::new(detail).small().color(theme::MUTED))
+                                .truncate(),
+                        );
+                    }
+                });
+            },
+        );
     });
-}
-
-pub(crate) fn background(color: Color32) -> Frame {
-    Frame::NONE.fill(color)
 }

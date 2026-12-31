@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible problem in Cullr
+about: Report a reproducible problem in CullR
 ---
 
 ## What happened?
@@ -13,7 +13,7 @@ List the actions that lead to the problem. For an XMP handoff issue, describe th
 
 ## Environment
 
-- Cullr version or commit
+- CullR version or commit
 - Windows version and build
 - File extension and camera model, if relevant
 - Folder type (local, removable, or network), if relevant

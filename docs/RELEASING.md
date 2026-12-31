@@ -1,8 +1,21 @@
-# Releasing Cullr
+# Releasing CullR
 
 The release consists of a portable ZIP, a per-user Windows installer, and SHA-256 checksums. The ZIP includes the same `cullr.exe` that the installer installs.
 
-## First public release
+## Release v0.2.0
+
+| GitHub field | Value |
+| --- | --- |
+| Tag | `v0.2.0` |
+| Target | The exact commit on `main` used to build and verify the packages |
+| Release title | `Cullr v0.2.0` |
+| Release description | [Copy the v0.2.0 release notes](release-notes/v0.2.0.md) |
+| Release status | Draft until the final download assets have passed Windows QA |
+| Release assets | `Cullr-Setup-x64.exe`, `Cullr-Portable-x64.zip`, `SHA256SUMS.txt` |
+
+Merge the desktop redesign into `main` before tagging. Record the actual release date beside `[0.2.0]` in `CHANGELOG.md` when the publishing date is set. Build and verify the artifacts from the commit that will carry the tag.
+
+## First public release reference
 
 | GitHub field | Value for the first release |
 | --- | --- |
@@ -11,7 +24,7 @@ The release consists of a portable ZIP, a per-user Windows installer, and SHA-25
 | Suggested topics | `rust`, `windows`, `photography`, `photo-culling`, `raw`, `xmp` |
 | Tag | `v0.1.0` |
 | Target | The exact commit on `main` used to build and verify the packages |
-| Release title | `Cullr v0.1.0` |
+| Release title | `CullR v0.1.0` |
 | Release description | [Copy the first-release notes](release-notes/v0.1.0.md) |
 | Release status | Draft until the final download assets have passed Windows QA |
 | Release assets | `Cullr-Setup-x64.exe`, `Cullr-Portable-x64.zip`, `SHA256SUMS.txt` |
@@ -20,7 +33,7 @@ The release consists of a portable ZIP, a per-user Windows installer, and SHA-25
 
 Use Visual Studio 2022 Build Tools with **Desktop development with C++** and a Windows SDK, Rust stable 1.95 or newer with the `x86_64-pc-windows-msvc` target, [Inno Setup 6.3 or newer](https://jrsoftware.org/isdl.php), and [GitHub CLI](https://cli.github.com/) if publishing from PowerShell. Open **Developer PowerShell for VS 2022** and work from the repository root.
 
-If moving work from another machine, import the verified bundle into your local Cullr checkout. Start with a clean `main` checkout.
+If moving work from another machine, import the verified bundle into your local CullR checkout. Start with a clean `main` checkout.
 
 ```powershell
 git fetch "<path-to>\cullr.bundle" main
@@ -96,9 +109,9 @@ Create the first tag from the commit you packaged, then create a draft release. 
 
 ```powershell
 $tag = "v0.1.0"
-git tag -a $tag -m "Cullr $tag"
+git tag -a $tag -m "CullR $tag"
 git push origin $tag
-gh release create $tag "target/dist/Cullr-Portable-x64.zip" "target/dist/Cullr-Setup-x64.exe" "target/dist/SHA256SUMS.txt" --repo $repo --verify-tag --draft --title "Cullr $tag" --notes-file "docs/release-notes/v0.1.0.md"
+gh release create $tag "target/dist/Cullr-Portable-x64.zip" "target/dist/Cullr-Setup-x64.exe" "target/dist/SHA256SUMS.txt" --repo $repo --verify-tag --draft --title "CullR $tag" --notes-file "docs/release-notes/v0.1.0.md"
 gh release view $tag --repo $repo --web
 ```
 

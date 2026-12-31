@@ -1,7 +1,7 @@
 //! In-memory priority queues with deduplication and promotion.
 
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    collections::{HashMap, VecDeque},
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
@@ -56,12 +56,14 @@ impl Job {
 pub(crate) struct Scheduler {
     lanes: [VecDeque<Key>; 6],
     queued: HashMap<Key, Job>,
-    inflight: HashSet<Key>,
+    inflight: HashMap<Key, Lane>,
 }
 
 impl Scheduler {
     pub(crate) fn push(&mut self, job: Job) {
-        if self.inflight.contains(&job.key) {
+        if let Some(lane) = self.inflight.get_mut(&job.key) {
+            // A background thumbnail already decoding can serve a later visible request.
+            *lane = (*lane).min(job.lane);
             return;
         }
         match self.queued.get(&job.key) {
@@ -82,7 +84,7 @@ impl Scheduler {
                 {
                     let job = self.queued.remove(&key)?;
                     if !job.cancelled() {
-                        self.inflight.insert(key);
+                        self.inflight.insert(key, job.lane);
                         return Some(job);
                     }
                 }
@@ -99,8 +101,8 @@ impl Scheduler {
         depths
     }
 
-    pub(crate) fn finish(&mut self, key: Key) {
-        self.inflight.remove(&key);
+    pub(crate) fn finish(&mut self, job: &Job) -> Lane {
+        self.inflight.remove(&job.key).unwrap_or(job.lane)
     }
 
     pub(crate) fn cancel_session(&mut self) {
@@ -131,7 +133,7 @@ impl Scheduler {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cullr_core::{FileFormat, NewEntry};
+    use cullr_core::{FileFormat, NewEntry, ThumbBucket};
 
     fn job(id: u32, lane: Lane) -> Job {
         let id = ImageId(id);
@@ -168,6 +170,23 @@ mod tests {
         scheduler.push(job(1, Lane::Interactive));
         assert_eq!(scheduler.pop().unwrap().key.id, ImageId(0));
         assert!(scheduler.pop().is_none());
+    }
+
+    #[test]
+    fn running_cache_warmup_completes_as_a_visible_thumbnail() {
+        let mut scheduler = Scheduler::default();
+        let mut request = job(0, Lane::Background);
+        request.key.kind = Kind::Pixels(Product::Thumb(ThumbBucket::M512));
+        scheduler.push(request.clone());
+        let working = scheduler.pop().unwrap();
+        assert_eq!(working.lane, Lane::Background);
+
+        request.lane = Lane::VisibleThumb;
+        scheduler.push(request.clone());
+        request.lane = Lane::Overscan;
+        scheduler.push(request);
+        assert!(scheduler.pop().is_none());
+        assert_eq!(scheduler.finish(&working), Lane::VisibleThumb);
     }
 
     #[test]

@@ -56,9 +56,14 @@ pub(crate) fn navigator(
 }
 
 pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option<&ExifSummary>) {
-    let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), 72.0), Sense::hover());
+    let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), 100.0), Sense::hover());
     let painter = ui.painter().with_clip_rect(area);
-    painter.rect_filled(area, 0.0, theme::MATTE);
+    painter.rect_filled(area, 6, theme::INPUT);
+    let plot = area.shrink(4.0);
+    for division in 1..4_u8 {
+        let x = plot.left() + plot.width() * f32::from(division) / 4.0;
+        painter.vline(x, plot.y_range(), Stroke::new(1.0_f32, theme::CHART_RULE));
+    }
     if let Some(histogram) = histogram {
         // Label colors double as channel colors in the histogram.
         let high = [
@@ -73,23 +78,28 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
         .max()
         .unwrap_or(1)
         .max(1) as f32;
-        let point = |index: usize, count: u32| {
+        let point = |bins: &[u32; 256], index: usize| {
+            let previous = bins[index.saturating_sub(1)] as f32;
+            let current = bins[index] as f32;
+            let next = bins[(index + 1).min(255)] as f32;
+            let level = (previous + 2.0 * current + next) / (4.0 * high);
             pos2(
-                area.left() + area.width() * index as f32 / 255.0,
-                area.bottom() - area.height() * count as f32 / high,
+                plot.left() + plot.width() * index as f32 / 255.0,
+                plot.bottom() - plot.height() * level,
             )
         };
         for (bins, color) in [
+            (&histogram.luma, theme::SECONDARY),
             (&histogram.red, theme::RED),
             (&histogram.green, theme::GREEN),
             (&histogram.blue, theme::BLUE),
         ] {
             let mut mesh = Mesh::default();
-            let tint = color.gamma_multiply(0.35);
-            for (index, &count) in bins.iter().enumerate() {
-                let top = point(index, count);
+            let tint = color.gamma_multiply(0.24);
+            for index in 0..bins.len() {
+                let top = point(bins, index);
                 mesh.colored_vertex(top, tint);
-                mesh.colored_vertex(pos2(top.x, area.bottom()), tint);
+                mesh.colored_vertex(pos2(top.x, plot.bottom()), tint);
                 if index > 0 {
                     let previous = (index as u32 - 1) * 2;
                     mesh.add_triangle(previous, previous + 1, previous + 2);
@@ -97,24 +107,42 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
                 }
             }
             painter.add(Shape::mesh(mesh));
+            painter.add(Shape::line(
+                (0..bins.len()).map(|index| point(bins, index)).collect(),
+                Stroke::new(1.0_f32, color.gamma_multiply(0.7)),
+            ));
         }
-        painter.add(Shape::line(
-            histogram
-                .luma
-                .iter()
-                .enumerate()
-                .map(|(index, &count)| point(index, count))
-                .collect(),
-            Stroke::new(1.0_f32, theme::SECONDARY),
-        ));
     }
+    ui.painter().rect_stroke(
+        area,
+        6,
+        Stroke::new(1.0_f32, theme::HAIRLINE),
+        StrokeKind::Inside,
+    );
+    ui.add_space(8.0);
     if let Some(exif) = exif {
-        ui.small(exposure(exif));
+        let exposure = exposure(exif);
+        if !exposure.is_empty() {
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(&exposure)
+                        .monospace()
+                        .size(11.0)
+                        .color(theme::READOUT),
+                )
+                .truncate(),
+            )
+            .on_hover_text(exposure);
+        }
     }
+    ui.add_space(5.0);
 }
 
 fn exposure(exif: &ExifSummary) -> String {
     let mut values = Vec::new();
+    if let Some(iso) = exif.iso {
+        values.push(format!("ISO {iso}"));
+    }
     if let Some(mm) = exif.focal_length_mm {
         values.push(format!("{mm:.1} mm"));
     }
@@ -124,10 +152,7 @@ fn exposure(exif: &ExifSummary) -> String {
     if let Some(shutter) = exif.exposure {
         values.push(shutter.to_string());
     }
-    if let Some(iso) = exif.iso {
-        values.push(format!("ISO {iso}"));
-    }
-    values.join(" · ")
+    values.join(" • ")
 }
 
 pub(crate) fn overlay(painter: &Painter, area: Rect, session: &Session, id: ImageId) {

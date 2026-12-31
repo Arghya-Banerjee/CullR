@@ -9,4 +9,4 @@ Describe what you are trying to do and where the current workflow slows you down
 
 ## Proposed improvement
 
-Describe what you would like Cullr to do. Include an example if the behavior depends on the view, file format, or selection.
+Describe what you would like CullR to do. Include an example if the behavior depends on the view, file format, or selection.

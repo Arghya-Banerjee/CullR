@@ -1,31 +1,33 @@
 ---
 layout: default
 title: User guide
-description: Learn how to review photos, use culling shortcuts, and configure Cullr on Windows.
+description: Learn how to review photos, use culling shortcuts, and configure CullR on Windows.
 permalink: /guide/
 ---
 
-# Cullr user guide
+# CullR user guide
 
-Cullr is a Windows photo viewer for reviewing RAW and raster photos and saving culling decisions in XMP sidecars.
+CullR is a Windows photo viewer for reviewing RAW and raster photos and saving culling decisions in XMP sidecars.
 
 ## Open and review a folder
 
 Use **Open Folder…** or drop a folder onto the window. Dropping a photo opens its parent folder and selects the file when it is visible. The Folders rail shows pinned and recent folders and available drives. Expand a folder to see immediate child folders and their photo counts. Right-click a folder to pin it or open it in Explorer. **Include subfolders** adds photos from nested directories. **Group RAW + JPEG** shows matching files together and keeps their metadata shared.
 
+Click the circular arrows in the **Folders** header to refresh drives and expanded directories after connecting storage or changing folders outside Cullr. The title bar toggles the left sidebar, inspector, and Filmstrip.
+
 - **Grid** is the contact sheet. Click a photo to select it, use Ctrl+Click to toggle selection, or use Shift+Click to select a range. Double-click or press Enter to open the Loupe.
 - **Loupe** shows one photo. Choose Fit, Fill or 1:1, scroll to zoom around the pointer, and drag to pan. The Navigator shows the visible portion of the image.
 - **Compare** places the Select and Candidate side by side. Left and Right move the Candidate, Up swaps the photos, and clicking a pane focuses it. Sync links zoom and pan. Drag the divider to resize the panes.
-- **Filmstrip** follows the active item across views. Its thumbnail size is independent of the Grid.
+- **Filmstrip** follows the active item across views. The left sidebar footer has separate thumbnail size controls for Grid and Filmstrip.
 - The **Histogram** shows RGB and encoded luma for the display image. The File and Camera panel shows the source information and EXIF.
 
 ## Cull and filter
 
 Ratings, flags, colors, metadata and keywords apply to the Grid selection or to the active Loupe or Compare photo. **Auto-advance** moves to the following image after a single-photo culling edit. Undo and redo apply to ratings, flags, labels and library metadata. Keyword suggestions come from the folder and recent keyword history.
 
-The Filter field searches file names, titles, captions and keywords. Every search word must appear. The Filters rail combines flags, rating, colors and format. Sort by capture time, file name, rating, size or modification time. **Clear filters** also clears the search field and preserves the sort.
+The Search field searches file names, titles, captions and keywords. Every search word must appear. The Filters rail combines flags, rating, colors and format. Sort by capture time, file name, rating, size or modification time. **Clear filters** also clears the search field and preserves the sort.
 
-Select photos and press Delete to confirm a safe move. The dialog offers the Windows Recycle Bin on eligible fixed volumes and **Move to _Rejected folder** for local moves. Removable and network volumes offer the folder move. Matching RAW and JPEG companions and unshared XMP sidecars move with the photos. Cullr's Undo history covers metadata edits. Use the Windows Recycle Bin or Explorer to recover files after a move.
+Select photos and press Delete to confirm a safe move. The dialog offers the Windows Recycle Bin on eligible fixed volumes and **Move to _Rejected folder** for local moves. Removable and network volumes offer the folder move. Matching RAW and JPEG companions and unshared XMP sidecars move with the photos. CullR's Undo history covers metadata edits. Use the Windows Recycle Bin or Explorer to recover files after a move.
 
 ## Shortcuts
 
@@ -61,19 +63,19 @@ Click the purple label in the toolbar or bind it in the config. Auto-advance is 
 - Raster — JPG/JPEG, PNG, WebP, TIF/TIFF and BMP
 - HEIF family — HEIC, HEIF and AVIF
 
-Cullr writes edits to a sidecar next to the original photo. **Saving…** indicates pending writes. **XMP synced** indicates that the active queue has drained. A read-only folder shows a banner. Cullr displays decode errors in the photo workspace and reports unsaved writes at exit.
+CullR writes edits to a sidecar next to the original photo. **Saving…** indicates pending writes. **XMP synced** indicates that the active queue has drained. A read-only folder shows a banner. CullR displays decode errors in the photo workspace and reports unsaved writes at exit.
 
-The maintainer has manually checked opening and viewing photos, star ratings, and color labels in Cullr. Lightroom Classic import of Cullr-written XMP has not been verified end to end.
+The maintainer has manually checked opening and viewing photos, star ratings, and color labels in CullR. Lightroom Classic import of CullR-written XMP has not been verified end to end.
 
-For proprietary RAW files, ratings, standard color labels, title, caption and keywords are intended to travel in the XMP sidecar. Lightroom Classic generally reads embedded metadata for JPEG, TIFF, PNG, DNG and HEIC, so automatic handoff from Cullr’s sidecars should not be expected for those formats. Pick and reject flags are Cullr-only. Cullr makes field-level edits designed to preserve unrelated Camera Raw settings. See [compatibility](COMPATIBILITY.md) for expectations and limits.
+For proprietary RAW files, ratings, standard color labels, title, caption and keywords are intended to travel in the XMP sidecar. Lightroom Classic generally reads embedded metadata for JPEG, TIFF, PNG, DNG and HEIC, so automatic handoff from CullR’s sidecars should not be expected for those formats. Pick and reject flags are CullR-only. CullR makes field-level edits designed to preserve unrelated Camera Raw settings. See [compatibility](COMPATIBILITY.md) for expectations and limits.
 
 ## Configuration
 
-Settings are stored in `%APPDATA%\Cullr\config.toml`. Close Cullr before editing the file. A malformed file is backed up beside the config and defaults are loaded.
+Settings are stored in `%APPDATA%\Cullr\config.toml`. Close CullR before editing the file. A malformed file is backed up beside the config and defaults are loaded.
 
 | Section | Keys and defaults |
 |---|---|
-| `ui` | `left_rail_width = 230` (160–380), `right_rail_width = 275` (220–420), `filmstrip_height = 108` (76–240), `grid_thumb_size = 180` (80–400, step 20), `filmstrip_thumb_size = 92` (48 to the available tray height), `auto_advance = false`, `dim_rejected_opacity = 0.55` (0–1) |
+| `ui` | `left_rail_width = 248` (220–340), `right_rail_width = 280` (250–360), `filmstrip_height = 88` (76–240), `grid_thumb_size = 180` (80–400, step 20), `filmstrip_thumb_size = 72` (48 to the tray height minus 16 px), `auto_advance = false`, `dim_rejected_opacity = 0.55` (0–1) |
 | `ui` | `left_rail_collapsed = false`, `right_rail_collapsed = false`, `filmstrip_collapsed = false`, `focus_hides_filmstrip = true`, `show_exif_overlay = false`, `compare_split = 0.5` (0.2–0.8 in Compare) |
 | `cache` | `max_ram_mb = 1536` (512–8192 MiB), `prefetch_ahead = 3`, `prefetch_behind = 2`, `enable_disk_thumb_cache = true` |
 | `files` | `group_raw_jpeg = true`, `include_subfolders = false`, `recent_folders = []` (15 entries), `pinned_folders = []`, `restore_last_folder = true`, `last_folder = ""`, `recent_keywords = []` (200 entries) |
@@ -118,4 +120,4 @@ The project repository includes a release guide and a Windows QA checklist.
 
 Licensed under either the MIT license or the Apache License, Version 2.0 at your option.
 
-Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in Cullr by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in CullR by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.

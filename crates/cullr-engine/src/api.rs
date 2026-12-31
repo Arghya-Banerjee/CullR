@@ -349,7 +349,7 @@ pub enum Event {
     Subfolders {
         /// Requested directory.
         path: PathBuf,
-        /// Child directories.
+        /// Child directories, or an empty list when accompanied by a listing error.
         children: Vec<FolderInfo>,
     },
     /// An engine operation failed.

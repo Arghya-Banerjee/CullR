@@ -1,4 +1,4 @@
-# Cullr architecture
+# CullR architecture
 
 ## Crate map
 
@@ -49,7 +49,13 @@ The coordinator owns the current folder's index and scheduler. Each session has 
 
 ## Desktop workspace
 
-The eframe UI owns the catalog, visible order, selection and history. The bridge sends only changed navigation and visibility requests. The UI drains the engine event stream in bounded batches. Preparation of egui color images and tiled GPU uploads happens on a worker with a frame budget. Configuration writes are debounced on a separate thread and flushed at exit.
+The eframe UI owns the catalog, visible order, selection and history. Grid and Filmstrip share tile geometry for scroll extents, overscan, and hit testing, including the gutters between tiles. The bridge sends only changed navigation and visibility requests. The UI drains the engine event stream in bounded batches. Preparation of egui color images and tiled GPU uploads happens on a worker with a frame budget. Configuration writes are debounced on a separate thread and flushed at exit.
+
+The shell mounts the search, status and filmstrip across the viewport. Titlebar toggles control whether each sidebar and the filmstrip mount. The left sidebar reserves the brand row and thumbnail sizing footer when visible. The workspace toolbar supplies a compact brand block when the left sidebar is hidden. The workspace toolbar spans the center and inspector and uses the viewport center to align the viewing modes with Search. The center column has a separate culling toolbar with fixed side zones and a centered control group that can scroll at narrow widths. Shared shell widgets draw disclosure rows and vector icons and scope dark scrollbar colors to scroll containers. The XMP footer reads the writer's pending status and the app's existing journal of failed writes.
+
+The Folders panel requests drives on first use and on manual refresh. The app caches lazy folder listings until refresh, and the engine reads the filesystem for each listing request. The panel retains expansion state and discards outstanding folder replies from before a refresh.
+
+All folder entry points use the same open command. The app handles open acknowledgements in order and replaces its session when the latest open is acknowledged. A scope change targets the pending folder when one exists. The engine promotes running thumbnail work when a matching visible request arrives, so disk cache warmup can supply both the Grid and Filmstrip.
 
 ## From input to sidecar
 

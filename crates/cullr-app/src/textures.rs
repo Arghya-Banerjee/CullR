@@ -72,6 +72,47 @@ impl Texture {
             );
         }
     }
+
+    /// Round the filmstrip preview in the GPU mesh without touching its decoded pixels.
+    pub(crate) fn paint_rounded(&self, painter: &Painter, rect: Rect, alpha: f32) {
+        let [tile] = self.tiles.as_slice() else {
+            self.paint(painter, rect, alpha);
+            return;
+        };
+        if !rect.is_positive() {
+            return;
+        }
+        let radius = 4.0_f32.min(rect.width() / 2.0).min(rect.height() / 2.0);
+        let color = Color32::WHITE.gamma_multiply(alpha);
+        let mut mesh = egui::Mesh::with_texture(tile.texture.id());
+        let mut vertex = |pos: egui::Pos2| {
+            let uv = (pos - rect.min) / rect.size();
+            mesh.vertices.push(egui::epaint::Vertex {
+                pos,
+                uv: pos2(uv.x, uv.y),
+                color,
+            });
+        };
+        vertex(rect.center());
+        for (corner, center) in [
+            rect.right_bottom() - vec2(radius, radius),
+            rect.left_bottom() + vec2(radius, -radius),
+            rect.left_top() + vec2(radius, radius),
+            rect.right_top() + vec2(-radius, radius),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            for point in 0..=4u8 {
+                let angle = (corner as f32 + f32::from(point) / 4.0) * std::f32::consts::FRAC_PI_2;
+                vertex(center + vec2(angle.cos(), angle.sin()) * radius);
+            }
+        }
+        for index in 0..20 {
+            mesh.add_triangle(0, index + 1, (index + 1) % 20 + 1);
+        }
+        painter.add(egui::Shape::mesh(mesh));
+    }
 }
 
 pub(crate) struct Textures {

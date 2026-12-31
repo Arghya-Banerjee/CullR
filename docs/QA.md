@@ -110,9 +110,9 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 37. Inspect the Compare Filmstrip. S and C identify the pair.
 38. Resize Grid thumbnails with [ and ]. Grid size changes within its configured range.
 39. Resize Filmstrip thumbnails in Loupe. Only the Filmstrip size changes.
-40. Drag and reset the left rail divider. It stays within 160–380 px and resets to 230 px.
-41. Drag and reset the right rail divider. It stays within 220–420 px and resets to 275 px.
-42. Drag and reset the Filmstrip divider. It stays within 76–240 px and resets to 108 px.
+40. Drag and reset the left rail divider. It stays within 220–340 px and resets to 248 px.
+41. Drag and reset the right rail divider. It stays within 250–360 px and resets to 280 px.
+42. Drag and reset the Filmstrip divider. It stays within 76–240 px and resets to 88 px.
 43. Collapse and reopen both rails and the tray. The controls restore their regions.
 44. Press Tab twice. Focus Mode hides and restores the configured regions.
 45. Use 1–5 and 0. The painted stars follow the selected rating.
@@ -144,8 +144,8 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 71. Move disposable photos to _Rejected with a name collision. The group receives a consistent numbered stem.
 72. Test Recycle Bin with disposable copies on a fixed disk. Eligible files move to the bin.
 73. Open the delete dialog on a removable volume. The Recycle Bin option is absent.
-74. Edit an XMP in Notepad with Cullr open. The affected metadata refreshes.
-75. Rename a matching photo outside Cullr. The visible list reflects the rename.
+74. Edit an XMP in Notepad with CullR open. The affected metadata refreshes.
+75. Rename a matching photo outside CullR. The visible list reflects the rename.
 76. Lock a writable-test SD card and reopen the folder. The read-only banner appears and browsing continues.
 77. Unplug a reader while a photo is displayed. The cached image remains and a banner appears.
 78. Reconnect the reader. The session reconciles and pending work resumes.
@@ -155,13 +155,48 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 82. Restart after changing layout, filters, and recent folders. The saved workspace and last folder restore.
 83. Build and copy the portable EXE to another folder. The application launches and writes logs to local app data.
 
+## Desktop redesign review
+
+1. At 100%, 125%, and 150% display scaling, compare the single-row header and
+   folder tree with the approved desktop concept. Resize the window and rails
+   and confirm the view buttons, search, switches, and splitters remain usable.
+2. Drag the filmstrip between its minimum and maximum heights. Adjust its
+   thumbnail size in the left sidebar, collapse and expand the tray, and confirm
+   that selection and Compare markers continue to track the current view.
+3. Switch between portrait and landscape photos. Grid and Filmstrip keep their
+   gutters and preserve aspect ratio. Clicking a gutter leaves selection intact.
+4. At the smallest Grid size, check a long filename and apply a rating, flag,
+   and standard color label. Verify five stars, a flag, and a color square fit
+   the caption. Clearing the label removes the swatch.
+5. Open a folder with thousands of photos and scroll quickly in both galleries.
+   Check that photo order, keyboard navigation, and range selection are correct.
+6. Reopen the same folder from Open Folder, Recent, and Pinned. Scroll Grid and
+   Filmstrip and verify that readable photos load a thumbnail as they enter view.
+7. Enable Include Subfolders in a folder with photos at two levels. Verify that
+   nested photos appear, and disappear when it is disabled. Repeat while switching
+   folders and check that the final setting applies to the newly selected folder.
+8. Expand a drive and create or remove a subfolder in Explorer. Click the refresh
+   icon once and confirm the folder list reflects the change. Repeat after
+   connecting or ejecting a drive and check the drive list.
+
+## Follow-up after the desktop redesign
+
+- Compare zoom sync. The Part 1 tester could not locate the checkbox. Verify
+  that it is visible and checked in a fresh session, then turn it off and
+  confirm that zooming either pane leaves the other pane unchanged.
+- Zoom rendering. The Part 1 tester reported darker, noisier photos after
+  zooming in Loupe and Compare. Capture before and after screenshots using
+  the same file, and record the camera model, file type, zoom level, and
+  whether the Preview or Loading 1:1 indicator was visible. Check whether
+  the change coincides with a transition to a different decoded product.
+
 ## Lightroom Classic
 
-End-to-end import of Cullr-written XMP is pending verification. Record the Lightroom Classic version, RAW extension and camera model, XMP fields tested, and observed results.
+End-to-end import of CullR-written XMP is pending verification. Record the Lightroom Classic version, RAW extension and camera model, XMP fields tested, and observed results.
 
 1. Make a disposable folder with about 20 proprietary RAW photos. Include a few edited in Lightroom with existing XMP sidecars, and keep copies of those sidecars.
-2. Open the folder in Cullr. Apply ratings, standard color labels, titles, captions, keywords and several reject flags. Close Cullr after writes finish.
-3. Import the folder in Lightroom Classic with **Add**. Record which ratings, colors, titles, captions and keywords appear after import. Check that Cullr-only reject flags do not transfer.
+2. Open the folder in CullR. Apply ratings, standard color labels, titles, captions, keywords and several reject flags. Close CullR after writes finish.
+3. Import the folder in Lightroom Classic with **Add**. Record which ratings, colors, titles, captions and keywords appear after import. Check that CullR-only reject flags do not transfer.
 4. Compare the preserved Camera Raw settings with the originals. Diff each original and edited sidecar and inspect the `crs:` properties.
 
    ```powershell
