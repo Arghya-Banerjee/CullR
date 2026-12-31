@@ -15,7 +15,12 @@ pub(crate) fn surface(p: &Painter, rect: Rect, radius: u8, fill: Color32, border
     let snap = |point: Pos2| pos2((point.x * dpi).round() / dpi, (point.y * dpi).round() / dpi);
     let rect = Rect::from_min_max(snap(rect.min), snap(rect.max));
     p.rect_filled(rect, radius, fill);
-    p.rect_stroke(rect, radius, Stroke::new(dpi.recip(), border), StrokeKind::Inside);
+    p.rect_stroke(
+        rect,
+        radius,
+        Stroke::new(dpi.recip(), border),
+        StrokeKind::Inside,
+    );
 }
 
 pub(crate) fn bottom_rule(ui: &Ui, bounds: Rect) {
@@ -30,14 +35,16 @@ pub(crate) fn horizontal_rule(ui: &Ui, y: f32, inside_top: bool, bounds: Rect, c
     let dpi = ui.ctx().pixels_per_point();
     let offset = if inside_top { 0.5 } else { -0.5 };
     let y = ((y * dpi).round() + offset) / dpi;
-    ui.painter().hline(bounds.x_range(), y, Stroke::new(dpi.recip(), color));
+    ui.painter()
+        .hline(bounds.x_range(), y, Stroke::new(dpi.recip(), color));
 }
 
 pub(crate) fn vertical_rule(ui: &Ui, x: f32, inside_left: bool, bounds: Rect, color: Color32) {
     let dpi = ui.ctx().pixels_per_point();
     let offset = if inside_left { 0.5 } else { -0.5 };
     let x = ((x * dpi).round() + offset) / dpi;
-    ui.painter().vline(x, bounds.y_range(), Stroke::new(dpi.recip(), color));
+    ui.painter()
+        .vline(x, bounds.y_range(), Stroke::new(dpi.recip(), color));
 }
 
 /// Appearance of a button painted on the surrounding panel.
@@ -119,17 +126,27 @@ fn header<const N: usize>(
             open
         }
     });
-    response.widget_info(|| {
-        WidgetInfo::selected(WidgetType::Button, ui.is_enabled(), open, title)
-    });
+    response.widget_info(|| WidgetInfo::selected(WidgetType::Button, ui.is_enabled(), open, title));
     if response.hovered() || response.has_focus() {
         ui.painter().rect_filled(body, 5, theme::HOVER);
     }
-    let chevron: icons::Icon = if open { icons::draw_chevron_down } else { icons::draw_chevron_right };
-    chevron(ui.painter(), icon_rect(pos2(body.left() + 7.0, body.center().y), 11.0), theme::SECTION);
+    let chevron: icons::Icon = if open {
+        icons::draw_chevron_down
+    } else {
+        icons::draw_chevron_right
+    };
+    chevron(
+        ui.painter(),
+        icon_rect(pos2(body.left() + 7.0, body.center().y), 11.0),
+        theme::SECTION,
+    );
     let mut left = body.left() + 17.0;
     if let Some(icon) = icon {
-        icon(ui.painter(), icon_rect(pos2(left + 7.0, body.center().y), 14.0), theme::SECTION);
+        icon(
+            ui.painter(),
+            icon_rect(pos2(left + 7.0, body.center().y), 14.0),
+            theme::SECTION,
+        );
         left += 20.0;
     }
     let text = Rect::from_min_max(pos2(left, body.top()), body.max);
@@ -161,13 +178,21 @@ pub(crate) fn icon_rect(center: Pos2, size: f32) -> Rect {
 }
 
 /// Paints a single line using the same vertical midpoint as neighboring icons.
-pub(crate) fn paint_text(painter: &Painter, bounds: Rect, text: &str, font: FontId, color: Color32) {
+pub(crate) fn paint_text(
+    painter: &Painter,
+    bounds: Rect,
+    text: &str,
+    font: FontId,
+    color: Color32,
+) {
     let mut job = egui::text::LayoutJob::simple_singleline(text.to_owned(), font, color);
     job.wrap.max_width = bounds.width().max(0.0);
     job.wrap.max_rows = 1;
     let painter = painter.with_clip_rect(bounds);
     let galley = painter.layout_job(job);
-    let pos = Align2::LEFT_CENTER.align_size_within_rect(galley.size(), bounds).min;
+    let pos = Align2::LEFT_CENTER
+        .align_size_within_rect(galley.size(), bounds)
+        .min;
     painter.galley(pos, galley, color);
 }
 
@@ -180,7 +205,11 @@ pub(crate) fn icon_label_row(
     color: Color32,
 ) {
     let x = rect.left() + 6.0;
-    icon(ui.painter(), icon_rect(pos2(x + 7.0, rect.center().y), 14.0), color);
+    icon(
+        ui.painter(),
+        icon_rect(pos2(x + 7.0, rect.center().y), 14.0),
+        color,
+    );
     let text = Rect::from_min_max(pos2(x + 20.0, rect.top()), rect.max);
     paint_text(ui.painter(), text, label, FontId::proportional(12.5), color);
 }
@@ -207,23 +236,44 @@ pub(crate) fn icon_button_at(
 ) -> Response {
     let response = ui.interact(rect, ui.next_auto_id(), Sense::click());
     ui.skip_ahead_auto_ids(1);
-    let active = matches!(style, IconButtonStyle::Panel(true) | IconButtonStyle::Auto(true));
+    let active = matches!(
+        style,
+        IconButtonStyle::Panel(true) | IconButtonStyle::Auto(true)
+    );
     response.widget_info(|| {
         WidgetInfo::selected(WidgetType::Button, ui.is_enabled(), active, accessible)
     });
     let hover = response.hovered() || response.has_focus();
     let (fill, border, color, radius) = match style {
         IconButtonStyle::Standard => (
-            if hover { theme::HEADER_HOVER } else { theme::ACTION_CONTROL },
+            if hover {
+                theme::HEADER_HOVER
+            } else {
+                theme::ACTION_CONTROL
+            },
             theme::FOLDER_BUTTON_BORDER,
             theme::PRIMARY,
             6,
         ),
         IconButtonStyle::Auto(true) => (theme::AUTO_WELL, theme::PICK_BORDER, theme::BODY, 6),
-        IconButtonStyle::Auto(false) => (theme::ACTION_CONTROL, theme::ACTION_BORDER, theme::UNFLAG, 6),
-        IconButtonStyle::Panel(true) => (theme::PANEL_ACTIVE, theme::PANEL_BORDER, theme::PANEL_ICON, 5),
+        IconButtonStyle::Auto(false) => (
+            theme::ACTION_CONTROL,
+            theme::ACTION_BORDER,
+            theme::UNFLAG,
+            6,
+        ),
+        IconButtonStyle::Panel(true) => (
+            theme::PANEL_ACTIVE,
+            theme::PANEL_BORDER,
+            theme::PANEL_ICON,
+            5,
+        ),
         IconButtonStyle::Ghost | IconButtonStyle::Panel(false) => (
-            if hover { theme::ACTION_CONTROL } else { egui::Color32::TRANSPARENT },
+            if hover {
+                theme::ACTION_CONTROL
+            } else {
+                egui::Color32::TRANSPARENT
+            },
             egui::Color32::TRANSPARENT,
             if hover { theme::BODY } else { theme::MUTED },
             5,
@@ -236,16 +286,30 @@ pub(crate) fn icon_button_at(
     } else {
         let galley = painter.layout_no_wrap(label.to_owned(), theme::semibold(13.0), color);
         let auto = matches!(style, IconButtonStyle::Auto(_));
-        let icon_width = if auto && !active { 0.0 } else if auto { 18.0 } else { 20.0 };
+        let icon_width = if auto && !active {
+            0.0
+        } else if auto {
+            18.0
+        } else {
+            20.0
+        };
         let x = rect.center().x - (galley.size().x + icon_width) / 2.0;
         let y = rect.center().y - galley.size().y / 2.0;
         let text_x = if auto {
             if active {
-                icon(&painter, icon_rect(pos2(x + galley.size().x + 12.0, rect.center().y), 12.0), theme::PICK);
+                icon(
+                    &painter,
+                    icon_rect(pos2(x + galley.size().x + 12.0, rect.center().y), 12.0),
+                    theme::PICK,
+                );
             }
             x
         } else {
-            icon(&painter, icon_rect(pos2(x + 7.0, rect.center().y), 14.0), color);
+            icon(
+                &painter,
+                icon_rect(pos2(x + 7.0, rect.center().y), 14.0),
+                color,
+            );
             x + icon_width
         };
         painter.galley(pos2(text_x, y), galley, color);
@@ -264,38 +328,59 @@ pub(crate) fn keycap_action_button(
     active: bool,
 ) {
     let [ink, well, border] = tint;
-    let fill = if response.hovered() { theme::HOVER } else if active { well } else { theme::ACTION_CONTROL };
-    let outline = if active || response.has_focus() { border } else { theme::ACTION_BORDER };
+    let fill = if response.hovered() {
+        theme::HOVER
+    } else if active {
+        well
+    } else {
+        theme::ACTION_CONTROL
+    };
+    let outline = if active || response.has_focus() {
+        border
+    } else {
+        theme::ACTION_BORDER
+    };
     let painter = ui.painter().with_clip_rect(rect);
     surface(&painter, rect, 6, fill, outline);
     if let Some(key) = key {
-        let center = if label.is_empty() { rect.center() } else { rect.left_center() + vec2(17.0, 0.0) };
+        let center = if label.is_empty() {
+            rect.center()
+        } else {
+            rect.left_center() + vec2(17.0, 0.0)
+        };
         surface(&painter, icon_rect(center, 18.0), 4, well, border);
-        painter.text(center, Align2::CENTER_CENTER, key, theme::semibold(11.0), ink);
+        painter.text(
+            center,
+            Align2::CENTER_CENTER,
+            key,
+            theme::semibold(11.0),
+            ink,
+        );
     }
     if !label.is_empty() {
         let x = rect.left() + if key.is_some() { 32.0 } else { 8.0 };
         paint_text(
-            &painter, Rect::from_min_max(pos2(x, rect.top()), rect.max), label,
-            theme::semibold(12.5), theme::BODY,
+            &painter,
+            Rect::from_min_max(pos2(x, rect.top()), rect.max),
+            label,
+            theme::semibold(12.5),
+            theme::BODY,
         );
     }
 }
 
 /// Draws a scroll area with dark handles while retaining the content's normal widget colors.
-pub(crate) fn scroll<R>(
-    ui: &mut Ui,
-    area: egui::ScrollArea,
-    body: impl FnOnce(&mut Ui) -> R,
-) -> R {
+pub(crate) fn scroll<R>(ui: &mut Ui, area: egui::ScrollArea, body: impl FnOnce(&mut Ui) -> R) -> R {
     let style = ui.style().clone();
     ui.scope(|ui| {
         theme::scrollbars(ui, false);
         area.show(ui, |ui| {
             ui.set_style(style);
             body(ui)
-        }).inner
-    }).inner
+        })
+        .inner
+    })
+    .inner
 }
 
 pub(crate) fn segment(
@@ -316,8 +401,16 @@ pub(crate) fn segment(
     } else if response.hovered() || response.has_focus() {
         painter.rect_filled(rect, 5, theme::MODE_HOVER);
     }
-    let color = if active { theme::PRIMARY } else { theme::MODE_LABEL };
-    let font = if active { theme::semibold(13.0) } else { FontId::proportional(13.0) };
+    let color = if active {
+        theme::PRIMARY
+    } else {
+        theme::MODE_LABEL
+    };
+    let font = if active {
+        theme::semibold(13.0)
+    } else {
+        FontId::proportional(13.0)
+    };
     let galley = painter.layout_no_wrap(label.to_owned(), font, color);
     let left = rect.center().x - (galley.size().x + 20.0) / 2.0;
     let icon = pos2(left + 7.0, rect.center().y);
@@ -336,7 +429,6 @@ fn mode_icon(painter: &Painter, center: Pos2, mode: ViewMode, color: Color32) {
     draw(painter, icon_rect(center, 14.0), color);
 }
 
-
 pub(crate) fn dot(
     ui: &mut Ui,
     color: Color32,
@@ -350,7 +442,8 @@ pub(crate) fn dot(
     response.widget_info(|| {
         WidgetInfo::selected(WidgetType::SelectableLabel, ui.is_enabled(), active, name)
     });
-    ui.painter().circle_filled(rect.center(), diameter / 2.0, color);
+    ui.painter()
+        .circle_filled(rect.center(), diameter / 2.0, color);
     if active || response.hovered() || response.has_focus() {
         ui.painter().circle_stroke(
             rect.center(),
@@ -417,17 +510,32 @@ pub(crate) fn size_slider(
         FontId::proportional(11.0),
         theme::SECTION,
     );
-    let knob = pos2(rail.left() + rail.width() * f32::from(next - min) / span.max(1.0), y);
+    let knob = pos2(
+        rail.left() + rail.width() * f32::from(next - min) / span.max(1.0),
+        y,
+    );
     let track = Rect::from_min_max(pos2(rail.left(), y - 2.0), pos2(rail.right(), y + 2.0));
     painter.rect_filled(track, 99, theme::CONTROL_BORDER);
     painter.rect_filled(
         Rect::from_min_max(track.min, pos2(knob.x, track.bottom())),
         99,
-        if hovered { theme::ACCENT_HOVER } else { theme::ACCENT },
+        if hovered {
+            theme::ACCENT_HOVER
+        } else {
+            theme::ACCENT
+        },
     );
     painter.circle_filled(knob, 6.5, theme::WHITE);
-    crate::icons::draw_image(painter, icon_rect(pos2(row.left() + 64.0, y), 10.0), theme::SECTION);
-    crate::icons::draw_image(painter, icon_rect(pos2(row.right() - 7.0, y), 15.0), theme::SECTION);
+    crate::icons::draw_image(
+        painter,
+        icon_rect(pos2(row.left() + 64.0, y), 10.0),
+        theme::SECTION,
+    );
+    crate::icons::draw_image(
+        painter,
+        icon_rect(pos2(row.right() - 7.0, y), 15.0),
+        theme::SECTION,
+    );
 }
 
 #[cfg(test)]
@@ -444,7 +552,9 @@ mod tests {
         let ctx = Context::default();
         let mut fonts = FontDefinitions::default();
         let fallback = fonts.families[&FontFamily::Proportional].clone();
-        fonts.families.insert(crate::theme::semibold_family(), fallback);
+        fonts
+            .families
+            .insert(crate::theme::semibold_family(), fallback);
         ctx.set_fonts(fonts);
         let mut target = Pos2::ZERO;
         let mut open = false;

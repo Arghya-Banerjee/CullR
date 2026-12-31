@@ -24,7 +24,12 @@ impl<'a> Glyph<'a> {
             ((center.x - size / 2.0) * dpi).round() / dpi,
             ((center.y - size / 2.0) * dpi).round() / dpi,
         );
-        Self { painter, top, scale: size / 16.0, color }
+        Self {
+            painter,
+            top,
+            scale: size / 16.0,
+            color,
+        }
     }
 
     fn at(self, p: [f32; 2]) -> Pos2 {
@@ -38,10 +43,12 @@ impl<'a> Glyph<'a> {
     fn path(self, points: &[[f32; 2]]) {
         let stroke = self.stroke();
         for segment in points.windows(2) {
-            self.painter.line_segment([self.at(segment[0]), self.at(segment[1])], stroke);
+            self.painter
+                .line_segment([self.at(segment[0]), self.at(segment[1])], stroke);
         }
         for &point in points {
-            self.painter.circle_filled(self.at(point), stroke.width / 2.0, self.color);
+            self.painter
+                .circle_filled(self.at(point), stroke.width / 2.0, self.color);
         }
     }
 
@@ -55,11 +62,13 @@ impl<'a> Glyph<'a> {
     }
 
     fn circle(self, point: [f32; 2], radius: f32) {
-        self.painter.circle_stroke(self.at(point), radius * self.scale, self.stroke());
+        self.painter
+            .circle_stroke(self.at(point), radius * self.scale, self.stroke());
     }
 
     fn dot(self, point: [f32; 2], radius: f32) {
-        self.painter.circle_filled(self.at(point), radius * self.scale, self.color);
+        self.painter
+            .circle_filled(self.at(point), radius * self.scale, self.color);
     }
 }
 
@@ -73,8 +82,17 @@ pub(crate) fn draw_search(painter: &Painter, rect: Rect, color: Color32) {
 /// Draws the folder outline and tab.
 pub(crate) fn draw_folder(painter: &Painter, rect: Rect, color: Color32) {
     let g = Glyph::new(painter, rect, color);
-    g.path(&[[2.0, 5.0], [2.0, 13.0], [14.0, 13.0], [14.0, 5.0], [8.0, 5.0],
-        [6.0, 3.0], [3.0, 3.0], [2.0, 4.0], [2.0, 5.0]]);
+    g.path(&[
+        [2.0, 5.0],
+        [2.0, 13.0],
+        [14.0, 13.0],
+        [14.0, 5.0],
+        [8.0, 5.0],
+        [6.0, 3.0],
+        [3.0, 3.0],
+        [2.0, 4.0],
+        [2.0, 5.0],
+    ]);
 }
 
 /// Draws a right-facing disclosure chevron.
@@ -151,8 +169,15 @@ pub(crate) fn draw_plus(painter: &Painter, rect: Rect, color: Color32) {
 /// Draws a diagonal pushpin.
 pub(crate) fn draw_pin(painter: &Painter, rect: Rect, color: Color32) {
     let g = Glyph::new(painter, rect, color);
-    g.path(&[[9.0, 2.5], [13.5, 7.0], [11.0, 7.5], [9.0, 11.0], [5.0, 7.0],
-        [8.5, 5.0], [9.0, 2.5]]);
+    g.path(&[
+        [9.0, 2.5],
+        [13.5, 7.0],
+        [11.0, 7.5],
+        [9.0, 11.0],
+        [5.0, 7.0],
+        [8.5, 5.0],
+        [9.0, 2.5],
+    ]);
     g.path(&[[7.0, 9.0], [2.5, 13.5]]);
 }
 
@@ -175,20 +200,33 @@ pub(crate) fn draw_hard_drive(painter: &Painter, rect: Rect, color: Color32) {
 pub(crate) fn draw_check_circle_filled(painter: &Painter, rect: Rect, color: Color32) {
     let g = Glyph::new(painter, rect, color);
     g.dot([8.0, 8.0], 7.0);
-    Glyph { color: theme::MATTE, ..g }.path(&[[4.5, 8.0], [7.0, 10.5], [11.6, 5.2]]);
+    Glyph {
+        color: theme::MATTE,
+        ..g
+    }
+    .path(&[[4.5, 8.0], [7.0, 10.5], [11.6, 5.2]]);
 }
 
 /// Draws the unflagged pennant and pole.
 pub(crate) fn draw_flag_outline(painter: &Painter, rect: Rect, color: Color32) {
     let g = Glyph::new(painter, rect, color);
-    g.path(&[[3.5, 14.0], [3.5, 2.5], [12.5, 4.0], [11.0, 7.0], [3.5, 7.0]]);
+    g.path(&[
+        [3.5, 14.0],
+        [3.5, 2.5],
+        [12.5, 4.0],
+        [11.0, 7.0],
+        [3.5, 7.0],
+    ]);
 }
 
 /// Draws a filled reject indicator.
 pub(crate) fn draw_x_circle_filled(painter: &Painter, rect: Rect, color: Color32) {
     let g = Glyph::new(painter, rect, color);
     g.dot([8.0, 8.0], 7.0);
-    let cut = Glyph { color: theme::MATTE, ..g };
+    let cut = Glyph {
+        color: theme::MATTE,
+        ..g
+    };
     cut.path(&[[5.1, 5.1], [10.9, 10.9]]);
     cut.path(&[[10.9, 5.1], [5.1, 10.9]]);
 }
@@ -213,21 +251,37 @@ pub(crate) fn draw_image(painter: &Painter, rect: Rect, color: Color32) {
     let g = Glyph::new(painter, rect, color);
     g.frame([2.0, 3.0], [14.0, 13.0], 2);
     g.dot([5.5, 6.0], 0.9);
-    g.path(&[[3.0, 12.0], [7.3, 8.5], [9.2, 10.1], [11.0, 7.7], [13.0, 10.0]]);
+    g.path(&[
+        [3.0, 12.0],
+        [7.3, 8.5],
+        [9.2, 10.1],
+        [11.0, 7.7],
+        [13.0, 10.0],
+    ]);
 }
 
 /// Draws a reset arrow.
 pub(crate) fn draw_clear(painter: &Painter, rect: Rect, color: Color32) {
     let g = Glyph::new(painter, rect, color);
     g.path(&[[3.0, 3.0], [3.0, 7.0], [7.0, 7.0]]);
-    g.path(&[[3.0, 7.0], [5.0, 4.0], [8.0, 3.0], [11.5, 4.0], [13.0, 7.0],
-        [12.3, 10.7], [9.5, 13.0], [6.0, 12.8]]);
+    g.path(&[
+        [3.0, 7.0],
+        [5.0, 4.0],
+        [8.0, 3.0],
+        [11.5, 4.0],
+        [13.0, 7.0],
+        [12.3, 10.7],
+        [9.5, 13.0],
+        [6.0, 12.8],
+    ]);
 }
 
 /// Draws a horizontal ellipsis for hidden breadcrumbs.
 pub(crate) fn draw_more(painter: &Painter, rect: Rect, color: Color32) {
     let g = Glyph::new(painter, rect, color);
-    for x in [4.0, 8.0, 12.0] { g.dot([x, 8.0], 0.95); }
+    for x in [4.0, 8.0, 12.0] {
+        g.dot([x, 8.0], 0.95);
+    }
 }
 
 /// Draws the minimize dash.
@@ -246,7 +300,13 @@ pub(crate) fn draw_win_max(painter: &Painter, rect: Rect, color: Color32) {
 pub(crate) fn draw_win_restore(painter: &Painter, rect: Rect, color: Color32) {
     let g = Glyph::new(painter, rect, color);
     g.frame([3.0, 5.5], [10.5, 13.0], 1);
-    g.path(&[[5.5, 5.5], [5.5, 3.0], [13.0, 3.0], [13.0, 10.5], [10.5, 10.5]]);
+    g.path(&[
+        [5.5, 5.5],
+        [5.5, 3.0],
+        [13.0, 3.0],
+        [13.0, 10.5],
+        [10.5, 10.5],
+    ]);
 }
 
 /// Draws the close or clear cross.

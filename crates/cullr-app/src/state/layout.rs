@@ -89,14 +89,27 @@ mod tests {
         for panel in [Panel::Left, Panel::Filmstrip, Panel::Right] {
             layout.toggle_panel(&mut ui, panel);
         }
-        assert_eq!(layout.visible_panels(&ui), VisiblePanels {
-            left: false, filmstrip: false, right: false,
-        });
+        assert_eq!(
+            layout.visible_panels(&ui),
+            VisiblePanels {
+                left: false,
+                filmstrip: false,
+                right: false,
+            }
+        );
         layout.toggle_panel(&mut ui, Panel::Right);
-        assert_eq!(layout.visible_panels(&ui), VisiblePanels {
-            left: false, filmstrip: false, right: true,
-        });
-        assert_eq!(widths, (ui.left_rail_width, ui.right_rail_width, ui.filmstrip_height));
+        assert_eq!(
+            layout.visible_panels(&ui),
+            VisiblePanels {
+                left: false,
+                filmstrip: false,
+                right: true,
+            }
+        );
+        assert_eq!(
+            widths,
+            (ui.left_rail_width, ui.right_rail_width, ui.filmstrip_height)
+        );
     }
 
     #[test]
@@ -118,12 +131,23 @@ mod tests {
 
     #[test]
     fn a_titlebar_toggle_in_focus_mode_restores_just_that_panel() {
-        let mut layout = Layout { focus: true, ..Default::default() };
-        let mut ui = UiConfig { focus_hides_filmstrip: true, ..Default::default() };
+        let mut layout = Layout {
+            focus: true,
+            ..Default::default()
+        };
+        let mut ui = UiConfig {
+            focus_hides_filmstrip: true,
+            ..Default::default()
+        };
         layout.toggle_panel(&mut ui, Panel::Filmstrip);
-        assert_eq!(layout.visible_panels(&ui), VisiblePanels {
-            left: false, filmstrip: true, right: false,
-        });
+        assert_eq!(
+            layout.visible_panels(&ui),
+            VisiblePanels {
+                left: false,
+                filmstrip: true,
+                right: false,
+            }
+        );
     }
 
     #[test]
@@ -132,7 +156,10 @@ mod tests {
         assert_eq!(ui.left_rail_width, DEFAULT_LEFT);
         assert_eq!(ui.right_rail_width, DEFAULT_RIGHT);
         assert_eq!(ui.filmstrip_height, DEFAULT_FILMSTRIP);
-        assert_eq!(ui.filmstrip_thumb_size, filmstrip_thumb_max(DEFAULT_FILMSTRIP));
+        assert_eq!(
+            ui.filmstrip_thumb_size,
+            filmstrip_thumb_max(DEFAULT_FILMSTRIP)
+        );
         assert_eq!(filmstrip_thumb_max(76), 60);
         assert_eq!(filmstrip_thumb_max(240), 224);
     }

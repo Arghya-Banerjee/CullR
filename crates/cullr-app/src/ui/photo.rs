@@ -272,7 +272,11 @@ fn strip_tile(
     } else {
         0.86
     };
-    let alpha = if rejected { dim * prominence } else { prominence };
+    let alpha = if rejected {
+        dim * prominence
+    } else {
+        prominence
+    };
     painter.rect_filled(bounds, 4, theme::INPUT);
     if let Some(texture) = texture {
         texture.paint_rounded(painter, fit(bounds.shrink(1.0), texture.pixels), alpha);
@@ -368,7 +372,12 @@ fn tile(
         );
     }
     let flag_x = caption.right() - if swatch.is_some() { 29.0 } else { 15.0 };
-    flag(&caption_painter, pos2(flag_x, marker_y), metadata.pick, alpha);
+    flag(
+        &caption_painter,
+        pos2(flag_x, marker_y),
+        metadata.pick,
+        alpha,
+    );
     if let Some(color) = swatch {
         caption_painter.rect_filled(
             Rect::from_center_size(pos2(caption.right() - 11.0, marker_y), vec2(9.0, 9.0)),
@@ -419,9 +428,14 @@ pub(crate) const STAR_CONTROL_WIDTH: f32 = 111.0;
 
 pub(crate) fn stars_input(ui: &mut Ui, value: Rating, label: &str) -> Option<Rating> {
     let (well, response) = ui.allocate_exact_size(vec2(STAR_CONTROL_WIDTH, 28.0), Sense::click());
-    let border = if response.hovered() || response.has_focus() { theme::ACTIVE_BORDER } else { theme::TRACK_BORDER };
+    let border = if response.hovered() || response.has_focus() {
+        theme::ACTIVE_BORDER
+    } else {
+        theme::TRACK_BORDER
+    };
     ui.painter().rect_filled(well, 6, theme::INPUT);
-    ui.painter().rect_stroke(well, 6, Stroke::new(1.0_f32, border), StrokeKind::Inside);
+    ui.painter()
+        .rect_stroke(well, 6, Stroke::new(1.0_f32, border), StrokeKind::Inside);
     let left = well.left() + 8.0;
     let star_at = |x: f32| ((x - left) / 19.0).floor().clamp(0.0, 4.0) as u8 + 1;
     let preview = response.hover_pos().map(|position| star_at(position.x));
@@ -430,13 +444,23 @@ pub(crate) fn stars_input(ui: &mut Ui, value: Rating, label: &str) -> Option<Rat
         let center = pos2(left + 9.5 + f32::from(index) * 19.0, well.center().y);
         let rect = crate::ui::widgets::icon_rect(center, 15.0);
         if index < count {
-            crate::icons::draw_star_filled(ui.painter(), rect, if preview.is_some() { theme::STAR_HOVER } else { theme::STAR });
+            crate::icons::draw_star_filled(
+                ui.painter(),
+                rect,
+                if preview.is_some() {
+                    theme::STAR_HOVER
+                } else {
+                    theme::STAR
+                },
+            );
         } else {
             crate::icons::draw_star_outline(ui.painter(), rect, theme::STAR_OUTLINE);
         }
     }
     let response = response.on_hover_text(label);
-    if response.clicked() && let Some(position) = response.interact_pointer_pos() {
+    if response.clicked()
+        && let Some(position) = response.interact_pointer_pos()
+    {
         let index = star_at(position.x);
         return Rating::try_from(if index == value.stars() { 0 } else { index }).ok();
     }
@@ -444,7 +468,14 @@ pub(crate) fn stars_input(ui: &mut Ui, value: Rating, label: &str) -> Option<Rat
 }
 
 pub(crate) fn stars(painter: &Painter, bounds: Rect, rating: Rating, alpha: f32) {
-    paint_stars(painter, bounds, rating, alpha, theme::PRIMARY, theme::SECONDARY);
+    paint_stars(
+        painter,
+        bounds,
+        rating,
+        alpha,
+        theme::PRIMARY,
+        theme::SECONDARY,
+    );
 }
 
 fn paint_stars(

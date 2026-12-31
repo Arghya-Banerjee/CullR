@@ -1,6 +1,8 @@
 //! Selection summary, centered culling controls, and the auto-advance toggle.
 
-use cullr_core::{Action, ColorLabel, Keymap, Label, LibraryMetadata, PickStatus, Rating, ViewMode};
+use cullr_core::{
+    Action, ColorLabel, Keymap, Label, LibraryMetadata, PickStatus, Rating, ViewMode,
+};
 use egui::{FontId, Rect, Response, RichText, Sense, Ui, UiBuilder, pos2, vec2};
 
 use crate::{
@@ -46,7 +48,8 @@ impl ControlSizes {
         self.flag_widths.iter().sum::<f32>()
             + 2.0 * FLAG_GAP
             + STAR_CONTROL_WIDTH
-            + 5.0 * self.dot_slot + 2.0 * COLOR_INSET
+            + 5.0 * self.dot_slot
+            + 2.0 * COLOR_INSET
             + 2.0 * (2.0 * self.divider_gap + 1.0)
     }
 }
@@ -67,11 +70,17 @@ fn zones(bounds: Rect, content_width: f32) -> Zones {
     Zones {
         summary: Rect::from_min_max(
             bounds.min,
-            pos2((controls.left() - ZONE_GAP).max(bounds.left()), bounds.bottom()),
+            pos2(
+                (controls.left() - ZONE_GAP).max(bounds.left()),
+                bounds.bottom(),
+            ),
         ),
         controls,
         advance: Rect::from_min_max(
-            pos2((controls.right() + ZONE_GAP).min(bounds.right()), bounds.top()),
+            pos2(
+                (controls.right() + ZONE_GAP).min(bounds.right()),
+                bounds.top(),
+            ),
             bounds.max,
         ),
     }
@@ -86,8 +95,8 @@ pub(crate) fn show(
     auto_advance: &mut bool,
 ) -> Option<Action> {
     let bounds = ui.max_rect();
-    let compact = bounds.width() < ControlSizes::FULL.width()
-        + 2.0 * (COMPACT_AUTO_WIDTH + ZONE_GAP);
+    let compact =
+        bounds.width() < ControlSizes::FULL.width() + 2.0 * (COMPACT_AUTO_WIDTH + ZONE_GAP);
     let sizes = if compact {
         ControlSizes::COMPACT
     } else {
@@ -104,7 +113,12 @@ pub(crate) fn show(
     let action = ui
         .scope_builder(UiBuilder::new().max_rect(zones.controls), |ui| {
             ui.set_clip_rect(ui.clip_rect().intersect(zones.controls));
-            widgets::scroll(ui, egui::ScrollArea::horizontal().id_salt("culling_controls").auto_shrink([false, false]), |ui| {
+            widgets::scroll(
+                ui,
+                egui::ScrollArea::horizontal()
+                    .id_salt("culling_controls")
+                    .auto_shrink([false, false]),
+                |ui| {
                     ui.horizontal_centered(|ui| {
                         ui.spacing_mut().item_spacing.x = 0.0;
                         ui.add_enabled_ui(active.is_some(), |ui| {
@@ -113,7 +127,8 @@ pub(crate) fn show(
                         .inner
                     })
                     .inner
-                })
+                },
+            )
         })
         .inner;
     if advance_button(ui, zones.advance, *auto_advance).clicked() {
@@ -145,8 +160,12 @@ fn selection_summary(ui: &mut Ui, session: &Session, mode: ViewMode) {
     ui.horizontal_centered(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
         if width < count_width {
-            ui.label(RichText::new(format!("{selected}/{total}")).size(12.0).color(theme::SECTION))
-                .on_hover_text(file.map_or_else(|| count.clone(), |file| format!("{count} • {file}")));
+            ui.label(
+                RichText::new(format!("{selected}/{total}"))
+                    .size(12.0)
+                    .color(theme::SECTION),
+            )
+            .on_hover_text(file.map_or_else(|| count.clone(), |file| format!("{count} • {file}")));
             return;
         }
         let count = ui.label(RichText::new(count).size(12.0).color(theme::SECTION));
@@ -158,8 +177,12 @@ fn selection_summary(ui: &mut Ui, session: &Session, mode: ViewMode) {
         }
         if let Some(file) = file {
             ui.label(RichText::new("•").size(12.0).color(theme::CHEVRON));
-            let filename = RichText::new(file).size(12.5).strong().color(theme::PRIMARY);
-            ui.add(egui::Label::new(filename).truncate()).on_hover_text(file);
+            let filename = RichText::new(file)
+                .size(12.5)
+                .strong()
+                .color(theme::PRIMARY);
+            ui.add(egui::Label::new(filename).truncate())
+                .on_hover_text(file);
         }
     });
 }
@@ -195,7 +218,15 @@ fn culling_controls(
             .map(|(chord, _)| chord.to_string())
             .min();
         let glyph = chord.as_deref().filter(|key| key.len() == 1);
-        let response = flag_button(ui, flag, pick == flag, text, glyph, sizes.flag_widths[index], compact);
+        let response = flag_button(
+            ui,
+            flag,
+            pick == flag,
+            text,
+            glyph,
+            sizes.flag_widths[index],
+            compact,
+        );
         let hint = chord.map_or_else(|| text.to_owned(), |key| format!("{text} · {key}"));
         if response.on_hover_text(hint).clicked() {
             action = Some(command);
@@ -245,28 +276,60 @@ fn flag_button(
         egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), active, label)
     });
     let (tint, fallback): ([egui::Color32; 3], icons::Icon) = match flag {
-        PickStatus::Picked => ([theme::PICK_KEY, theme::PICK_WELL, theme::PICK_BORDER], icons::draw_check),
-        PickStatus::Rejected => ([theme::REJECT, theme::REJECT_WELL, theme::REJECT_BORDER], icons::draw_win_close),
-        PickStatus::Unflagged => ([theme::UNFLAG, theme::UNFLAG_WELL, theme::UNFLAG_BORDER], icons::draw_flag_outline),
+        PickStatus::Picked => (
+            [theme::PICK_KEY, theme::PICK_WELL, theme::PICK_BORDER],
+            icons::draw_check,
+        ),
+        PickStatus::Rejected => (
+            [theme::REJECT, theme::REJECT_WELL, theme::REJECT_BORDER],
+            icons::draw_win_close,
+        ),
+        PickStatus::Unflagged => (
+            [theme::UNFLAG, theme::UNFLAG_WELL, theme::UNFLAG_BORDER],
+            icons::draw_flag_outline,
+        ),
     };
-    widgets::keycap_action_button(ui, &response, rect, key, if compact { "" } else { label }, tint, active);
+    widgets::keycap_action_button(
+        ui,
+        &response,
+        rect,
+        key,
+        if compact { "" } else { label },
+        tint,
+        active,
+    );
     if compact && key.is_none() {
-        fallback(ui.painter(), widgets::icon_rect(rect.center(), 13.0), tint[0]);
+        fallback(
+            ui.painter(),
+            widgets::icon_rect(rect.center(), 13.0),
+            tint[0],
+        );
     }
     response
 }
 
 fn advance_button(ui: &mut Ui, area: Rect, active: bool) -> Response {
     let full = area.width() >= FULL_AUTO_WIDTH;
-    let width = (if full { FULL_AUTO_WIDTH } else { COMPACT_AUTO_WIDTH }).min(area.width());
+    let width = (if full {
+        FULL_AUTO_WIDTH
+    } else {
+        COMPACT_AUTO_WIDTH
+    })
+    .min(area.width());
     let rect = Rect::from_center_size(
         area.right_center() - vec2(width / 2.0, 0.0),
         vec2(width, CONTROL_HEIGHT),
     );
     let label = if full { "Auto-advance" } else { "Auto" };
     widgets::icon_button_at(
-        ui, rect, icons::draw_check, label, "Auto-advance", widgets::IconButtonStyle::Auto(active),
-    ).on_hover_text("Auto-advance")
+        ui,
+        rect,
+        icons::draw_check,
+        label,
+        "Auto-advance",
+        widgets::IconButtonStyle::Auto(active),
+    )
+    .on_hover_text("Auto-advance")
 }
 
 #[cfg(test)]

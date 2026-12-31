@@ -92,15 +92,8 @@ fn main() -> anyhow::Result<()> {
         Box::new(move |cc| {
             *repaint.lock() = Some(cc.egui_ctx.clone());
             bootstrap::apply(&cc.egui_ctx, fonts);
-            let mut app = app::CullrApp::new(
-                config,
-                store,
-                engine,
-                events,
-                folder,
-                started,
-                &cc.egui_ctx,
-            );
+            let mut app =
+                app::CullrApp::new(config, store, engine, events, folder, started, &cc.egui_ctx);
             app.title_icon = title_icon.map(|image| {
                 cc.egui_ctx
                     .load_texture("title icon", image, egui::TextureOptions::LINEAR)

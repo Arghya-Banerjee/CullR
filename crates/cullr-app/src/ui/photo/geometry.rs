@@ -104,7 +104,10 @@ mod tests {
         let origin = pos2(8.0, 12.0);
         let first = grid.cell(origin, 0);
         assert_eq!(grid.index_at(origin, first.center()), Some(0));
-        assert_eq!(grid.index_at(origin, grid.cell(origin, 3).center()), Some(3));
+        assert_eq!(
+            grid.index_at(origin, grid.cell(origin, 3).center()),
+            Some(3)
+        );
         let column_gap = pos2(first.right() + 3.0, first.center().y);
         let row_gap = pos2(first.center().x, first.bottom() + 3.0);
         assert_eq!(grid.index_at(origin, column_gap), None);
@@ -118,7 +121,10 @@ mod tests {
         let origin = pos2(6.0, 6.0);
         assert_eq!(strip.step(), 66.0);
         assert_eq!(strip.extent(3), vec2(192.0, 60.0));
-        assert_eq!(strip.index_at(origin, strip.cell(origin, 2).center()), Some(2));
+        assert_eq!(
+            strip.index_at(origin, strip.cell(origin, 2).center()),
+            Some(2)
+        );
         assert_eq!(strip.index_at(origin, origin + vec2(62.0, 20.0)), None);
     }
 }

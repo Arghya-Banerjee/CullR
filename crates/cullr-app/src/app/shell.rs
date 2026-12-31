@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use cullr_core::{Filter, ViewMode};
 use cullr_engine::Command;
-use egui::{Context, Frame, Rect, ScrollArea, SidePanel, TopBottomPanel, Ui, UiBuilder, pos2, vec2};
+use egui::{
+    Context, Frame, Rect, ScrollArea, SidePanel, TopBottomPanel, Ui, UiBuilder, pos2, vec2,
+};
 
 use crate::{
     icons,
@@ -24,15 +26,20 @@ impl CullrApp {
             .show(ctx, |ui| {
                 let bounds = ui.max_rect();
                 widgets::top_rule(ui, bounds);
-                ui.scope_builder(UiBuilder::new().max_rect(bounds.shrink2(vec2(12.0, 0.0))), |ui| {
-                    workspace::photo_status(
-                        ui,
-                        &self.session,
-                        self.xmp_pending,
-                        self.read_only,
-                        self.session.id.is_some_and(|session| self.exit.has_failed(session)),
-                    );
-                });
+                ui.scope_builder(
+                    UiBuilder::new().max_rect(bounds.shrink2(vec2(12.0, 0.0))),
+                    |ui| {
+                        workspace::photo_status(
+                            ui,
+                            &self.session,
+                            self.xmp_pending,
+                            self.read_only,
+                            self.session
+                                .id
+                                .is_some_and(|session| self.exit.has_failed(session)),
+                        );
+                    },
+                );
             });
     }
 
@@ -98,14 +105,30 @@ impl CullrApp {
                     let sliders = footer.shrink2(vec2(14.0, 10.0));
                     ui.scope_builder(UiBuilder::new().max_rect(sliders), |ui| {
                         ui.spacing_mut().item_spacing.y = 4.0;
-                        widgets::size_slider(ui, &mut self.config.ui.grid_thumb_size, 80..=400, 20, "Grid");
+                        widgets::size_slider(
+                            ui,
+                            &mut self.config.ui.grid_thumb_size,
+                            80..=400,
+                            20,
+                            "Grid",
+                        );
                         let max = layout::filmstrip_thumb_max(self.config.ui.filmstrip_height);
-                        widgets::size_slider(ui, &mut self.config.ui.filmstrip_thumb_size, 48..=max, 1, "Filmstrip");
+                        widgets::size_slider(
+                            ui,
+                            &mut self.config.ui.filmstrip_thumb_size,
+                            48..=max,
+                            1,
+                            "Filmstrip",
+                        );
                     });
                 }
-                let grip = Rect::from_min_max(pos2(rail.right() - 5.0, rail.top()), rail.right_bottom());
+                let grip =
+                    Rect::from_min_max(pos2(rail.right() - 5.0, rail.top()), rail.right_bottom());
                 ui::chrome::splitter(
-                    ui, grip, &mut self.config.ui.left_rail_width, ui::chrome::SplitEdge::LeftRail,
+                    ui,
+                    grip,
+                    &mut self.config.ui.left_rail_width,
+                    ui::chrome::SplitEdge::LeftRail,
                 );
             });
     }
@@ -125,7 +148,9 @@ impl CullrApp {
                     widgets::scroll(ui, ScrollArea::vertical().id_salt("info_scroll"), |ui| {
                         if widgets::section_header(ui, "HISTOGRAM", true, None).open {
                             let active = self.session.selection.active();
-                            let data = active.and_then(|id| self.histogram.get(&id)).map(Arc::as_ref);
+                            let data = active
+                                .and_then(|id| self.histogram.get(&id))
+                                .map(Arc::as_ref);
                             let exif = active
                                 .and_then(|id| self.session.catalog.entry(id))
                                 .and_then(|entry| entry.exif.as_ref());
@@ -149,7 +174,10 @@ impl CullrApp {
                 });
                 let grip = Rect::from_min_max(rail.min, pos2(rail.left() + 5.0, rail.bottom()));
                 ui::chrome::splitter(
-                    ui, grip, &mut self.config.ui.right_rail_width, ui::chrome::SplitEdge::RightRail,
+                    ui,
+                    grip,
+                    &mut self.config.ui.right_rail_width,
+                    ui::chrome::SplitEdge::RightRail,
                 );
             });
     }
@@ -215,7 +243,9 @@ impl CullrApp {
     }
 
     fn open_folder_rows(&mut self, ui: &mut Ui) {
-        let actions = self.folders.show(ui, &mut self.config.files, self.session.root.as_deref());
+        let actions = self
+            .folders
+            .show(ui, &mut self.config.files, self.session.root.as_deref());
         for path in actions.list {
             self.send(Command::ListSubfolders { path });
         }
@@ -225,8 +255,13 @@ impl CullrApp {
             });
         }
         if let Some(folder) = actions.open {
-            self.open(Open { folder, select: None });
-        } else if actions.rescan && let Some(request) = self.folder_to_reload() {
+            self.open(Open {
+                folder,
+                select: None,
+            });
+        } else if actions.rescan
+            && let Some(request) = self.folder_to_reload()
+        {
             self.open(request);
         }
     }

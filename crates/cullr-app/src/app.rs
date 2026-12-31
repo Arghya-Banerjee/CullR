@@ -244,10 +244,8 @@ impl CullrApp {
                     );
                     let maximum = layout::filmstrip_thumb_max(size);
                     let size = f32::from(self.config.ui.filmstrip_thumb_size.min(maximum));
-                    let tray = Rect::from_min_max(
-                        body.min + vec2(8.0, 6.0),
-                        body.max - vec2(8.0, 1.0),
-                    );
+                    let tray =
+                        Rect::from_min_max(body.min + vec2(8.0, 6.0), body.max - vec2(8.0, 1.0));
                     let compare = self.config.view.mode == ViewMode::Compare;
                     let markers = compare.then(|| self.compare.pair()).flatten();
                     let before = self.session.selection.active();
@@ -298,7 +296,10 @@ impl CullrApp {
             self.open_dialog(ctx);
         }
         if let Some(folder) = toolbar.folder {
-            self.open(Open { folder, select: None });
+            self.open(Open {
+                folder,
+                select: None,
+            });
         }
         self.set_mode(toolbar.mode);
         if self.config.view.mode == ViewMode::Compare {
@@ -397,7 +398,12 @@ impl CullrApp {
                 });
 
                 if self.config.view.mode != ViewMode::Grid {
-                    ui::widgets::scroll(ui, egui::ScrollArea::horizontal().id_salt("zoom_controls").auto_shrink([false, true]), |ui| {
+                    ui::widgets::scroll(
+                        ui,
+                        egui::ScrollArea::horizontal()
+                            .id_salt("zoom_controls")
+                            .auto_shrink([false, true]),
+                        |ui| {
                             ui.horizontal(|ui| {
                                 if self.config.view.mode == ViewMode::Compare {
                                     ui.checkbox(
@@ -411,7 +417,8 @@ impl CullrApp {
                                     ui.small(format!("{percent:.0}%"));
                                 }
                             });
-                        });
+                        },
+                    );
                     if self.config.view.mode == ViewMode::Compare {
                         self.compare.set_viewport(self.loupe);
                     }
@@ -445,7 +452,6 @@ impl CullrApp {
             self.frame_peak_ms = self.frame_peak_ms.max(self.frame_ms);
         }
     }
-
 }
 
 impl CullrApp {

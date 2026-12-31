@@ -96,26 +96,45 @@ impl Folders {
         let groups: [(&str, icons::Icon, Vec<PathBuf>); 3] = [
             ("Pinned", icons::draw_pin, settings.pinned_folders.clone()),
             ("Recent", icons::draw_clock, settings.recent_folders.clone()),
-            ("Drives", icons::draw_hard_drive, self.drives.iter().map(|drive| drive.root.clone()).collect()),
+            (
+                "Drives",
+                icons::draw_hard_drive,
+                self.drives.iter().map(|drive| drive.root.clone()).collect(),
+            ),
         ];
         for (heading, icon, list) in groups {
             ui.push_id(heading, |ui| {
                 let unpinned = active.filter(|path| {
-                    heading == "Pinned" && !settings.pinned_folders.iter().any(|pinned| pinned.as_path() == *path)
+                    heading == "Pinned"
+                        && !settings
+                            .pinned_folders
+                            .iter()
+                            .any(|pinned| pinned.as_path() == *path)
                 });
                 let action = unpinned.map(|_| widgets::HeaderAction {
                     icon: icons::draw_plus,
                     label: "Pin the current folder",
                 });
                 let header = widgets::subgroup_header(ui, heading, icon, action);
-                if header.action && let Some(path) = unpinned {
+                if header.action
+                    && let Some(path) = unpinned
+                {
                     settings.pinned_folders.push(path.to_owned());
                 }
                 if header.open {
                     for path in &list {
-                        self.row(ui, settings, active, FolderRow {
-                            path, count: None, expandable: true, depth: 0,
-                        }, &mut actions);
+                        self.row(
+                            ui,
+                            settings,
+                            active,
+                            FolderRow {
+                                path,
+                                count: None,
+                                expandable: true,
+                                depth: 0,
+                            },
+                            &mut actions,
+                        );
                     }
                 }
             });
@@ -131,18 +150,39 @@ impl Folders {
         row: FolderRow<'_>,
         actions: &mut FolderActions,
     ) {
-        let FolderRow { path, count, expandable, depth } = row;
+        let FolderRow {
+            path,
+            count,
+            expandable,
+            depth,
+        } = row;
         ui.push_id(path, |ui| {
             let (_, space) = ui.allocate_space(vec2(ui.available_width(), 26.0));
             let inset = (14.0 + 14.0 * f32::from(depth)).min((space.width() - 88.0).max(0.0));
             let mut left = space.left() + inset;
             if expandable {
                 let expanded = self.expanded.contains(path);
-                let icon: icons::Icon = if expanded { icons::draw_chevron_down } else { icons::draw_chevron_right };
+                let icon: icons::Icon = if expanded {
+                    icons::draw_chevron_down
+                } else {
+                    icons::draw_chevron_right
+                };
                 let toggle = widgets::icon_rect(pos2(left + 8.0, space.center().y), 16.0);
-                let label = if expanded { "Collapse folder" } else { "Expand folder" };
-                if widgets::icon_button_at(ui, toggle, icon, "", label, widgets::IconButtonStyle::Ghost)
-                    .on_hover_text(label).clicked()
+                let label = if expanded {
+                    "Collapse folder"
+                } else {
+                    "Expand folder"
+                };
+                if widgets::icon_button_at(
+                    ui,
+                    toggle,
+                    icon,
+                    "",
+                    label,
+                    widgets::IconButtonStyle::Ghost,
+                )
+                .on_hover_text(label)
+                .clicked()
                     && !self.expanded.remove(path)
                 {
                     self.expanded.insert(path.to_owned());
@@ -151,17 +191,35 @@ impl Folders {
             }
             let bounds = Rect::from_min_max(pos2(left, space.top()), space.max);
             let id = ui.make_persistent_id("open");
-            let response = ui.interact(bounds, id, Sense::click()).on_hover_text(path.display().to_string());
-            let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy();
+            let response = ui
+                .interact(bounds, id, Sense::click())
+                .on_hover_text(path.display().to_string());
+            let name = path
+                .file_name()
+                .unwrap_or(path.as_os_str())
+                .to_string_lossy();
             let selected = active == Some(path);
             response.widget_info(|| {
-                WidgetInfo::selected(WidgetType::SelectableLabel, ui.is_enabled(), selected, name.as_ref())
+                WidgetInfo::selected(
+                    WidgetType::SelectableLabel,
+                    ui.is_enabled(),
+                    selected,
+                    name.as_ref(),
+                )
             });
             if response.clicked() {
                 actions.open = Some(path.to_owned());
             }
             if selected || response.hovered() || response.has_focus() {
-                ui.painter().rect_filled(bounds, 6, if selected { theme::ELEVATED } else { theme::HOVER });
+                ui.painter().rect_filled(
+                    bounds,
+                    6,
+                    if selected {
+                        theme::ELEVATED
+                    } else {
+                        theme::HOVER
+                    },
+                );
             }
             let icon: icons::Icon = if self.drives.iter().any(|drive| drive.root == path) {
                 icons::draw_hard_drive
@@ -170,12 +228,30 @@ impl Folders {
             };
             let mut text = bounds;
             if let Some(count) = count {
-                let galley = ui.painter().layout_no_wrap(count.to_string(), FontId::monospace(11.0), theme::SECTION);
+                let galley = ui.painter().layout_no_wrap(
+                    count.to_string(),
+                    FontId::monospace(11.0),
+                    theme::SECTION,
+                );
                 text.max.x = (text.right() - galley.size().x - 10.0).max(text.left());
-                let pos = Align2::RIGHT_CENTER.align_size_within_rect(galley.size(), bounds.translate(vec2(-4.0, 0.0))).min;
-                ui.painter().with_clip_rect(bounds).galley(pos, galley, theme::SECTION);
+                let pos = Align2::RIGHT_CENTER
+                    .align_size_within_rect(galley.size(), bounds.translate(vec2(-4.0, 0.0)))
+                    .min;
+                ui.painter()
+                    .with_clip_rect(bounds)
+                    .galley(pos, galley, theme::SECTION);
             }
-            widgets::icon_label_row(ui, text, icon, &name, if selected { theme::PRIMARY } else { theme::SECONDARY });
+            widgets::icon_label_row(
+                ui,
+                text,
+                icon,
+                &name,
+                if selected {
+                    theme::PRIMARY
+                } else {
+                    theme::SECONDARY
+                },
+            );
             response.context_menu(|ui| {
                 if ui.button("Open").clicked() {
                     actions.open = Some(path.to_owned());
@@ -198,12 +274,18 @@ impl Folders {
             if expandable && self.expanded.contains(path) {
                 if let Some(children) = self.children.get(path).cloned() {
                     for child in &children {
-                        self.row(ui, settings, active, FolderRow {
-                            path: &child.path,
-                            count: Some(child.image_count),
-                            expandable: child.has_children,
-                            depth: depth.saturating_add(1),
-                        }, actions);
+                        self.row(
+                            ui,
+                            settings,
+                            active,
+                            FolderRow {
+                                path: &child.path,
+                                count: Some(child.image_count),
+                                expandable: child.has_children,
+                                depth: depth.saturating_add(1),
+                            },
+                            actions,
+                        );
                     }
                 } else if let Entry::Vacant(entry) = self.pending.entry(path.to_owned()) {
                     entry.insert(Listing::Current);
@@ -221,9 +303,8 @@ fn folder_switch(ui: &mut Ui, value: &mut bool, label: &str) -> bool {
         *value = !*value;
         response.mark_changed();
     }
-    response.widget_info(|| {
-        WidgetInfo::selected(WidgetType::Checkbox, ui.is_enabled(), *value, label)
-    });
+    response
+        .widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, ui.is_enabled(), *value, label));
 
     let track = Rect::from_center_size(pos2(row.right() - 15.0, row.center().y), vec2(30.0, 16.0));
     let painter = ui.painter();
@@ -231,13 +312,28 @@ fn folder_switch(ui: &mut Ui, value: &mut bool, label: &str) -> bool {
         painter,
         track,
         99,
-        if *value { theme::ACCENT } else { theme::ACTIVE_BORDER },
-        if response.has_focus() { theme::PRIMARY } else { theme::CONTROL_BORDER },
+        if *value {
+            theme::ACCENT
+        } else {
+            theme::ACTIVE_BORDER
+        },
+        if response.has_focus() {
+            theme::PRIMARY
+        } else {
+            theme::CONTROL_BORDER
+        },
     );
-    let knob_x = if *value { track.right() - 8.0 } else { track.left() + 8.0 };
+    let knob_x = if *value {
+        track.right() - 8.0
+    } else {
+        track.left() + 8.0
+    };
     painter.circle_filled(pos2(knob_x, track.center().y), 6.0, theme::PRIMARY);
     painter
-        .with_clip_rect(Rect::from_min_max(row.min, pos2(track.left() - 4.0, row.bottom())))
+        .with_clip_rect(Rect::from_min_max(
+            row.min,
+            pos2(track.left() - 4.0, row.bottom()),
+        ))
         .text(
             pos2(row.left(), row.center().y),
             Align2::LEFT_CENTER,

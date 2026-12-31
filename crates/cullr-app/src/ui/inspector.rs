@@ -124,15 +124,19 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
         let exposure = exposure(exif);
         if !exposure.is_empty() {
             ui.add(
-                egui::Label::new(egui::RichText::new(&exposure).monospace().size(11.0).color(theme::READOUT))
-                    .truncate(),
+                egui::Label::new(
+                    egui::RichText::new(&exposure)
+                        .monospace()
+                        .size(11.0)
+                        .color(theme::READOUT),
+                )
+                .truncate(),
             )
             .on_hover_text(exposure);
         }
     }
     ui.add_space(5.0);
 }
-
 
 fn exposure(exif: &ExifSummary) -> String {
     let mut values = Vec::new();

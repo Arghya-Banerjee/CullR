@@ -121,10 +121,13 @@ impl MetadataEditor {
         }
         ui.separator();
         if widgets::section_header(ui, "KEYWORDS", true, None).open {
-            let added = ui.horizontal_wrapped(|ui| {
-                self.chips(ui, &session.catalog, targets, &mut edits);
-                ui.vertical(|ui| self.keyword_field(ui, &session.catalog, recent)).inner
-            }).inner;
+            let added = ui
+                .horizontal_wrapped(|ui| {
+                    self.chips(ui, &session.catalog, targets, &mut edits);
+                    ui.vertical(|ui| self.keyword_field(ui, &session.catalog, recent))
+                        .inner
+                })
+                .inner;
             if let Some(added) = added {
                 edits.extend(edit::add_keywords(&session.catalog, targets, &added));
                 for keyword in added.into_iter().rev() {
@@ -171,8 +174,8 @@ impl MetadataEditor {
                                 icons::draw_win_close,
                                 "Remove keyword",
                             )
-                                .on_hover_text(format!("Remove {word}"))
-                                .clicked()
+                            .on_hover_text(format!("Remove {word}"))
+                            .clicked()
                             {
                                 edits.extend(edit::remove_keyword(catalog, targets, word));
                             }
@@ -211,7 +214,11 @@ impl MetadataEditor {
                 }
             });
         }
-        let border = if previously_focused { theme::ACCENT } else { theme::ACTION_BORDER };
+        let border = if previously_focused {
+            theme::ACCENT
+        } else {
+            theme::ACTION_BORDER
+        };
         let response = egui::Frame::NONE
             .fill(theme::KEYWORD_SURFACE)
             .stroke(egui::Stroke::new(1.0_f32, border))
@@ -220,8 +227,13 @@ impl MetadataEditor {
             .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
-                    let (icon, _) = ui.allocate_exact_size(egui::vec2(12.0, 18.0), egui::Sense::hover());
-                    icons::draw_plus(ui.painter(), widgets::icon_rect(icon.center(), 12.0), theme::SECTION);
+                    let (icon, _) =
+                        ui.allocate_exact_size(egui::vec2(12.0, 18.0), egui::Sense::hover());
+                    icons::draw_plus(
+                        ui.painter(),
+                        widgets::icon_rect(icon.center(), 12.0),
+                        theme::SECTION,
+                    );
                     ui.add(
                         TextEdit::singleline(&mut self.keyword)
                             .id(id)
@@ -230,7 +242,8 @@ impl MetadataEditor {
                             .margin(egui::Margin::ZERO)
                             .desired_width(90.0),
                     )
-                }).inner
+                })
+                .inner
             })
             .inner;
         if response.changed() {
@@ -291,7 +304,11 @@ fn field_ui(
     catalog: &Catalog,
     targets: &[ImageId],
 ) -> Option<Edit> {
-    ui.label(RichText::new(field.caption()).size(12.5).color(theme::FIELD_LABEL));
+    ui.label(
+        RichText::new(field.caption())
+            .size(12.5)
+            .color(theme::FIELD_LABEL),
+    );
     let hint = if draft.mixed {
         "Mixed values"
     } else {
@@ -304,7 +321,12 @@ fn field_ui(
     let hint = RichText::new(hint).color(theme::MUTED);
     let margin = egui::Margin::symmetric(8, 7);
     let response = if matches!(field, Field::Caption) {
-        widgets::scroll(ui, egui::ScrollArea::vertical().id_salt("caption").max_height(76.0), |ui| {
+        widgets::scroll(
+            ui,
+            egui::ScrollArea::vertical()
+                .id_salt("caption")
+                .max_height(76.0),
+            |ui| {
                 ui.add_sized(
                     egui::vec2(ui.available_width(), 76.0),
                     TextEdit::multiline(&mut draft.text)
@@ -313,7 +335,8 @@ fn field_ui(
                         .desired_rows(4)
                         .margin(margin),
                 )
-            })
+            },
+        )
     } else {
         ui.add_sized(
             egui::vec2(ui.available_width(), 30.0),

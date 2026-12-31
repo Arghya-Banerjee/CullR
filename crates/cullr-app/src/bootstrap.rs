@@ -4,7 +4,10 @@ use cullr_core::WindowConfig;
 use eframe::egui_wgpu::WgpuSetupCreateNew;
 use egui::{Context, FontData, FontDefinitions, FontFamily, ViewportBuilder, pos2};
 
-pub(crate) fn options(window: &WindowConfig, icon: Option<egui::IconData>) -> eframe::NativeOptions {
+pub(crate) fn options(
+    window: &WindowConfig,
+    icon: Option<egui::IconData>,
+) -> eframe::NativeOptions {
     let mut builder = ViewportBuilder::default()
         .with_decorations(false)
         .with_min_inner_size([960.0, 600.0])
@@ -56,9 +59,9 @@ pub(crate) fn read_fonts() -> Vec<(&'static str, Vec<u8>)> {
             ("Segoe UI Semibold", semibold),
             ("Segoe UI Symbol", symbols),
         ]
-            .into_iter()
-            .filter_map(|(name, data)| data.map(|data| (name, data)))
-            .collect()
+        .into_iter()
+        .filter_map(|(name, data)| data.map(|data| (name, data)))
+        .collect()
     }
     #[cfg(not(windows))]
     {
@@ -70,11 +73,16 @@ pub(crate) fn apply(ctx: &Context, fonts: Vec<(&'static str, Vec<u8>)>) {
     let mut definitions = FontDefinitions::default();
     let mut medium = None;
     for (name, bytes) in fonts {
-        definitions.font_data.insert(name.to_owned(), FontData::from_owned(bytes).into());
+        definitions
+            .font_data
+            .insert(name.to_owned(), FontData::from_owned(bytes).into());
         if name == "Segoe UI Semibold" {
             medium = Some(name.to_owned());
         } else {
-            let family = definitions.families.entry(FontFamily::Proportional).or_default();
+            let family = definitions
+                .families
+                .entry(FontFamily::Proportional)
+                .or_default();
             if name == "Segoe UI" {
                 family.insert(0, name.to_owned());
             } else {
@@ -82,11 +90,17 @@ pub(crate) fn apply(ctx: &Context, fonts: Vec<(&'static str, Vec<u8>)>) {
             }
         }
     }
-    let mut fallback = definitions.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    let mut fallback = definitions
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
     if let Some(medium) = medium {
         fallback.insert(0, medium);
     }
-    definitions.families.insert(crate::theme::semibold_family(), fallback);
+    definitions
+        .families
+        .insert(crate::theme::semibold_family(), fallback);
     ctx.set_fonts(definitions);
     crate::theme::apply(ctx);
 }
