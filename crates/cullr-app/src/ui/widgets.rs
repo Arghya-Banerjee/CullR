@@ -4,7 +4,7 @@ use std::ops::RangeInclusive;
 
 use cullr_core::ViewMode;
 use egui::{
-    Align2, Color32, FontId, Key, Painter, Pos2, Rect, Response, RichText, Sense, Stroke, StrokeKind, Ui,
+    Align2, Color32, FontId, Key, Painter, Pos2, Rect, Response, Sense, Stroke, StrokeKind, Ui,
     WidgetInfo, WidgetType, pos2, vec2,
 };
 
