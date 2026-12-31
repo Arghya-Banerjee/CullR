@@ -20,8 +20,8 @@ pub(crate) const CONTROL: Color32 = Color32::from_rgb(0x20, 0x26, 0x30);
 pub(crate) const HOVER: Color32 = Color32::from_rgb(0x2a, 0x31, 0x3e);
 pub(crate) const CONTROL_BORDER: Color32 = Color32::from_rgb(0x36, 0x41, 0x52);
 pub(crate) const ACTIVE_BORDER: Color32 = Color32::from_rgb(0x47, 0x55, 0x69);
-pub(crate) const ACCENT: Color32 = Color32::from_rgb(0xf2, 0x74, 0x1f);
-pub(crate) const ACCENT_HOVER: Color32 = Color32::from_rgb(0xfb, 0x85, 0x32);
+pub(crate) const ACCENT: Color32 = Color32::from_rgb(0x38, 0xbd, 0xf8);
+pub(crate) const ACCENT_HOVER: Color32 = Color32::from_rgb(0x5e, 0xea, 0xd4);
 pub(crate) const MUTED: Color32 = Color32::from_rgb(0x73, 0x7d, 0x8c);
 pub(crate) const SECTION: Color32 = Color32::from_rgb(0x8b, 0x95, 0xa5);
 pub(crate) const PICK: Color32 = Color32::from_rgb(0x34, 0xd3, 0x99);
@@ -65,9 +65,9 @@ pub(crate) const MODE_HOVER: Color32 = Color32::from_rgb(0x1d, 0x22, 0x2b);
 pub(crate) const SEARCH_WELL: Color32 = Color32::from_rgb(0x0e, 0x11, 0x17);
 pub(crate) const SEARCH_BORDER: Color32 = Color32::from_rgb(0x2e, 0x36, 0x44);
 
-const SCROLL_IDLE: Color32 = Color32::from_rgb(0x3a, 0x42, 0x50);
-const SCROLL_HOVER: Color32 = Color32::from_rgb(0x52, 0x5d, 0x70);
-const SCROLL_ACTIVE: Color32 = Color32::from_rgb(0x6e, 0x7b, 0x90);
+pub(crate) const SCROLL_IDLE: Color32 = Color32::from_rgb(0x3a, 0x42, 0x50);
+pub(crate) const SCROLL_HOVER: Color32 = Color32::from_rgb(0x52, 0x5d, 0x70);
+pub(crate) const SCROLL_ACTIVE: Color32 = Color32::from_rgb(0x6e, 0x7b, 0x90);
 
 // Windows close-button hover convention.
 pub(crate) const CLOSE_HOVER: Color32 = Color32::from_rgb(0xc4, 0x2b, 0x1c);

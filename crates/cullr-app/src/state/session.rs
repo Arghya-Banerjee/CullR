@@ -8,6 +8,8 @@ use cullr_core::{
 };
 use cullr_engine::ScannedEntry;
 
+use super::survey::Survey;
+
 pub(crate) struct Session {
     pub(crate) id: Option<SessionId>,
     pub(crate) root: Option<PathBuf>,
@@ -15,12 +17,11 @@ pub(crate) struct Session {
     pub(crate) query: ViewQuery,
     pub(crate) view: Vec<ImageId>,
     pub(crate) selection: Selection,
+    pub(crate) survey: Survey,
     pub(crate) history: History,
     pub(crate) total: usize,
     pub(crate) loaded_metadata: usize,
     pub(crate) indexing: bool,
-    pub(crate) rating_counts: [usize; 6],
-    counts_dirty: bool,
     changed: bool,
 }
 
@@ -55,12 +56,11 @@ impl Session {
             },
             view: Vec::new(),
             selection: Selection::default(),
+            survey: Survey::default(),
             history: History::default(),
             total: 0,
             loaded_metadata: 0,
             indexing: false,
-            rating_counts: [0; 6],
-            counts_dirty: false,
             changed: false,
         }
     }
@@ -70,6 +70,7 @@ impl Session {
         self.root = Some(root);
         self.catalog = Catalog::default();
         self.selection = Selection::default();
+        self.survey = Survey::default();
         self.history = History::default();
         self.view.clear();
         self.total = 0;
@@ -89,14 +90,6 @@ impl Session {
     }
 
     pub(crate) fn rebuild(&mut self) {
-        if std::mem::take(&mut self.counts_dirty) {
-            self.rating_counts.fill(0);
-            for id in self.catalog.view_items(self.query.grouped) {
-                if let Some(meta) = self.catalog.metadata(id) {
-                    self.rating_counts[usize::from(meta.rating.stars())] += 1;
-                }
-            }
-        }
         if !std::mem::take(&mut self.changed) {
             return;
         }
@@ -111,11 +104,6 @@ impl Session {
 
     pub(crate) fn mark_dirty(&mut self) {
         self.changed = true;
-        self.mark_rating_counts_dirty();
-    }
-
-    pub(crate) fn mark_rating_counts_dirty(&mut self) {
-        self.counts_dirty = true;
     }
 
     pub(crate) fn focus_path(&mut self, path: &Path) -> bool {
@@ -130,8 +118,20 @@ impl Session {
         false
     }
 
+    pub(crate) fn active(&self, mode: ViewMode) -> Option<ImageId> {
+        if mode == ViewMode::Survey {
+            self.survey.active()
+        } else {
+            self.selection.active()
+        }
+    }
+
     pub(crate) fn targets(&self, mode: ViewMode) -> Vec<ImageId> {
-        self.selection.targets(mode)
+        if mode == ViewMode::Survey {
+            self.survey.active().into_iter().collect()
+        } else {
+            self.selection.targets(mode)
+        }
     }
 
     pub(crate) fn should_rebuild_edit(&self, edit: &Edit) -> bool {

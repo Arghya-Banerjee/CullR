@@ -35,6 +35,13 @@ struct Navigation {
     epoch: u64,
 }
 
+#[derive(Clone)]
+struct SurveyThumbs {
+    photos: Vec<ImageId>,
+    focused: Option<ImageId>,
+    bucket: ThumbBucket,
+}
+
 struct State {
     config: EngineConfig,
     notify: Notifier,
@@ -50,6 +57,7 @@ struct State {
     work: Sender<Work>,
     navigation: Option<Navigation>,
     visible: Option<(Vec<ImageId>, Vec<ImageId>, ThumbBucket)>,
+    survey: Option<SurveyThumbs>,
     meta: Vec<MetadataItem>,
     metadata_loaded: HashSet<ImageId>,
     last_poll: Instant,
@@ -110,6 +118,7 @@ pub(crate) fn run(
         busy: 0,
         navigation: None,
         visible: None,
+        survey: None,
         meta: Vec::new(),
         last_poll: Instant::now(),
         metadata_loaded: HashSet::new(),
@@ -224,6 +233,26 @@ impl State {
                     self.schedule_visible();
                 }
             }
+            Command::SurveyThumbs {
+                session,
+                photos,
+                focused,
+                bucket,
+            } => {
+                if let Some(folder) = self.session.as_ref().filter(|folder| folder.id == session)
+                    && (bucket.is_some() || self.survey.is_some())
+                {
+                    self.navigation = None;
+                    folder.nav.fetch_add(1, Ordering::Relaxed);
+                    self.survey = bucket.map(|bucket| SurveyThumbs {
+                        photos,
+                        focused,
+                        bucket,
+                    });
+                    self.scheduler.demote_thumbnails();
+                    self.schedule_visible();
+                }
+            }
             Command::WriteXmp {
                 session,
                 sidecar,
@@ -260,6 +289,7 @@ impl State {
     }
 
     fn open(&mut self, root: PathBuf, recursive: bool) {
+        let started = Instant::now();
         self.close();
         self.next_session = self.next_session.wrapping_add(1);
         let id = SessionId(self.next_session);
@@ -271,7 +301,20 @@ impl State {
         if session.read_only {
             self.send(Event::FolderReadOnly { session: id, root });
         }
-        if let Err(error) = session.scan_initial(|event| self.send(event)) {
+        tracing::debug!(path = %session.root.display(), elapsed = ?started.elapsed(), "folder opened");
+        let mut first_batch = true;
+        if let Err(error) = session.scan_initial(|event| {
+            match &event {
+                Event::ScanBatch { .. } if std::mem::take(&mut first_batch) => {
+                    tracing::debug!(elapsed = ?started.elapsed(), "first folder scan batch");
+                }
+                Event::ScanFinished { total, .. } => {
+                    tracing::debug!(elapsed = ?started.elapsed(), total, "folder scan finished");
+                }
+                _ => {}
+            }
+            self.send(event);
+        }) {
             self.error(format!(
                 "could not scan {}: {error}",
                 session.root.display()
@@ -304,6 +347,7 @@ impl State {
         self.scheduler.cancel_session();
         self.navigation = None;
         self.visible = None;
+        self.survey = None;
         self.meta.clear();
         self.metadata_loaded.clear();
     }
@@ -328,6 +372,23 @@ impl State {
     }
 
     fn schedule_visible(&mut self) {
+        if let Some(SurveyThumbs {
+            photos,
+            focused,
+            bucket,
+        }) = self.survey.clone()
+        {
+            let product = Kind::Pixels(Product::Thumb(bucket));
+            for id in photos {
+                let lane = if Some(id) == focused {
+                    Lane::Interactive
+                } else {
+                    Lane::VisibleThumb
+                };
+                self.request(id, product, lane);
+                self.request(id, Kind::Metadata, Lane::VisibleMeta);
+            }
+        }
         if let Some((visible, overscan, bucket)) = self.visible.clone() {
             for id in visible {
                 self.request(id, Kind::Pixels(Product::Thumb(bucket)), Lane::VisibleThumb);
@@ -356,7 +417,12 @@ impl State {
             self.emit_pixels(session.id, id, product, pixels);
             return;
         }
-        let epoch = if lane <= Lane::Prefetch {
+        let survey_tile = self.survey.as_ref().is_some_and(|page| {
+            kind == Kind::Pixels(Product::Thumb(page.bucket)) && page.photos.contains(&id)
+        });
+        let epoch = if survey_tile {
+            Some((session.nav.clone(), session.nav.load(Ordering::Relaxed)))
+        } else if lane <= Lane::Prefetch {
             self.navigation
                 .as_ref()
                 .map(|nav| (session.nav.clone(), nav.epoch))
@@ -428,7 +494,13 @@ impl State {
             return;
         }
         match outcome {
-            Outcome::Cancelled => self.schedule_navigation(),
+            Outcome::Cancelled => {
+                if matches!(key.kind, Kind::Pixels(Product::Thumb(_))) {
+                    self.schedule_visible();
+                } else {
+                    self.schedule_navigation();
+                }
+            }
             Outcome::Metadata(item) => {
                 self.metadata_loaded.insert(item.0);
                 self.meta.push(*item);

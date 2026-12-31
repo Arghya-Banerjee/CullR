@@ -43,8 +43,11 @@ impl Session {
             DriveKind::Removable | DriveKind::Network => 2,
             DriveKind::FixedSsd | DriveKind::Unknown => workers,
         };
+        // On Windows the directory attribute is used for Explorer customization.
+        // The writer reports actual access denials when it creates a sidecar.
         let read_only = drive.read_only
-            || std::fs::metadata(&root).is_ok_and(|meta| meta.permissions().readonly());
+            || cfg!(not(windows))
+                && std::fs::metadata(&root).is_ok_and(|meta| meta.permissions().readonly());
         let watch = start_watcher(&root, recursive);
         Self {
             id,
@@ -66,7 +69,7 @@ impl Session {
         let mut batch = Vec::new();
         let mut last_batch = Instant::now();
         let mut total = 0;
-        scan::scan(&root, self.recursive, |entry| {
+        let result = scan::scan(&root, self.recursive, |entry| {
             if let Some(entry) = self.insert(entry) {
                 total += 1;
                 batch.push(entry);
@@ -78,7 +81,7 @@ impl Session {
                     last_batch = Instant::now();
                 }
             }
-        })?;
+        });
         if !batch.is_empty() {
             send(Event::ScanBatch {
                 session: self.id,
@@ -90,7 +93,7 @@ impl Session {
             total,
             elapsed: started.elapsed(),
         });
-        Ok(())
+        result
     }
 
     pub(crate) fn insert(&mut self, file: NewEntry) -> Option<ScannedEntry> {
@@ -262,5 +265,47 @@ impl Notices {
             rescan: true,
             ..Self::default()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_initial_scan_finishes_indexing() {
+        let temp = tempfile::tempdir().unwrap();
+        let id = SessionId(1);
+        let mut session = Session::open(id, temp.path().join("missing"), false, 1);
+        let mut events = Vec::new();
+
+        let error = session
+            .scan_initial(|event| events.push(event))
+            .unwrap_err();
+
+        assert_eq!(error.kind(), io::ErrorKind::NotFound);
+        assert!(matches!(
+            events.as_slice(),
+            [Event::ScanFinished {
+                session,
+                total: 0,
+                ..
+            }] if *session == id
+        ));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn folder_readonly_attribute_does_not_block_sidecars() {
+        let temp = tempfile::tempdir().unwrap();
+        let original = std::fs::metadata(temp.path()).unwrap().permissions();
+        let mut attributes = original.clone();
+        attributes.set_readonly(true);
+        std::fs::set_permissions(temp.path(), attributes).unwrap();
+
+        let session = Session::open(SessionId(1), temp.path().to_owned(), false, 1);
+        std::fs::set_permissions(temp.path(), original).unwrap();
+
+        assert!(!session.read_only);
     }
 }

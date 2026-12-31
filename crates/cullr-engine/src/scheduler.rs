@@ -113,12 +113,13 @@ impl Scheduler {
     }
 
     pub(crate) fn demote_thumbnails(&mut self) {
+        // Survey tiles expire with their page instead of becoming background warmup.
         for (key, job) in &mut self.queued {
             if matches!(job.key.kind, Kind::Pixels(Product::Thumb(_)))
                 && job.lane != Lane::Background
+                && job.epoch.is_none()
             {
                 job.lane = Lane::Background;
-                job.epoch = None;
                 self.lanes[Lane::Background as usize].push_back(*key);
             }
         }
@@ -187,6 +188,19 @@ mod tests {
         scheduler.push(request);
         assert!(scheduler.pop().is_none());
         assert_eq!(scheduler.finish(&working), Lane::VisibleThumb);
+    }
+
+    #[test]
+    fn expired_survey_thumbnails_do_not_move_to_the_background() {
+        let mut scheduler = Scheduler::default();
+        let epoch = Arc::new(AtomicU64::new(0));
+        let mut old = job(0, Lane::VisibleThumb);
+        old.key.kind = Kind::Pixels(Product::Thumb(ThumbBucket::L1024));
+        old.epoch = Some((epoch.clone(), 0));
+        scheduler.push(old);
+        epoch.store(1, Ordering::Relaxed);
+        scheduler.demote_thumbnails();
+        assert!(scheduler.pop().is_none());
     }
 
     #[test]

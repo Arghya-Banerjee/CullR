@@ -5,6 +5,8 @@ use cullr_engine::Command;
 use cullr_xmp::XmpPatch;
 use egui::{Context, vec2};
 
+use crate::state::viewport::Viewport;
+
 use super::{CullrApp, Open};
 
 impl CullrApp {
@@ -40,18 +42,27 @@ impl CullrApp {
         let ctx = ctx.clone();
         let output = self.open_sender.clone();
         self.spawn_helper("cullr-drop", move || {
-            let request = if path.is_dir() {
-                Some(Open {
+            let request = match std::fs::metadata(&path) {
+                Ok(metadata) if metadata.is_dir() => Some(Open {
                     folder: path,
                     select: None,
-                })
-            } else {
-                path.parent()
-                    .map(|parent| parent.to_owned())
+                }),
+                Ok(metadata) if metadata.is_file() => path
+                    .parent()
+                    .map(std::path::Path::to_owned)
                     .map(|folder| Open {
                         folder,
                         select: Some(path),
+                    }),
+                Ok(_) => None,
+                Err(error) => {
+                    tracing::warn!(path = %path.display(), %error, "could not inspect dropped path");
+                    // Submit the path to the normal folder opener so it can show the error.
+                    Some(Open {
+                        folder: path,
+                        select: None,
                     })
+                }
             };
             if let Some(request) = request {
                 let _ = output.send(request);
@@ -104,17 +115,43 @@ impl CullrApp {
     }
 
     pub(super) fn set_mode(&mut self, mode: ViewMode) {
-        if mode != self.config.view.mode {
-            if mode == ViewMode::Compare {
+        let previous = self.config.view.mode;
+        if mode == previous {
+            return;
+        }
+        self.compare_from_survey = false;
+        match mode {
+            ViewMode::Survey => {
+                self.session
+                    .survey
+                    .seed(&self.session.selection, &self.session.view);
+            }
+            ViewMode::Compare if previous == ViewMode::Survey => {
+                let Some(pair) = self.session.survey.compare_pair() else {
+                    return;
+                };
+                self.compare_from_survey = true;
+                self.loupe = Viewport::default();
+                self.compare
+                    .start_pair(pair, self.session.survey.active(), self.loupe);
+            }
+            ViewMode::Compare => {
                 self.compare.start(
                     self.session.selection.active(),
                     &self.session.view,
                     self.loupe,
                 );
             }
-            self.config.view.mode = mode;
-            self.layout.last_active_scroll = None;
+            ViewMode::Loupe if previous == ViewMode::Survey => {
+                if let Some(id) = self.session.survey.active() {
+                    self.session.selection.click(id);
+                    self.loupe = Viewport::default();
+                }
+            }
+            ViewMode::Grid | ViewMode::Loupe => {}
         }
+        self.config.view.mode = mode;
+        self.layout.last_active_scroll = None;
     }
 
     pub(super) fn action(&mut self, ctx: &Context, action: Action, extend: bool) {
@@ -141,11 +178,11 @@ impl CullrApp {
             self.session.rebuild();
             if targets.len() == 1
                 && self.config.ui.auto_advance
+                && self.config.view.mode != ViewMode::Survey
                 && self.session.selection.active() == before
             {
                 if self.config.view.mode == ViewMode::Compare {
-                    self.compare.move_candidate(&self.session.view, 1);
-                    self.sync_compare_focus();
+                    self.move_compare_candidate(1);
                 } else {
                     self.move_selection(1, false);
                 }
@@ -156,16 +193,38 @@ impl CullrApp {
     fn workspace_action(&mut self, ctx: &Context, action: Action, extend: bool) {
         match action {
             Action::NextPhoto if self.config.view.mode == ViewMode::Compare => {
-                self.compare.move_candidate(&self.session.view, 1);
-                self.sync_compare_focus();
+                self.move_compare_candidate(1);
             }
             Action::PrevPhoto if self.config.view.mode == ViewMode::Compare => {
-                self.compare.move_candidate(&self.session.view, -1);
-                self.sync_compare_focus();
+                self.move_compare_candidate(-1);
             }
             Action::GridUp if self.config.view.mode == ViewMode::Compare => {
                 self.compare.swap();
                 self.sync_compare_focus();
+            }
+            Action::NextPhoto if self.config.view.mode == ViewMode::Survey => {
+                self.session.survey.step(1);
+            }
+            Action::PrevPhoto if self.config.view.mode == ViewMode::Survey => {
+                self.session.survey.step(-1);
+            }
+            Action::GridUp if self.config.view.mode == ViewMode::Survey => {
+                self.session
+                    .survey
+                    .step(-(self.layout.columns.max(1) as isize));
+            }
+            Action::GridDown if self.config.view.mode == ViewMode::Survey => {
+                self.session
+                    .survey
+                    .step(self.layout.columns.max(1) as isize);
+            }
+            Action::SurveyRemove if self.config.view.mode == ViewMode::Survey => {
+                if let Some(id) = self.session.survey.active() {
+                    self.session.survey.remove(id);
+                }
+            }
+            Action::SurveyRestore if self.config.view.mode == ViewMode::Survey => {
+                self.session.survey.restore();
             }
             Action::NextPhoto => self.move_selection(1, extend),
             Action::PrevPhoto => self.move_selection(-1, extend),
@@ -177,6 +236,7 @@ impl CullrApp {
             }
             Action::ViewGrid => self.set_mode(ViewMode::Grid),
             Action::ViewCompare => self.set_mode(ViewMode::Compare),
+            Action::ViewSurvey => self.set_mode(ViewMode::Survey),
             Action::ToggleExifOverlay => {
                 self.config.ui.show_exif_overlay = !self.config.ui.show_exif_overlay;
             }
@@ -187,7 +247,9 @@ impl CullrApp {
             Action::ToggleAutoAdvance => self.config.ui.auto_advance = !self.config.ui.auto_advance,
             Action::TogglePerformanceOverlay => self.perf = !self.perf,
             Action::OpenFolder => self.open_dialog(ctx),
-            Action::SelectAll => self.session.selection.select_all(&self.session.view),
+            Action::SelectAll if self.config.view.mode != ViewMode::Survey => {
+                self.session.selection.select_all(&self.session.view);
+            }
             Action::FocusSearch => self.search_focus = true,
             Action::Escape => {
                 if ctx.wants_keyboard_input() {
@@ -196,7 +258,7 @@ impl CullrApp {
                             memory.surrender_focus(id);
                         }
                     });
-                } else {
+                } else if self.config.view.mode != ViewMode::Survey {
                     self.session.selection.clear();
                 }
             }
@@ -210,7 +272,7 @@ impl CullrApp {
                     self.apply_edit(&edit, Direction::Forward);
                 }
             }
-            Action::ToggleZoom => {
+            Action::ToggleZoom if self.config.view.mode != ViewMode::Survey => {
                 if let Some(texture) = self.display_texture() {
                     let size = vec2(texture.dimensions.0 as f32, texture.dimensions.1 as f32);
                     if self.loupe_rect.is_positive() {
@@ -275,13 +337,6 @@ impl CullrApp {
         let Some(session) = self.session.id else {
             return;
         };
-        if edit
-            .changes
-            .iter()
-            .any(|change| change.field == cullr_core::MetadataField::Rating)
-        {
-            self.session.mark_rating_counts_dirty();
-        }
         if self.session.should_rebuild_edit(edit) {
             self.session.mark_dirty();
         }

@@ -10,7 +10,7 @@ use crate::state::session::Session;
 
 pub(crate) fn delete_targets(session: &Session, mode: ViewMode) -> (Vec<ImageId>, bool) {
     let targets = session.targets(mode);
-    if !targets.is_empty() {
+    if mode == ViewMode::Survey || !targets.is_empty() {
         return (targets, false);
     }
     let rejected = session
@@ -121,6 +121,9 @@ fn group(action: Action) -> &'static str {
         Action::ViewGrid
         | Action::ViewLoupe
         | Action::ViewCompare
+        | Action::ViewSurvey
+        | Action::SurveyRemove
+        | Action::SurveyRestore
         | Action::ToggleZoom
         | Action::ToggleExifOverlay => "Views",
         Action::OpenFolder | Action::Delete => "Files",

@@ -4,8 +4,8 @@ Run on the Windows test machine using disposable copies for safe-move and read-o
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
 cargo bench -p cullr-core --bench view
 cargo bench -p cullr-xmp --bench merge
 cargo bench -p cullr-decode --bench decode
@@ -35,10 +35,11 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 | FR-2.6 | core catalog and app folders | Toggle RAW+JPEG grouping and edit metadata across twins. |
 | FR-3.1 | app viewport and Loupe | Test Fit, Fill, 1:1, wheel anchoring and drag pan. |
 | FR-3.2 | app virtualized photo gallery | Resize Grid cells and inspect stars, flags and labels. |
-| FR-3.3 | app Compare and bridge | Open Compare, move and swap Candidate, and check sync and divider. |
+| FR-3.3 | app Compare and bridge | Drop Filmstrip photos onto both panes, move or swap Candidate, and check zoom sync and the divider. |
 | FR-3.4 | app gallery and workspace | Navigate between modes with Filmstrip visible. |
 | FR-3.5 | app layout and shortcuts | Press Tab with both focus visibility settings. |
 | FR-3.6 | app bridge and engine scheduler | Check neighbor order and display latency with the scan probe. |
+| FR-3.7 | app Survey and engine thumbnail scheduling | Keep a reference across pages, restore a removal, and return from Compare with the same focus. |
 | FR-4.1 | core rating, app toolbar and photo painter | Apply 0–5 stars by key and by clicking. |
 | FR-4.2 | core flags and app photo painter | Pick, reject and unflag. Check rejected dimming. |
 | FR-4.3 | core labels, shortcuts and app toolbar | Toggle each color and bind Purple. |
@@ -69,9 +70,18 @@ Collect one source per supported RAW model family, several HEIC and AVIF files, 
 | NFR-6 | engine RAM cache | Check eviction after changing the configured budget. |
 | NFR-7 | engine writer and XMP merge | Measure end-to-end write latency, target ≤20 ms on SSD. |
 
+## v0.2.1 release checks
+
+1. Open the same folder from Explorer drag and drop, the folder picker, and the sidebar. Repeat on Windows Pictures. A readable folder shows its photos, and a writable folder saves a rating to XMP.
+2. Open an inaccessible folder and verify that indexing finishes with an error. Make one disposable sidecar read-only and confirm that another photo still saves its edits.
+3. Resize both rails and scroll at normal and high DPI. The scroll thumbs stay beside the workspace divider. Try all three rating operators, then double-click a selected star and check that the operator stays selected at zero.
+4. Select a burst large enough for multiple Survey pages. Press **N**, pin a reference, remove and restore a contender, and apply a rating with a filter active. The reference stays visible and the shortlist changes only when you add, remove, or restore a photo.
+5. Open Compare from Survey and drop a Filmstrip photo onto each pane. Dropping the opposite pane's photo swaps the pair. Return to Survey and verify the original shortlist, page, and focus.
+6. Launch the portable and installed versions. Check 0.2.1 in the app, verify the recolored aperture icon in the window, taskbar, Explorer, and installer, and run the packaging and checksum checks in [Releasing Cullr](RELEASING.md).
+
 ## Regression checklist
 
-1. Start from a fresh clone and check Cargo resolution. Cargo generates the application lockfile.
+1. Start from a fresh clone and check Cargo resolution against the committed lockfile.
 2. Launch without a folder. The window shows the empty culling workspace.
 3. Capture the startup log. The first frame has a timing entry.
 4. Open a folder from the title bar. Photos populate incrementally.

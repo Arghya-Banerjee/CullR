@@ -1,6 +1,6 @@
 //! Virtualized photo lists and the shared zero-radius tile painter.
 
-use cullr_core::{ImageId, Label, PickStatus, Rating};
+use cullr_core::{ImageId, Label, PickStatus, Rating, SessionId, ViewMode};
 use egui::{
     Align, Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, ScrollArea, Sense, Shape, Stroke,
     StrokeKind, Ui, pos2, vec2,
@@ -21,6 +21,7 @@ pub(crate) struct Shown {
     pub(crate) overscan: Vec<ImageId>,
     pub(crate) columns: usize,
     pub(crate) open: bool,
+    pub(crate) strip_choice: Option<ImageId>,
 }
 
 pub(crate) fn grid(
@@ -51,6 +52,7 @@ pub(crate) fn grid(
             overscan: Vec::new(),
             columns,
             open: false,
+            strip_choice: None,
         };
     }
     gallery(
@@ -62,8 +64,7 @@ pub(crate) fn grid(
             columns,
             dim,
             keep_active,
-            strip: false,
-            markers: None,
+            strip: None,
         },
     )
 }
@@ -75,7 +76,7 @@ pub(crate) fn filmstrip(
     size: f32,
     dim: f32,
     keep_active: bool,
-    markers: Option<(ImageId, ImageId)>,
+    mode: StripMode,
 ) -> Shown {
     gallery(
         ui,
@@ -86,10 +87,41 @@ pub(crate) fn filmstrip(
             columns: 1,
             dim,
             keep_active,
-            strip: true,
-            markers,
+            strip: Some(mode),
         },
     )
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum StripMode {
+    Browse,
+    Compare(Option<(ImageId, ImageId)>),
+    Survey,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct FilmstripDrag {
+    session: SessionId,
+    id: ImageId,
+}
+
+impl FilmstripDrag {
+    pub(crate) fn over(ui: &Ui, area: Rect, session: &Session) -> Option<Self> {
+        if !ui.rect_contains_pointer(area) {
+            return None;
+        }
+        let payload = *egui::DragAndDrop::payload::<Self>(ui.ctx())?;
+        (session.id == Some(payload.session) && session.catalog.entry(payload.id).is_some())
+            .then_some(payload)
+    }
+
+    pub(crate) fn release(self, ui: &Ui) -> Option<ImageId> {
+        if !ui.input(|input| input.pointer.any_released()) {
+            return None;
+        }
+        egui::DragAndDrop::take_payload::<Self>(ui.ctx())?;
+        Some(self.id)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -98,8 +130,7 @@ struct Gallery {
     columns: usize,
     dim: f32,
     keep_active: bool,
-    strip: bool,
-    markers: Option<(ImageId, ImageId)>,
+    strip: Option<StripMode>,
 }
 
 fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gallery) -> Shown {
@@ -107,15 +138,20 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
         size,
         columns,
         keep_active,
-        strip,
-        markers,
         ..
     } = options;
+    let strip = options.strip.is_some();
+    let survey = matches!(options.strip, Some(StripMode::Survey));
+    let draggable = matches!(
+        options.strip,
+        Some(StripMode::Compare(_) | StripMode::Survey)
+    );
     let mut shown = Shown {
         visible: Vec::new(),
         overscan: Vec::new(),
         columns,
         open: false,
+        strip_choice: None,
     };
     theme::scrollbars(ui, strip);
     let axis = if strip {
@@ -170,11 +206,26 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
                 }
                 let bounds = geometry.cell(rect.min, index);
                 if strip {
+                    if draggable && let Some(session) = session.id {
+                        let photo = ui.interact(
+                            bounds,
+                            ui.make_persistent_id(("filmstrip_photo", id.0)),
+                            Sense::click_and_drag(),
+                        );
+                        photo.dnd_set_drag_payload(FilmstripDrag { session, id });
+                        if photo.clicked() || photo.double_clicked() {
+                            click = Some((
+                                id,
+                                photo.double_clicked(),
+                                ui.input(|input| input.modifiers),
+                            ));
+                        }
+                    }
                     let hovered = ui.rect_contains_pointer(bounds);
                     strip_tile(
                         ui.painter(),
                         bounds,
-                        options.dim,
+                        options,
                         session,
                         id,
                         textures.thumb(id),
@@ -191,7 +242,7 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
                         textures.thumb(id),
                     );
                 }
-                if let Some((select, candidate)) = markers {
+                if let Some(StripMode::Compare(Some((select, candidate)))) = options.strip {
                     let marker = if id == select {
                         Some("S")
                     } else if id == candidate {
@@ -218,8 +269,11 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
         }
         if keep_active
             && let Some(index) = session
-                .selection
-                .active()
+                .active(if survey {
+                    ViewMode::Survey
+                } else {
+                    ViewMode::Grid
+                })
                 .and_then(|id| session.view.iter().position(|&item| item == id))
         {
             let bounds = geometry.cell(rect.min, index);
@@ -227,7 +281,8 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
                 ui.scroll_to_rect(bounds, Some(Align::Center));
             }
         }
-        if (response.clicked() || response.double_clicked())
+        if !draggable
+            && (response.clicked() || response.double_clicked())
             && let Some(pointer) = response.interact_pointer_pos()
             && let Some(index) = geometry.index_at(rect.min, pointer)
             && let Some(&id) = session.view.get(index)
@@ -240,6 +295,16 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
         }
     });
     if let Some((id, double, modifiers)) = click {
+        shown.strip_choice = strip.then_some(id);
+        if survey {
+            if modifiers.command || modifiers.ctrl {
+                session.survey.add(id);
+            } else {
+                session.survey.focus(id);
+            }
+            ui.ctx().request_repaint();
+            return shown;
+        }
         if modifiers.shift {
             session.selection.shift_click(id, &session.view);
         } else if modifiers.command || modifiers.ctrl {
@@ -255,14 +320,23 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
 fn strip_tile(
     painter: &Painter,
     bounds: Rect,
-    dim: f32,
+    options: Gallery,
     session: &Session,
     id: ImageId,
     texture: Option<&Texture>,
     hovered: bool,
 ) {
-    let active = session.selection.active() == Some(id);
-    let selected = session.selection.selected_contains(id);
+    let (active, selected) = if matches!(options.strip, Some(StripMode::Survey)) {
+        (
+            session.survey.active() == Some(id),
+            session.survey.contains(id),
+        )
+    } else {
+        (
+            session.selection.active() == Some(id),
+            session.selection.selected_contains(id),
+        )
+    };
     let rejected = session
         .catalog
         .metadata(id)
@@ -273,7 +347,7 @@ fn strip_tile(
         0.86
     };
     let alpha = if rejected {
-        dim * prominence
+        options.dim * prominence
     } else {
         prominence
     };

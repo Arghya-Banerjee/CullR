@@ -23,16 +23,25 @@ struct Visibility {
     bucket: ThumbBucket,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct SurveyRequest {
+    pub(crate) photos: Vec<ImageId>,
+    pub(crate) focused: Option<ImageId>,
+    pub(crate) bucket: ThumbBucket,
+}
+
 #[derive(Default)]
 pub(crate) struct Bridge {
     navigation: Option<Navigation>,
     visibility: Option<Visibility>,
+    survey: Option<(SessionId, Option<SurveyRequest>)>,
 }
 
 impl Bridge {
     pub(crate) fn clear(&mut self) {
         self.navigation = None;
         self.visibility = None;
+        self.survey = None;
     }
 
     pub(crate) fn navigate(
@@ -46,23 +55,23 @@ impl Bridge {
     ) {
         let active = compare
             .map(|(select, _)| select)
-            .or_else(|| session.selection.active());
+            .or_else(|| session.active(config.view.mode));
         let Some((session_id, active)) = session.id.zip(active) else {
             return;
         };
         let candidate = compare.map(|(_, candidate)| candidate);
-        let Some(index) = session.view.iter().position(|&id| id == active) else {
-            return;
-        };
+        let index = session.view.iter().position(|&id| id == active);
         let navigation = Navigation {
             session: session_id,
             active,
-            neighbors: neighbors(
-                &session.view,
-                index,
-                config.cache.prefetch_ahead,
-                config.cache.prefetch_behind,
-            ),
+            neighbors: index.map_or_else(Vec::new, |index| {
+                neighbors(
+                    &session.view,
+                    index,
+                    config.cache.prefetch_ahead,
+                    config.cache.prefetch_behind,
+                )
+            }),
             edge: edge.max(256).div_ceil(256) * 256,
             full,
             candidate,
@@ -78,6 +87,29 @@ impl Bridge {
             });
             self.navigation = Some(navigation);
         }
+    }
+
+    pub(crate) fn survey(
+        &mut self,
+        engine: &EngineHandle,
+        session: SessionId,
+        page: Option<SurveyRequest>,
+    ) {
+        let next = (session, page);
+        if self.survey.as_ref() == Some(&next) {
+            return;
+        }
+        let (photos, focused, bucket) = next.1.as_ref().map_or((Vec::new(), None, None), |page| {
+            (page.photos.clone(), page.focused, Some(page.bucket))
+        });
+        engine.send(Command::SurveyThumbs {
+            session,
+            photos,
+            focused,
+            bucket,
+        });
+        self.navigation = None;
+        self.survey = Some(next);
     }
 
     pub(crate) fn thumbs(

@@ -1,4 +1,4 @@
-# CullR architecture
+# Cullr architecture
 
 ## Crate map
 
@@ -51,17 +51,26 @@ The coordinator owns the current folder's index and scheduler. Each session has 
 
 The eframe UI owns the catalog, visible order, selection and history. Grid and Filmstrip share tile geometry for scroll extents, overscan, and hit testing, including the gutters between tiles. The bridge sends only changed navigation and visibility requests. The UI drains the engine event stream in bounded batches. Preparation of egui color images and tiled GPU uploads happens on a worker with a frame budget. Configuration writes are debounced on a separate thread and flushed at exit.
 
-The shell mounts the search, status and filmstrip across the viewport. Titlebar toggles control whether each sidebar and the filmstrip mount. The left sidebar reserves the brand row and thumbnail sizing footer when visible. The workspace toolbar supplies a compact brand block when the left sidebar is hidden. The workspace toolbar spans the center and inspector and uses the viewport center to align the viewing modes with Search. The center column has a separate culling toolbar with fixed side zones and a centered control group that can scroll at narrow widths. Shared shell widgets draw disclosure rows and vector icons and scope dark scrollbar colors to scroll containers. The XMP footer reads the writer's pending status and the app's existing journal of failed writes.
+The shell mounts the search, status and filmstrip across the viewport. Titlebar toggles control whether each sidebar and the filmstrip mount. The left sidebar reserves the brand row and thumbnail sizing footer when visible. The workspace toolbar supplies a compact brand block when the left sidebar is hidden. The workspace toolbar spans the center and inspector and uses the viewport center to align the viewing modes with Search. The center column has a separate culling toolbar with fixed side zones and a centered control group that can scroll at narrow widths. Shared shell widgets draw disclosure rows and vector icons and put sidebar scroll thumbs in the gutters beside the workspace dividers. The XMP footer reads the writer's pending status and the app's existing journal of failed writes.
 
 The Folders panel requests drives on first use and on manual refresh. The app caches lazy folder listings until refresh, and the engine reads the filesystem for each listing request. The panel retains expansion state and discards outstanding folder replies from before a refresh.
 
 All folder entry points use the same open command. The app handles open acknowledgements in order and replaces its session when the latest open is acknowledged. A scope change targets the pending folder when one exists. The engine promotes running thumbnail work when a matching visible request arrives, so disk cache warmup can supply both the Grid and Filmstrip.
 
+Survey owns an ordered shortlist, temporary removal history, pinned reference and
+focus within the folder session. Filters and metadata edits can rebuild the Grid
+and Filmstrip without rebuilding that shortlist. Compare uses its own pane state
+so a return to Survey can resume the same shortlist and focus. Filmstrip drag
+payloads include the folder session ID to prevent stale drops after switching
+folders.
+
 ## From input to sidecar
 
 A viewport key event becomes a normalized chord and resolves through the active keymap. The edit builder collects unique sidecar records for the target photos and records reversible field values. The catalog applies the edit synchronously and rebuilds its view when the changed fields affect membership or order. The engine receives a field-level patch and the XMP writer merges it into the current file before atomic replacement. Its content fingerprint suppresses the matching watcher echo.
 
-Interactive display and full-resolution jobs precede neighbor prefetch, visible thumbnails, visible metadata, overscan and background jobs. Compare promotes both panes. The RAM cache retains decoded pixels and histograms. The optional SQLite cache stores 512-pixel JPEG thumbnails. Worker-side texture preparation registers flat textures and tiles on a per-frame budget.
+Interactive display and full-resolution jobs precede neighbor prefetch, visible thumbnails, visible metadata, overscan and background jobs. Compare promotes both panes. Survey requests only the current page at a
+tile-sized bucket, promotes its focused thumbnail, and retains the independent
+Filmstrip bucket. The RAM cache retains decoded pixels and histograms. The optional SQLite cache stores 512-pixel JPEG thumbnails. Worker-side texture preparation registers flat textures and tiles on a per-frame budget.
 
 Add camera format detection and embedded preview locators in the decoder. Add domain fields and patch mappings before exposing new metadata controls. Platform-specific calls belong in the Windows volume or WIC adapters.
 

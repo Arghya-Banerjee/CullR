@@ -36,6 +36,7 @@ pub(crate) fn scan(
     {
         let entry = match entry {
             Ok(entry) => entry,
+            Err(error) if error.path() == Some(root) => return Err(error.into()),
             Err(error) => {
                 tracing::debug!(%error, "scan skipped an inaccessible path");
                 continue;

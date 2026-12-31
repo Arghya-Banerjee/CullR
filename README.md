@@ -11,34 +11,34 @@
 
 <p align="center">
   <a href="https://github.com/Arghya-Banerjee/CullR/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Arghya-Banerjee/CullR?style=flat-square&label=download&labelColor=242424&color=7c3aed" alt="Latest release">
+    <img src="https://img.shields.io/github/v/release/Arghya-Banerjee/CullR?style=flat-square&label=download&labelColor=242424&color=0369a1" alt="Latest release">
   </a>
   <a href="https://github.com/Arghya-Banerjee/CullR/releases">
-    <img src="https://img.shields.io/github/downloads/Arghya-Banerjee/CullR/total?style=flat-square&label=downloads&labelColor=242424&color=3f3f46" alt="Total downloads">
+    <img src="https://img.shields.io/github/downloads/Arghya-Banerjee/CullR/total?style=flat-square&label=downloads&labelColor=242424&color=047857" alt="Total downloads">
   </a>
   <a href="#download-and-install">
-    <img src="https://img.shields.io/badge/Windows%2010%20%2F%2011-x64-3f3f46?style=flat-square&labelColor=242424" alt="Windows 10/11 x64">
+    <img src="https://img.shields.io/badge/Windows%2010%20%2F%2011-x64-155e75?style=flat-square&labelColor=242424" alt="Windows 10/11 x64">
   </a>
   <a href="https://hits.sh/github.com/Arghya-Banerjee/CullR/">
-    <img src="https://hits.sh/github.com/Arghya-Banerjee/CullR.svg?style=flat-square&label=visits&labelColor=242424&color=3f3f46" alt="Repo visits">
+    <img src="https://hits.sh/github.com/Arghya-Banerjee/CullR.svg?style=flat-square&label=visits&labelColor=242424&color=155e75" alt="Repo visits">
   </a>
   <a href="LICENSE-MIT">
-    <img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3f3f46?style=flat-square&labelColor=242424" alt="Dual licensed MIT or Apache 2.0">
+    <img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-155e75?style=flat-square&labelColor=242424" alt="Dual licensed MIT or Apache 2.0">
   </a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Arghya-Banerjee/CullR/releases/latest">
-    <img src="https://img.shields.io/badge/DOWNLOAD%20FOR%20WINDOWS-7c3aed?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows">
+    <img src="https://img.shields.io/badge/DOWNLOAD%20FOR%20WINDOWS-0369a1?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows">
   </a>
   <a href="https://github.com/Arghya-Banerjee/CullR/releases">
-    <img src="https://img.shields.io/badge/PORTABLE%20ZIP-1f1f23?style=for-the-badge&logo=powershell&logoColor=d4d4d8" alt="Portable ZIP">
+    <img src="https://img.shields.io/badge/PORTABLE%20ZIP-047857?style=for-the-badge&logo=powershell&logoColor=d4d4d8" alt="Portable ZIP">
   </a>
   <a href="docs/USER_GUIDE.md">
-    <img src="https://img.shields.io/badge/USER%20GUIDE-1f1f23?style=for-the-badge&logo=bookstack&logoColor=d4d4d8" alt="User Guide">
+    <img src="https://img.shields.io/badge/USER%20GUIDE-155e75?style=for-the-badge&logo=bookstack&logoColor=d4d4d8" alt="User Guide">
   </a>
   <a href="https://github.com/Arghya-Banerjee/CullR">
-    <img src="https://img.shields.io/badge/STAR%20ON%20GITHUB-1f1f23?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub">
+    <img src="https://img.shields.io/badge/STAR%20ON%20GITHUB-155e75?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub">
   </a>
 </p>
 
@@ -126,15 +126,16 @@ Compare the full hash with the line for the exact filename. If it differs, disca
 
 1. **Open a folder.** Press <kbd>Ctrl</kbd>+<kbd>O</kbd> or drop a folder into the window. The Folders rail shows drives along with recent and pinned folders. Turn on **Include Subfolders** when a shoot spans several directories.
 2. **Scan in Grid.** Press <kbd>G</kbd> for a contact sheet. Use arrow keys to move, <kbd>Ctrl</kbd>+click to toggle photos, and <kbd>Shift</kbd>+click to select a range. The filmstrip follows the active photo.
-3. **Inspect in Loupe or Compare.** Press <kbd>E</kbd> for a single frame, or <kbd>C</kbd> to place the Select and Candidate side by side. Enable **Sync** to inspect the same detail in both panes. <kbd>Z</kbd> toggles Fit and 1:1.
-4. **Mark your keepers.** Press <kbd>P</kbd> to pick, <kbd>X</kbd> to reject, or <kbd>1</kbd>–<kbd>5</kbd> to rate. Enable **Auto-advance** for single-photo culling. In Grid, edits apply to the selection; in Loupe, to the active photo; in Compare, to the focused pane.
-5. **Verify and finish.** Combine filters for flags, rating, color, and format, or search file names, titles, captions, and keywords. Confirm **XMP synced** and check for any write-error banner before closing the app or ejecting a drive.
+3. **Review a burst in Survey.** Select photos in Grid and press <kbd>N</kbd>. Remove and restore contenders, pin a reference, and open the finalists in Compare.
+4. **Inspect the finalists.** Press <kbd>E</kbd> for a single frame or <kbd>C</kbd> for two panes. Drop a Filmstrip photo onto either Compare pane. Enable **Sync** to inspect the same detail in both panes, and press <kbd>Z</kbd> to toggle Fit and 1:1.
+5. **Mark your keepers.** Press <kbd>P</kbd> to pick, <kbd>X</kbd> to reject, or <kbd>1</kbd>–<kbd>5</kbd> to rate. In Grid, edits apply to the selection. In Loupe, Compare, and Survey, edits apply to the focused photo. **Auto-advance** is available for single-photo culling outside Survey.
+6. **Verify and finish.** Combine filters for flags, rating, color, and format, or search file names, titles, captions, and keywords. Confirm **XMP synced** and check for any write-error banner before closing the app or ejecting a drive.
 
 ### Shortcuts for a keyboard-led pass
 
 | | Action | Keys |
 | :---: | --- | --- |
-| ▦ | Grid / Loupe / Compare | <kbd>G</kbd> / <kbd>E</kbd> / <kbd>C</kbd> |
+| ▦ | Grid / Loupe / Compare / Survey | <kbd>G</kbd> / <kbd>E</kbd> / <kbd>C</kbd> / <kbd>N</kbd> |
 | ◀ ▶ | Previous / next photo, or move Candidate in Compare | <kbd>←</kbd> / <kbd>→</kbd> |
 | ⊕ | Toggle Fit and 1:1 | <kbd>Z</kbd> or <kbd>Space</kbd> |
 | ★ | Rate / clear rating | <kbd>1</kbd>–<kbd>5</kbd> / <kbd>0</kbd> |

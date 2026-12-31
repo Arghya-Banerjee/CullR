@@ -45,6 +45,7 @@ pub(crate) struct CullrApp {
     layout: layout::Layout,
     loupe: Viewport,
     compare: ui::compare::Compare,
+    compare_from_survey: bool,
     metadata: ui::metadata::MetadataEditor,
     histogram: HashMap<ImageId, Arc<cullr_decode::Histogram>>,
     shortcut_help: bool,
@@ -75,12 +76,13 @@ pub(crate) struct CullrApp {
     first_frame_ms: u128,
     folder_ms: Option<u128>,
     advance_started: Option<(ImageId, Instant)>,
+    folder_preview_since: Option<Instant>,
     advance_ms: Option<f64>,
 }
 
 impl CullrApp {
     pub(crate) fn new(
-        config: Config,
+        mut config: Config,
         store: ConfigStore,
         engine: EngineHandle,
         events: Receiver<Event>,
@@ -89,6 +91,9 @@ impl CullrApp {
         ctx: &Context,
     ) -> Self {
         let (open_sender, open_receiver) = unbounded();
+        if config.view.mode == ViewMode::Survey {
+            config.view.mode = ViewMode::Grid;
+        }
         let session = Session::new(&config);
         let (keys, warnings) = Keymap::from_overrides(&config.keymap);
         for warning in &warnings {
@@ -126,6 +131,7 @@ impl CullrApp {
             read_only: false,
             xmp_pending: 0,
             compare: ui::compare::Compare::default(),
+            compare_from_survey: false,
             metadata: ui::metadata::MetadataEditor::default(),
             histogram: HashMap::new(),
             shortcut_help: false,
@@ -144,6 +150,7 @@ impl CullrApp {
             first_frame_ms: 0,
             folder_ms: None,
             advance_started: None,
+            folder_preview_since: None,
             advance_ms: None,
         }
     }
@@ -177,16 +184,15 @@ impl CullrApp {
         }
         self.session.rebuild();
         if self.config.view.mode == ViewMode::Compare {
-            self.compare.reconcile(&self.session.view);
-            self.sync_compare_focus();
+            self.reconcile_compare();
         }
-        let active = self.session.selection.active();
+        let active = self.session.active(self.config.view.mode);
         let keep_visible = active != self.layout.last_active_scroll;
         self.layout.last_active_scroll = active;
-        if keep_visible && self.config.view.mode != ViewMode::Grid {
+        if keep_visible && matches!(self.config.view.mode, ViewMode::Loupe | ViewMode::Compare) {
             self.advance_started = active.map(|id| (id, frame_start));
         }
-        let pinned: HashSet<_> = active
+        let mut pinned: HashSet<_> = active
             .into_iter()
             .flat_map(|id| {
                 let index = self
@@ -203,6 +209,14 @@ impl CullrApp {
                     .copied()
             })
             .collect();
+        if self.config.view.mode == ViewMode::Survey {
+            pinned.extend(active);
+            pinned.extend(self.session.survey.reference());
+        } else if self.config.view.mode == ViewMode::Compare
+            && let Some((select, candidate)) = self.compare.pair()
+        {
+            pinned.extend([select, candidate]);
+        }
         self.textures.begin_frame(ctx, &pinned);
 
         let window_center_x = ctx.content_rect().center().x;
@@ -246,9 +260,11 @@ impl CullrApp {
                     let size = f32::from(self.config.ui.filmstrip_thumb_size.min(maximum));
                     let tray =
                         Rect::from_min_max(body.min + vec2(8.0, 6.0), body.max - vec2(8.0, 1.0));
-                    let compare = self.config.view.mode == ViewMode::Compare;
-                    let markers = compare.then(|| self.compare.pair()).flatten();
-                    let before = self.session.selection.active();
+                    let strip_mode = match self.config.view.mode {
+                        ViewMode::Compare => ui::photo::StripMode::Compare(self.compare.pair()),
+                        ViewMode::Survey => ui::photo::StripMode::Survey,
+                        ViewMode::Grid | ViewMode::Loupe => ui::photo::StripMode::Browse,
+                    };
                     let shown = ui
                         .scope_builder(egui::UiBuilder::new().max_rect(tray), |ui| {
                             ui.set_clip_rect(ui.clip_rect().intersect(tray));
@@ -259,17 +275,16 @@ impl CullrApp {
                                 size,
                                 self.config.ui.dim_rejected_opacity,
                                 keep_visible,
-                                markers,
+                                strip_mode,
                             )
                         })
                         .inner;
 
-                    let after = self.session.selection.active();
-                    if compare
-                        && before != after
-                        && let Some(id) = after
+                    if self.config.view.mode == ViewMode::Compare
+                        && let Some(id) = shown.strip_choice
                     {
                         self.compare.choose_candidate(id);
+                        self.sync_compare_focus();
                     }
                     visible.extend(shown.visible);
                     overscan.extend(shown.overscan);
@@ -303,13 +318,13 @@ impl CullrApp {
         }
         self.set_mode(toolbar.mode);
         if self.config.view.mode == ViewMode::Compare {
-            self.compare.reconcile(&self.session.view);
-            self.sync_compare_focus();
+            self.reconcile_compare();
         }
         if panels.right {
             self.right_inspector(ctx);
         }
         self.action_toolbar(ctx);
+        let mut survey_request = None;
         CentralPanel::default()
             .frame(Frame::NONE.fill(theme::MATTE))
             .show(ctx, |ui| {
@@ -320,7 +335,7 @@ impl CullrApp {
                 }
                 let spacing = ui.spacing();
                 let mut controls_height = 0.0;
-                if self.config.view.mode != ViewMode::Grid {
+                if matches!(self.config.view.mode, ViewMode::Loupe | ViewMode::Compare) {
                     controls_height = spacing.interact_size.y + spacing.item_spacing.y;
                 }
                 let height = (ui.available_height() - controls_height).max(0.0);
@@ -346,8 +361,17 @@ impl CullrApp {
                                 self.set_mode(ViewMode::Loupe);
                             }
                         }
+                        ViewMode::Survey => {
+                            let shown = ui::survey::show(ui, &mut self.session, &self.textures);
+                            self.layout.columns = shown.columns;
+                            survey_request = Some(shown.request);
+                            if shown.compare {
+                                self.set_mode(ViewMode::Compare);
+                                survey_request = None;
+                            }
+                        }
                         ViewMode::Loupe => {
-                            let active = self.session.selection.active();
+                            let active = self.session.active(self.config.view.mode);
                             let texture = active.and_then(|id| {
                                 self.textures
                                     .get(id, Product::Full)
@@ -397,7 +421,7 @@ impl CullrApp {
                         * 100.0
                 });
 
-                if self.config.view.mode != ViewMode::Grid {
+                if matches!(self.config.view.mode, ViewMode::Loupe | ViewMode::Compare) {
                     ui::widgets::scroll(
                         ui,
                         egui::ScrollArea::horizontal()
@@ -406,6 +430,12 @@ impl CullrApp {
                         |ui| {
                             ui.horizontal(|ui| {
                                 if self.config.view.mode == ViewMode::Compare {
+                                    if self.compare_from_survey
+                                        && ui.button("Back to Survey").clicked()
+                                    {
+                                        self.set_mode(ViewMode::Survey);
+                                        ctx.request_repaint();
+                                    }
                                     ui.checkbox(
                                         &mut self.compare.synchronized,
                                         "Sync compare zoom",
@@ -437,7 +467,7 @@ impl CullrApp {
             self.advance_ms = Some(since.elapsed().as_secs_f64() * 1000.0);
             self.advance_started = None;
         }
-        self.request_products(ctx, visible, overscan, thumb_size);
+        self.request_products(ctx, visible, overscan, thumb_size, survey_request);
         if self.perf {
             self.performance(ctx);
         }

@@ -11,6 +11,30 @@ use crate::ui::dialogs::{self, DeleteDecision, DeleteDialog};
 use super::CullrApp;
 
 impl CullrApp {
+    pub(super) fn reconcile_compare(&mut self) {
+        let view = &self.session.view;
+        let catalog = &self.session.catalog;
+        let from_survey = self.compare_from_survey;
+        self.compare.reconcile(view, |id| {
+            if from_survey {
+                catalog.entry(id).is_some()
+            } else {
+                view.contains(&id)
+            }
+        });
+        self.sync_compare_focus();
+    }
+
+    pub(super) fn move_compare_candidate(&mut self, direction: isize) {
+        if self.compare_from_survey {
+            let shortlist: Vec<_> = self.session.survey.members().collect();
+            self.compare.move_candidate(&shortlist, direction);
+        } else {
+            self.compare.move_candidate(&self.session.view, direction);
+        }
+        self.sync_compare_focus();
+    }
+
     pub(super) fn sync_compare_focus(&mut self) {
         if let Some(id) = self.compare.active()
             && self.session.selection.active() != Some(id)
@@ -69,6 +93,7 @@ impl CullrApp {
         for &id in removed {
             if let Some(entry) = self.session.catalog.remove(id) {
                 records.insert(entry.sidecar);
+                self.session.survey.discard(id);
                 self.histogram.remove(&id);
                 self.textures.invalidate(id);
             }
