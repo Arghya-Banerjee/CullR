@@ -16,13 +16,14 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 - Separate Grid and Filmstrip photos with gutters, clarify selection, and
   show a square color-label swatch in Grid captions.
-- Give the culling controls, filmstrip, and status distinct rows, with
-  thumbnail sizing at the right edge of the filmstrip.
-- Increase header control sizes and use icon-led rows in the folder tree.
-- Match the header and navigation rail to the desktop concept, with stronger
-  active filter indicators.
+- Redesign the workspace with a slate palette, centered search, folder
+  breadcrumbs, and culling controls between the two sidebars.
+- Show an image-only, resizable filmstrip with an 84 px default height and
+  move both thumbnail size controls into the left sidebar.
+- Add live rating counts, an exposure summary, and pending and failed XMP
+  status in the footer.
 - Separate histogram, file details, metadata, and keywords in the inspector.
-- Use the CullR wordmark and icon in the single-row desktop header.
+- Show the CullR icon and package version above the folder sidebar.
 - Improve the grouping and narrow-width layout of folders, filters, and Grid sizing.
 - Separate folder opening, view switching, and photo search in the desktop title bar.
 - Give the left rail a dedicated resize target beside the folder controls.

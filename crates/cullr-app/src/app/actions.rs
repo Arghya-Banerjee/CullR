@@ -228,7 +228,7 @@ impl CullrApp {
                         .saturating_add_signed(change / 2)
                         .clamp(
                             48,
-                            self.config.ui.filmstrip_height.saturating_sub(36).max(48),
+                            super::layout::filmstrip_thumb_max(self.config.ui.filmstrip_height),
                         );
                 }
             }
@@ -262,6 +262,9 @@ impl CullrApp {
         let Some(session) = self.session.id else {
             return;
         };
+        if edit.changes.iter().any(|change| change.field == cullr_core::MetadataField::Rating) {
+            self.session.mark_rating_counts_dirty();
+        }
         if self.session.should_rebuild_edit(edit) {
             self.session.mark_dirty();
         }

@@ -51,6 +51,8 @@ The coordinator owns the current folder's index and scheduler. Each session has 
 
 The eframe UI owns the catalog, visible order, selection and history. Grid and Filmstrip share tile geometry for scroll extents, overscan, and hit testing, including the gutters between tiles. The bridge sends only changed navigation and visibility requests. The UI drains the engine event stream in bounded batches. Preparation of egui color images and tiled GPU uploads happens on a worker with a frame budget. Configuration writes are debounced on a separate thread and flushed at exit.
 
+The shell mounts the search, status and filmstrip across the viewport. The left sidebar reserves the brand row and the thumbnail sizing footer. The workspace toolbar spans the center and inspector, and the culling toolbar spans the center column. The XMP footer reads the writer's pending status and the app's existing journal of failed writes.
+
 ## From input to sidecar
 
 A viewport key event becomes a normalized chord and resolves through the active keymap. The edit builder collects unique sidecar records for the target photos and records reversible field values. The catalog applies the edit synchronously and rebuilds its view when the changed fields affect membership or order. The engine receives a field-level patch and the XMP writer merges it into the current file before atomic replacement. Its content fingerprint suppresses the matching watcher echo.

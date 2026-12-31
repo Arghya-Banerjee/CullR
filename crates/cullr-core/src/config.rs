@@ -43,11 +43,11 @@ pub struct UiConfig {
 impl Default for UiConfig {
     fn default() -> Self {
         Self {
-            left_rail_width: 230,
-            right_rail_width: 275,
-            filmstrip_height: 108,
+            left_rail_width: 240,
+            right_rail_width: 280,
+            filmstrip_height: 84,
             grid_thumb_size: 180,
-            filmstrip_thumb_size: 92,
+            filmstrip_thumb_size: 68,
             auto_advance: false,
             dim_rejected_opacity: 0.55,
             left_rail_collapsed: false,
@@ -206,8 +206,8 @@ impl Config {
     /// Returns settings clamped to supported ranges.
     #[must_use]
     pub fn sanitized(mut self) -> Self {
-        self.ui.left_rail_width = self.ui.left_rail_width.clamp(160, 380);
-        self.ui.right_rail_width = self.ui.right_rail_width.clamp(220, 420);
+        self.ui.left_rail_width = self.ui.left_rail_width.clamp(200, 320);
+        self.ui.right_rail_width = self.ui.right_rail_width.clamp(240, 360);
         self.ui.filmstrip_height = self.ui.filmstrip_height.clamp(76, 240);
         self.ui.grid_thumb_size = self.ui.grid_thumb_size.clamp(80, 400);
         self.ui.filmstrip_thumb_size = self
@@ -386,7 +386,7 @@ mod tests {
         fs::write(&path, "[ui]\nleft_rail_width = 110\nunknown = 10\n").unwrap();
         let store = ConfigStore::new(path);
         let config = store.load().unwrap().config;
-        assert_eq!(config.ui.left_rail_width, 160);
+        assert_eq!(config.ui.left_rail_width, 200);
         assert_eq!(config.cache.max_ram_mb, 1536);
         store.save(&config).unwrap();
         assert_eq!(store.load().unwrap().config, config);

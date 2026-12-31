@@ -9,3 +9,4 @@ pub(crate) mod inspector;
 pub(crate) mod metadata;
 pub(crate) mod photo;
 pub(crate) mod workspace;
+pub(crate) mod widgets;

@@ -56,6 +56,12 @@ impl Exit {
         }
     }
 
+    pub(super) fn has_failed(&self, session: SessionId) -> bool {
+        self.journal
+            .values()
+            .any(|pending| pending.session == session && pending.failed)
+    }
+
     pub(super) fn synced(&mut self, session: SessionId) {
         self.journal
             .retain(|_, pending| pending.session != session || pending.failed);

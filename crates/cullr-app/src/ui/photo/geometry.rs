@@ -3,9 +3,8 @@
 use egui::{Pos2, Rect, Vec2, vec2};
 
 const GRID_GAP: f32 = 10.0;
-const STRIP_GAP: f32 = 5.0;
+const STRIP_GAP: f32 = 6.0;
 const GRID_CAPTION: f32 = 40.0;
-const STRIP_CAPTION: f32 = 16.0;
 
 pub(super) fn columns(available: f32, tile_width: f32) -> usize {
     ((available + GRID_GAP) / (tile_width + GRID_GAP))
@@ -25,7 +24,7 @@ pub(super) struct Geometry {
 impl Geometry {
     pub(super) fn new(width: f32, columns: usize, strip: bool) -> Self {
         let (image_height, caption, gap) = if strip {
-            (width, STRIP_CAPTION, STRIP_GAP)
+            (width, 0.0, STRIP_GAP)
         } else {
             ((width * 0.8).round(), GRID_CAPTION, GRID_GAP)
         };
@@ -117,8 +116,8 @@ mod tests {
     fn filmstrip_tracks_its_horizontal_pitch() {
         let strip = Geometry::new(60.0, 1, true);
         let origin = pos2(6.0, 6.0);
-        assert_eq!(strip.step(), 65.0);
-        assert_eq!(strip.extent(3), vec2(190.0, 76.0));
+        assert_eq!(strip.step(), 66.0);
+        assert_eq!(strip.extent(3), vec2(192.0, 60.0));
         assert_eq!(strip.index_at(origin, strip.cell(origin, 2).center()), Some(2));
         assert_eq!(strip.index_at(origin, origin + vec2(62.0, 20.0)), None);
     }

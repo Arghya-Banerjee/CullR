@@ -139,6 +139,10 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
     })
     .auto_shrink([false; 2])
     .show_viewport(ui, |ui, viewport| {
+        if strip {
+            let padding = ((ui.available_height() - total.y) / 2.0 - 2.0).max(0.0);
+            ui.add_space(padding);
+        }
         let (rect, response) = ui.allocate_exact_size(total, Sense::click());
         let range = if strip {
             viewport.left()..viewport.right()
@@ -164,15 +168,28 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
                     shown.overscan.push(id);
                 }
                 let bounds = geometry.cell(rect.min, index);
-                tile(
-                    ui.painter(),
-                    bounds,
-                    geometry.image_height,
-                    &options,
-                    session,
-                    id,
-                    textures.thumb(id),
-                );
+                if strip {
+                    let hovered = ui.rect_contains_pointer(bounds);
+                    strip_tile(
+                        ui.painter(),
+                        bounds,
+                        options.dim,
+                        session,
+                        id,
+                        textures.thumb(id),
+                        hovered,
+                    );
+                } else {
+                    tile(
+                        ui.painter(),
+                        bounds,
+                        geometry.image_height,
+                        options.dim,
+                        session,
+                        id,
+                        textures.thumb(id),
+                    );
+                }
                 if let Some((select, candidate)) = markers {
                     let marker = if id == select {
                         Some("S")
@@ -234,11 +251,46 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
     shown
 }
 
+fn strip_tile(
+    painter: &Painter,
+    bounds: Rect,
+    dim: f32,
+    session: &Session,
+    id: ImageId,
+    texture: Option<&Texture>,
+    hovered: bool,
+) {
+    let active = session.selection.active() == Some(id);
+    let selected = session.selection.selected_contains(id);
+    let rejected = session
+        .catalog
+        .metadata(id)
+        .is_some_and(|meta| meta.pick == PickStatus::Rejected);
+    let prominence = if active || hovered || selected {
+        1.0
+    } else {
+        0.86
+    };
+    let alpha = if rejected { dim * prominence } else { prominence };
+    painter.rect_filled(bounds, 4, theme::INPUT);
+    if let Some(texture) = texture {
+        texture.paint_rounded(painter, fit(bounds.shrink(1.0), texture.pixels), alpha);
+    }
+    let (width, border) = if active {
+        (2.0, theme::ACCENT)
+    } else if hovered || selected {
+        (1.0, theme::SECTION)
+    } else {
+        (1.0, theme::HAIRLINE)
+    };
+    painter.rect_stroke(bounds, 4, Stroke::new(width, border), StrokeKind::Inside);
+}
+
 fn tile(
     painter: &Painter,
     tile: Rect,
     image_height: f32,
-    gallery: &Gallery,
+    dim: f32,
     session: &Session,
     id: ImageId,
     texture: Option<&Texture>,
@@ -252,7 +304,7 @@ fn tile(
     let active = session.selection.active() == Some(id);
     let selected = session.selection.selected_contains(id);
     let alpha = if metadata.pick == PickStatus::Rejected {
-        gallery.dim
+        dim
     } else {
         1.0
     };
@@ -289,58 +341,46 @@ fn tile(
         Label::Color(color) => Some(theme::label(*color).gamma_multiply(alpha)),
         _ => None,
     };
-    let stars_y = caption.bottom() - if gallery.strip { 14.0 } else { 19.0 };
+    let stars_y = caption.bottom() - 19.0;
     let stars_rect = Rect::from_min_size(
         pos2(caption.left(), stars_y),
         vec2((caption.width() - 30.0).clamp(1.0, 72.0), 13.0),
     );
     stars(&caption_painter, stars_rect, metadata.rating, alpha);
     let marker_y = stars_rect.center().y;
-    if gallery.strip {
-        if metadata.pick != PickStatus::Unflagged {
-            flag(
-                &caption_painter,
-                pos2(caption.right() - 13.0, marker_y),
-                metadata.pick,
-                alpha,
-            );
-        }
-    } else {
-        let paired = session.query.grouped && entry.companion.is_some() && caption.width() >= 136.0;
-        let name_width = (caption.width() - if paired { 60.0 } else { 5.0 }).max(1.0);
-        clipped_text(
-            &caption_painter,
-            Rect::from_min_size(caption.min, vec2(name_width, 21.0)),
-            &entry.file_name,
-            theme::PRIMARY,
-            Align2::LEFT_CENTER,
+    let paired = session.query.grouped && entry.companion.is_some() && caption.width() >= 136.0;
+    let name_width = (caption.width() - if paired { 60.0 } else { 5.0 }).max(1.0);
+    clipped_text(
+        &caption_painter,
+        Rect::from_min_size(caption.min, vec2(name_width, 21.0)),
+        &entry.file_name,
+        theme::PRIMARY,
+        Align2::LEFT_CENTER,
+    );
+    if paired {
+        caption_painter.text(
+            pos2(caption.right() - 6.0, caption.top() + 10.5),
+            Align2::RIGHT_CENTER,
+            "RAW+JPG",
+            FontId::proportional(10.0),
+            theme::SECONDARY,
         );
-        if paired {
-            caption_painter.text(
-                pos2(caption.right() - 6.0, caption.top() + 10.5),
-                Align2::RIGHT_CENTER,
-                "RAW+JPG",
-                FontId::proportional(10.0),
-                theme::SECONDARY,
-            );
-        }
-        let flag_x = caption.right() - if swatch.is_some() { 29.0 } else { 15.0 };
-        flag(&caption_painter, pos2(flag_x, marker_y), metadata.pick, alpha);
-        if let Some(color) = swatch {
-            caption_painter.rect_filled(
-                Rect::from_center_size(pos2(caption.right() - 11.0, marker_y), vec2(9.0, 9.0)),
-                0.0,
-                color,
-            );
-        }
+    }
+    let flag_x = caption.right() - if swatch.is_some() { 29.0 } else { 15.0 };
+    flag(&caption_painter, pos2(flag_x, marker_y), metadata.pick, alpha);
+    if let Some(color) = swatch {
+        caption_painter.rect_filled(
+            Rect::from_center_size(pos2(caption.right() - 11.0, marker_y), vec2(9.0, 9.0)),
+            0.0,
+            color,
+        );
     }
     if let Some(color) = swatch {
-        let bar_height = if gallery.strip { 3.0 } else { 1.0 };
-        let bar = Rect::from_min_max(pos2(tile.left(), tile.bottom() - bar_height), tile.max);
+        let bar = Rect::from_min_max(pos2(tile.left(), tile.bottom() - 1.0), tile.max);
         painter.rect_filled(bar, 0.0, color);
     }
     let (width, border) = if active {
-        (2.0_f32, theme::PRIMARY)
+        (2.0_f32, theme::ACCENT)
     } else if selected {
         (1.0_f32, theme::SECONDARY)
     } else {
@@ -376,7 +416,14 @@ pub(crate) fn fit(area: Rect, (width, height): (u32, u32)) -> Rect {
 
 pub(crate) fn stars_input(ui: &mut Ui, value: Rating, label: &str) -> Option<Rating> {
     let (rect, response) = ui.allocate_exact_size(vec2(79.0, 17.0), Sense::click());
-    stars(ui.painter(), rect, value, 1.0);
+    paint_stars(
+        ui.painter(),
+        rect,
+        value,
+        1.0,
+        theme::STAR,
+        theme::STAR_OUTLINE,
+    );
     let response = response.on_hover_text(label);
     if response.clicked()
         && let Some(position) = response.interact_pointer_pos()
@@ -391,6 +438,17 @@ pub(crate) fn stars_input(ui: &mut Ui, value: Rating, label: &str) -> Option<Rat
 }
 
 pub(crate) fn stars(painter: &Painter, bounds: Rect, rating: Rating, alpha: f32) {
+    paint_stars(painter, bounds, rating, alpha, theme::PRIMARY, theme::SECONDARY);
+}
+
+fn paint_stars(
+    painter: &Painter,
+    bounds: Rect,
+    rating: Rating,
+    alpha: f32,
+    filled: Color32,
+    outline: Color32,
+) {
     let spacing = bounds.width() / 5.0;
     let radius = (spacing * 0.42).min(bounds.height() / 2.0);
     for index in 0..5u8 {
@@ -408,7 +466,7 @@ pub(crate) fn stars(painter: &Painter, bounds: Rect, rating: Rating, alpha: f32)
             center + vec2(angle.cos(), angle.sin()) * radius
         });
         if index < rating.stars() {
-            let color = theme::PRIMARY.gamma_multiply(alpha);
+            let color = filled.gamma_multiply(alpha);
             let mut mesh = Mesh::default();
             mesh.colored_vertex(center, color);
             for point in points {
@@ -421,7 +479,7 @@ pub(crate) fn stars(painter: &Painter, bounds: Rect, rating: Rating, alpha: f32)
         } else {
             painter.add(Shape::closed_line(
                 points.to_vec(),
-                Stroke::new(1.0_f32, theme::SECONDARY.gamma_multiply(alpha)),
+                Stroke::new(1.0, outline.gamma_multiply(alpha)),
             ));
         }
     }

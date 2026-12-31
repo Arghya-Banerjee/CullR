@@ -12,7 +12,7 @@ use egui::{
     Align2, FontId, Rect, Sense, Stroke, StrokeKind, Ui, WidgetInfo, WidgetType, pos2, vec2,
 };
 
-use crate::{theme, ui::photo::clipped_text};
+use crate::{theme, ui::{photo::clipped_text, widgets}};
 
 #[derive(Default)]
 pub(crate) struct Folders {
@@ -57,25 +57,44 @@ impl Folders {
                 self.drives.iter().map(|drive| drive.root.clone()).collect(),
             ),
         ] {
-            ui.push_id(heading, |ui| {
-                egui::CollapsingHeader::new(heading)
-                    .default_open(true)
-                    .show(ui, |ui| {
-                        for path in &list {
-                            self.row(
-                                ui,
-                                settings,
-                                active,
-                                FolderRow {
-                                    path,
-                                    count: None,
-                                    expandable: true,
-                                },
-                                &mut actions,
-                            );
-                        }
-                    });
-            });
+            let id = ui.make_persistent_id(heading);
+            egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true)
+                .show_header(ui, |ui| {
+                    if heading == "Pinned" {
+                        let (pin, _) = ui.allocate_exact_size(vec2(12.0, 16.0), Sense::hover());
+                        let tip = pin.center() + vec2(-4.0, 5.0);
+                        let head = pin.center() + vec2(2.0, -3.0);
+                        let stroke = Stroke::new(1.0, theme::SECTION);
+                        ui.painter().line_segment([tip, head], stroke);
+                        ui.painter().line_segment([head - vec2(3.0, 2.0), head + vec2(3.0, 2.0)], stroke);
+                    }
+                    ui.label(egui::RichText::new(heading).color(theme::SECONDARY));
+                    if heading == "Pinned"
+                        && let Some(path) = active
+                        && !settings.pinned_folders.iter().any(|pinned| pinned == path)
+                    {
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.small_button("+").on_hover_text("Pin the current folder").clicked() {
+                                settings.pinned_folders.push(path.to_owned());
+                            }
+                        });
+                    }
+                })
+                .body(|ui| {
+                    for path in &list {
+                        self.row(
+                            ui,
+                            settings,
+                            active,
+                            FolderRow {
+                                path,
+                                count: None,
+                                expandable: true,
+                            },
+                            &mut actions,
+                        );
+                    }
+                });
         }
         actions
     }
@@ -126,21 +145,17 @@ impl Folders {
                 let selected = active == Some(path);
                 let painter = ui.painter().with_clip_rect(bounds);
                 if selected || row.hovered() || row.has_focus() {
-                    painter.rect_filled(bounds, 2.0, theme::ELEVATED);
+                    painter.rect_filled(bounds, 6, if selected { theme::ELEVATED } else { theme::HOVER });
                 }
-                let icon = Rect::from_min_size(
-                    pos2(bounds.left() + 4.0, bounds.center().y - 4.0),
-                    vec2(12.0, 8.0),
-                );
-                let stroke = Stroke::new(1.0_f32, theme::SECONDARY);
-                painter.rect_stroke(icon, 1.0, stroke, StrokeKind::Inside);
-                painter.line_segment(
-                    [
-                        icon.left_top() - vec2(0.0, 2.0),
-                        icon.left_top() + vec2(5.0, -2.0),
-                    ],
-                    stroke,
-                );
+                let center = pos2(bounds.left() + 11.0, bounds.center().y);
+                if self.drives.iter().any(|drive| drive.root == path) {
+                    let body = Rect::from_center_size(center, vec2(13.0, 8.0));
+                    let stroke = Stroke::new(1.0, theme::SECTION);
+                    painter.rect_stroke(body, 1, stroke, StrokeKind::Inside);
+                    painter.circle_filled(body.right_bottom() - vec2(3.0, 3.0), 1.0, theme::SECTION);
+                } else {
+                    widgets::folder(&painter, center);
+                }
                 let count_width = if count.is_some() { 32.0 } else { 4.0 };
                 let text = Rect::from_min_max(
                     bounds.min + vec2(21.0, 0.0),
@@ -215,22 +230,17 @@ fn folder_switch(ui: &mut Ui, value: &mut bool, label: &str) -> bool {
         WidgetInfo::selected(WidgetType::Checkbox, ui.is_enabled(), *value, label)
     });
 
-    let track = Rect::from_center_size(pos2(row.right() - 12.0, row.center().y), vec2(24.0, 12.0));
-    let border = if response.hovered() || response.has_focus() || *value {
-        theme::PRIMARY
-    } else {
-        theme::SECONDARY
-    };
+    let track = Rect::from_center_size(pos2(row.right() - 15.0, row.center().y), vec2(30.0, 16.0));
     let painter = ui.painter();
-    painter.rect_filled(track, 2.0, theme::ELEVATED);
-    painter.rect_stroke(track, 2.0, Stroke::new(1.0_f32, border), StrokeKind::Inside);
-    let knob_x = if *value {
-        track.right() - 6.0
-    } else {
-        track.left() + 6.0
-    };
-    let knob = Rect::from_center_size(pos2(knob_x, track.center().y), vec2(8.0, 8.0));
-    painter.rect_filled(knob, 1.0, border);
+    widgets::surface(
+        painter,
+        track,
+        99,
+        if *value { theme::ACCENT } else { theme::ACTIVE_BORDER },
+        if response.has_focus() { theme::PRIMARY } else { theme::CONTROL_BORDER },
+    );
+    let knob_x = if *value { track.right() - 8.0 } else { track.left() + 8.0 };
+    painter.circle_filled(pos2(knob_x, track.center().y), 6.0, theme::PRIMARY);
     painter
         .with_clip_rect(Rect::from_min_max(row.min, pos2(track.left() - 4.0, row.bottom())))
         .text(

@@ -10,10 +10,7 @@ use std::{
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use cullr_core::{Action, Config, ConfigStore, ImageId, Keymap, Product, ViewMode};
 use cullr_engine::{Command, EngineHandle, Event, Stats};
-use egui::{
-    Align2, CentralPanel, Context, Frame, Margin, Rect, SidePanel, Stroke, TopBottomPanel, pos2,
-    vec2,
-};
+use egui::{Align2, CentralPanel, Context, Frame, Margin, Rect, TopBottomPanel, pos2, vec2};
 
 use crate::{
     bridge::Bridge,
@@ -29,6 +26,7 @@ mod actions;
 mod events;
 mod exit;
 mod pro;
+mod shell;
 
 struct Open {
     folder: PathBuf,
@@ -209,37 +207,16 @@ impl CullrApp {
             .collect();
         self.textures.begin_frame(ctx, &pinned);
 
-        let chrome = ui::chrome::title(
+        if ui::chrome::title(
             ctx,
-            self.title_icon.as_ref(),
-            self.config.view.mode,
             &mut self.session.query.search,
             std::mem::take(&mut self.search_focus),
-        );
-        if chrome.open {
-            self.open_dialog(ctx);
-        }
-        self.set_mode(chrome.mode);
-        if chrome.search_changed {
+        ) {
             self.session.mark_dirty();
             self.session.rebuild();
         }
 
-        TopBottomPanel::bottom("status")
-            .exact_height(layout::STATUS_HEIGHT)
-            .frame(
-                Frame::NONE
-                    .fill(theme::CHROME)
-                    .inner_margin(Margin::symmetric(8, 0)),
-            )
-            .show(ctx, |ui| {
-                let rect = ui.max_rect().expand2(vec2(8.0, 0.0));
-                ui.painter().line_segment(
-                    [rect.left_top(), rect.right_top()],
-                    Stroke::new(1.0_f32, theme::HAIRLINE),
-                );
-                workspace::photo_status(ui, &self.session, self.xmp_pending, self.read_only);
-            });
+        self.status_bar(ctx);
         let mut visible = Vec::new();
         let mut overscan = Vec::new();
         let mut thumb_size: f32 = 48.0;
@@ -247,9 +224,9 @@ impl CullrApp {
             && !(self.layout.focus && self.config.ui.focus_hides_filmstrip)
         {
             let size = self.config.ui.filmstrip_height;
-            TopBottomPanel::bottom("filmstrip")
+            TopBottomPanel::bottom("filmstrip_panel")
                 .exact_height(f32::from(size))
-                .frame(Frame::NONE.fill(theme::CHROME))
+                .frame(Frame::NONE.fill(theme::MATTE))
                 .show(ctx, |ui| {
                     let body = ui.max_rect();
                     ui::chrome::splitter(
@@ -258,16 +235,9 @@ impl CullrApp {
                         &mut self.config.ui.filmstrip_height,
                         ui::chrome::SplitEdge::Filmstrip,
                     );
-                    let controls = Rect::from_min_max(
-                        pos2(body.right() - 172.0, body.top() + 6.0),
-                        body.right_bottom(),
-                    );
-                    let tray = Rect::from_min_max(
-                        body.min + vec2(6.0, 6.0),
-                        pos2(controls.left() - 6.0, body.bottom() - 4.0),
-                    );
-                    let maximum = size.saturating_sub(26).max(48);
+                    let maximum = layout::filmstrip_thumb_max(size);
                     let size = f32::from(self.config.ui.filmstrip_thumb_size.min(maximum));
+                    let tray = body.shrink2(vec2(8.0, 6.0));
                     let compare = self.config.view.mode == ViewMode::Compare;
                     let markers = compare.then(|| self.compare.pair()).flatten();
                     let before = self.session.selection.active();
@@ -285,35 +255,7 @@ impl CullrApp {
                             )
                         })
                         .inner;
-                    ui.painter().line_segment(
-                        [controls.left_top(), controls.left_bottom()],
-                        Stroke::new(1.0_f32, theme::HAIRLINE),
-                    );
-                    let settings = controls.shrink2(vec2(9.0, 3.0));
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(settings), |ui| {
-                        ui.horizontal(|ui| {
-                            ui.strong("Thumbnail size");
-                            if ui
-                                .small_button("▾")
-                                .on_hover_text("Collapse filmstrip")
-                                .clicked()
-                            {
-                                self.config.ui.filmstrip_collapsed = true;
-                            }
-                        });
-                        ui.spacing_mut().slider_width = 92.0;
-                        ui.add(egui::Slider::new(
-                            &mut self.config.ui.filmstrip_thumb_size,
-                            48..=maximum,
-                        ));
-                        let index = self
-                            .session
-                            .selection
-                            .active()
-                            .and_then(|id| self.session.view.iter().position(|&item| item == id))
-                            .map_or(0, |index| index + 1);
-                        ui.small(format!("{index} / {}", self.session.view.len()));
-                    });
+
                     let after = self.session.selection.active();
                     if compare
                         && before != after
@@ -328,18 +270,32 @@ impl CullrApp {
                         self.set_mode(ViewMode::Loupe);
                     }
                 });
-        } else if self.config.ui.filmstrip_collapsed && !self.layout.focus {
-            TopBottomPanel::bottom("filmstrip_toggle")
-                .exact_height(20.0)
-                .frame(workspace::background(theme::CHROME))
-                .show(ctx, |ui| {
-                    if ui.small_button("▴ Filmstrip").clicked() {
-                        self.config.ui.filmstrip_collapsed = false;
-                    }
-                });
         }
 
-        self.rails(ctx);
+        self.left_sidebar(ctx);
+        self.session.rebuild();
+        let toolbar = ui::chrome::workspace(
+            ctx,
+            self.config.view.mode,
+            self.session.root.as_deref(),
+        );
+        if toolbar.open {
+            self.open_dialog(ctx);
+        }
+        if let Some(folder) = toolbar.folder {
+            self.open(Open { folder, select: None });
+        }
+        self.set_mode(toolbar.mode);
+        if toolbar.filters {
+            self.layout.reveal_filters = true;
+            ctx.request_repaint();
+        }
+        if self.config.view.mode == ViewMode::Compare {
+            self.compare.reconcile(&self.session.view);
+            self.sync_compare_focus();
+        }
+        self.right_inspector(ctx);
+        self.action_toolbar(ctx);
         CentralPanel::default()
             .frame(workspace::background(theme::MATTE).inner_margin(Margin {
                 bottom: 0,
@@ -352,9 +308,9 @@ impl CullrApp {
                     self.banner = None;
                 }
                 let spacing = ui.spacing();
-                let mut controls_height = layout::TOOLBAR_HEIGHT + spacing.item_spacing.y;
+                let mut controls_height = 0.0;
                 if self.config.view.mode != ViewMode::Grid {
-                    controls_height += spacing.interact_size.y + spacing.item_spacing.y;
+                    controls_height = spacing.interact_size.y + spacing.item_spacing.y;
                 }
                 let height = (ui.available_height() - controls_height).max(0.0);
                 ui.allocate_ui(vec2(ui.available_width(), height), |ui| {
@@ -421,11 +377,6 @@ impl CullrApp {
                         }
                     }
                 });
-                let active = self
-                    .session
-                    .selection
-                    .active()
-                    .and_then(|id| self.session.catalog.metadata(id));
                 let percent = self.display_texture().map(|texture| {
                     self.loupe.scale(
                         self.loupe_rect,
@@ -434,27 +385,7 @@ impl CullrApp {
                     ) * ctx.pixels_per_point()
                         * 100.0
                 });
-                let action = Frame::NONE
-                    .fill(theme::CHROME)
-                    .inner_margin(Margin::symmetric(8, 3))
-                    .show(ui, |ui| {
-                        egui::ScrollArea::horizontal()
-                            .id_salt("culling_controls")
-                            .auto_shrink([false, true])
-                            .show(ui, |ui| {
-                                workspace::toolbar(
-                                    ui,
-                                    self.session.selection.selected().len(),
-                                    active,
-                                    &mut self.config.ui.auto_advance,
-                                )
-                            })
-                            .inner
-                    })
-                    .inner;
-                if let Some(action) = action {
-                    self.action(ctx, action, false);
-                }
+
                 if self.config.view.mode != ViewMode::Grid {
                     egui::ScrollArea::horizontal()
                         .id_salt("zoom_controls")
@@ -508,210 +439,6 @@ impl CullrApp {
         }
     }
 
-    fn rails(&mut self, ctx: &Context) {
-        if self.layout.focus {
-            return;
-        }
-        if self.config.ui.left_rail_collapsed {
-            SidePanel::left("folders_collapsed")
-                .exact_width(20.0)
-                .show(ctx, |ui| {
-                    if ui.small_button("▸").clicked() {
-                        self.config.ui.left_rail_collapsed = false;
-                    }
-                });
-        } else {
-            let width = f32::from(self.config.ui.left_rail_width);
-            SidePanel::left("left_rail")
-                .exact_width(width)
-                .resizable(false)
-                .frame(
-                    Frame::NONE.fill(theme::PANEL).inner_margin(Margin {
-                        right: 0,
-                        ..Margin::symmetric(8, 4)
-                    }),
-                )
-                .show(ctx, |ui| {
-                    let rect = ui.max_rect();
-                    let grip = Rect::from_min_max(
-                        pos2(rect.right() - 10.0, rect.top()),
-                        rect.right_bottom(),
-                    );
-                    // Keep the scrolling folder controls clear of the resize target.
-                    let content = Rect::from_min_max(rect.min, grip.left_bottom());
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(content), |ui| {
-                        ui.set_clip_rect(ui.clip_rect().intersect(content));
-                        self.folders_panel(ui);
-                    });
-                    ui::chrome::splitter(
-                        ui,
-                        grip,
-                        &mut self.config.ui.left_rail_width,
-                        ui::chrome::SplitEdge::LeftRail,
-                    );
-                });
-        }
-        if self.config.ui.right_rail_collapsed {
-            SidePanel::right("info_collapsed")
-                .exact_width(20.0)
-                .show(ctx, |ui| {
-                    if ui.small_button("◂").clicked() {
-                        self.config.ui.right_rail_collapsed = false;
-                    }
-                });
-        } else {
-            let width = f32::from(self.config.ui.right_rail_width);
-            SidePanel::right("right_rail")
-                .exact_width(width)
-                .resizable(false)
-                .show(ctx, |ui| {
-                    if ui
-                        .small_button("▸")
-                        .on_hover_text("Collapse right rail")
-                        .clicked()
-                    {
-                        self.config.ui.right_rail_collapsed = true;
-                    }
-                    egui::ScrollArea::vertical()
-                        .id_salt("info_scroll")
-                        .show(ui, |ui| {
-                            let active = self.session.selection.active();
-                            egui::CollapsingHeader::new("HISTOGRAM")
-                                .id_salt("Histogram")
-                                .default_open(true)
-                                .show(ui, |ui| {
-                                    let data = active
-                                        .and_then(|id| self.histogram.get(&id))
-                                        .map(Arc::as_ref);
-                                    let exif = active
-                                        .and_then(|id| self.session.catalog.entry(id))
-                                        .and_then(|entry| entry.exif.as_ref());
-                                    ui::inspector::histogram(ui, data, exif);
-                                });
-                            ui.separator();
-                            egui::CollapsingHeader::new("FILE & CAMERA")
-                                .id_salt("File and camera")
-                                .default_open(true)
-                                .show(ui, |ui| workspace::info(ui, &self.session));
-                            let targets = self.session.targets(self.config.view.mode);
-                            let edits = self.metadata.show(
-                                ui,
-                                &self.session,
-                                &targets,
-                                &mut self.config.files.recent_keywords,
-                            );
-                            for edit in edits {
-                                self.commit_edit(edit);
-                            }
-                        });
-                    let rect = ui.max_rect();
-                    ui::chrome::splitter(
-                        ui,
-                        Rect::from_min_max(
-                            pos2(rect.left() - 2.0, rect.top()),
-                            pos2(rect.left() + 3.0, rect.bottom()),
-                        ),
-                        &mut self.config.ui.right_rail_width,
-                        ui::chrome::SplitEdge::RightRail,
-                    );
-                });
-        }
-    }
-
-    fn folders_panel(&mut self, ui: &mut egui::Ui) {
-        if ui
-            .small_button("◂")
-            .on_hover_text("Collapse left rail")
-            .clicked()
-        {
-            self.config.ui.left_rail_collapsed = true;
-        }
-        egui::ScrollArea::vertical()
-            .id_salt("folders_scroll")
-            .show(ui, |ui| {
-                if self.config.view.mode != ViewMode::Grid {
-                    egui::CollapsingHeader::new("Navigator")
-                        .default_open(true)
-                        .show(ui, |ui| {
-                            let texture = self
-                                .session
-                                .selection
-                                .active()
-                                .and_then(|id| ui::compare::texture(&self.textures, id));
-                            ui::inspector::navigator(ui, texture, &mut self.loupe, self.loupe_rect);
-                            if self.config.view.mode == ViewMode::Compare {
-                                self.compare.set_viewport(self.loupe);
-                            }
-                        });
-                }
-                egui::CollapsingHeader::new("FOLDERS")
-                    .id_salt("Folders")
-                    .default_open(true)
-                    .show(ui, |ui| {
-                        let now = Instant::now();
-                        if self
-                            .folders
-                            .last_drives
-                            .is_none_or(|last| now.duration_since(last) >= Duration::from_secs(5))
-                        {
-                            self.send(Command::ListDrives);
-                            self.folders.last_drives = Some(now);
-                        }
-                        ui.ctx().request_repaint_after(Duration::from_secs(5));
-                        let actions = self.folders.show(
-                            ui,
-                            &mut self.config.files,
-                            self.session.root.as_deref(),
-                        );
-                        for path in actions.list {
-                            self.send(Command::ListSubfolders { path });
-                        }
-                        if let Some(path) = actions.explorer {
-                            self.spawn_helper("cullr-explorer", move || {
-                                let _ =
-                                    std::process::Command::new("explorer.exe").arg(path).spawn();
-                            });
-                        }
-                        if let Some(folder) = actions.open {
-                            self.open(Open {
-                                folder,
-                                select: None,
-                            });
-                        } else if actions.rescan
-                            && let Some(folder) = self.session.root.clone()
-                        {
-                            let select = self
-                                .session
-                                .selection
-                                .active()
-                                .and_then(|id| self.session.catalog.entry(id))
-                                .map(|entry| entry.path.clone());
-                            self.open(Open { folder, select });
-                        }
-                    });
-                ui.separator();
-                egui::CollapsingHeader::new("FILTERS")
-                    .id_salt("Filters")
-                    .default_open(true)
-                    .show(ui, |ui| {
-                        if ui::filters::show(ui, &mut self.session.query) {
-                            self.session.mark_dirty();
-                        }
-                        if self.config.view.mode == ViewMode::Grid {
-                            ui.separator();
-                            ui.strong("Grid size");
-                            ui.scope(|ui| {
-                                ui.spacing_mut().slider_width =
-                                    (ui.available_width() - 42.0).max(32.0);
-                                ui.add(
-                                    egui::Slider::new(&mut self.config.ui.grid_thumb_size, 80..=400)
-                                        .step_by(20.0),
-                                );
-                            });
-                        }
-                    });
-            });
-    }
 }
 
 impl CullrApp {

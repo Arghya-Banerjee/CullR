@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashSet};
 use cullr_core::{Catalog, Edit, ImageId, LibraryMetadata, edit};
 use egui::{Key, Modifiers, RichText, TextEdit, Ui};
 
-use crate::{state::session::Session, theme};
+use crate::{state::session::Session, theme, ui::widgets};
 
 #[derive(Clone, Copy)]
 enum Field {
@@ -88,6 +88,11 @@ impl MetadataEditor {
             self.suggestion = 0;
         }
         if targets.is_empty() {
+            ui.separator();
+            ui.label(widgets::section("METADATA"));
+            ui.small("Select a photo to edit metadata");
+            ui.separator();
+            ui.label(widgets::section("KEYWORDS"));
             return edits;
         }
         for (draft, field) in self.drafts.iter_mut().zip(FIELDS) {
@@ -103,7 +108,7 @@ impl MetadataEditor {
             }
         }
         ui.separator();
-        egui::CollapsingHeader::new("METADATA")
+        egui::CollapsingHeader::new(widgets::section("METADATA"))
             .id_salt("Metadata")
             .default_open(true)
             .show(ui, |ui| {
@@ -129,12 +134,18 @@ impl MetadataEditor {
                 });
             });
         ui.separator();
-        egui::CollapsingHeader::new("KEYWORDS")
+        egui::CollapsingHeader::new(widgets::section("KEYWORDS"))
             .id_salt("Keywords")
             .default_open(true)
             .show(ui, |ui| {
-                self.chips(ui, &session.catalog, targets, &mut edits);
-                if let Some(added) = self.keyword_field(ui, &session.catalog, recent) {
+                let added = ui
+                    .horizontal_wrapped(|ui| {
+                        self.chips(ui, &session.catalog, targets, &mut edits);
+                        ui.vertical(|ui| self.keyword_field(ui, &session.catalog, recent))
+                            .inner
+                    })
+                    .inner;
+                if let Some(added) = added {
                     edits.extend(edit::add_keywords(&session.catalog, targets, &added));
                     for keyword in added.into_iter().rev() {
                         recent.retain(|existing| existing.to_lowercase() != keyword.to_lowercase());
@@ -148,44 +159,43 @@ impl MetadataEditor {
 
     fn chips(&self, ui: &mut Ui, catalog: &Catalog, targets: &[ImageId], edits: &mut Vec<Edit>) {
         let words = union(targets.iter().filter_map(|&id| catalog.metadata(id)));
-        ui.horizontal_wrapped(|ui| {
-            for (word, count) in words.values() {
-                ui.push_id(word, |ui| {
-                    egui::Frame::NONE
-                        .fill(theme::ELEVATED)
-                        .stroke(egui::Stroke::new(1.0_f32, theme::HAIRLINE))
-                        .inner_margin(egui::Margin::symmetric(4, 1))
-                        .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                ui.spacing_mut().item_spacing.x = 3.0;
-                                let partial = *count < targets.len();
-                                if partial {
-                                    if ui
-                                        .button(RichText::new(word).color(theme::SECONDARY))
-                                        .on_hover_text("Partial · click to apply to all")
-                                        .clicked()
-                                    {
-                                        edits.extend(edit::add_keywords(
-                                            catalog,
-                                            targets,
-                                            std::slice::from_ref(word),
-                                        ));
-                                    }
-                                } else {
-                                    ui.label(word);
-                                }
+        for (word, count) in words.values() {
+            ui.push_id(word, |ui| {
+                egui::Frame::NONE
+                    .fill(theme::CONTROL)
+                    .stroke(egui::Stroke::new(1.0, theme::CONTROL_BORDER))
+                    .corner_radius(5)
+                    .inner_margin(egui::Margin::symmetric(4, 1))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 3.0;
+                            let partial = *count < targets.len();
+                            if partial {
                                 if ui
-                                    .small_button("×")
-                                    .on_hover_text(format!("Remove {word}"))
+                                    .button(RichText::new(word).size(11.5).color(theme::SECONDARY))
+                                    .on_hover_text("Partial · click to apply to all")
                                     .clicked()
                                 {
-                                    edits.extend(edit::remove_keyword(catalog, targets, word));
+                                    edits.extend(edit::add_keywords(
+                                        catalog,
+                                        targets,
+                                        std::slice::from_ref(word),
+                                    ));
                                 }
-                            });
+                            } else {
+                                ui.label(RichText::new(word).size(11.5));
+                            }
+                            if ui
+                                .small_button("×")
+                                .on_hover_text(format!("Remove {word}"))
+                                .clicked()
+                            {
+                                edits.extend(edit::remove_keyword(catalog, targets, word));
+                            }
                         });
-                });
-            }
-        });
+                    });
+            });
+        }
     }
 
     fn keyword_field(
@@ -220,8 +230,9 @@ impl MetadataEditor {
         let response = ui.add(
             TextEdit::singleline(&mut self.keyword)
                 .id(id)
-                .hint_text("Add keyword…")
-                .desired_width(f32::INFINITY),
+                .hint_text("+ Add keyword")
+                .margin(egui::Margin::symmetric(7, 4))
+                .desired_width(108.0),
         );
         if response.changed() {
             self.suggestion = 0;
@@ -294,19 +305,21 @@ fn field_ui(
     let response = if matches!(field, Field::Caption) {
         egui::ScrollArea::vertical()
             .id_salt("caption")
-            .max_height(84.0)
+            .max_height(76.0)
             .show(ui, |ui| {
                 ui.add(
                     TextEdit::multiline(&mut draft.text)
                         .hint_text(hint)
                         .desired_width(f32::INFINITY)
-                        .desired_rows(3),
+                        .desired_rows(4)
+                        .margin(egui::Margin::symmetric(7, 5)),
                 )
             })
             .inner
     } else {
         ui.add(
             TextEdit::singleline(&mut draft.text)
+                .margin(egui::Margin::symmetric(7, 7))
                 .hint_text(hint)
                 .desired_width(f32::INFINITY),
         )
