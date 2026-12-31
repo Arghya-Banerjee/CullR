@@ -17,13 +17,21 @@ Click the circular arrows in the **Folders** header to refresh drives and expand
 
 - **Grid** is the contact sheet. Click a photo to select it, use Ctrl+Click to toggle selection, or use Shift+Click to select a range. Double-click or press Enter to open the Loupe.
 - **Loupe** shows one photo. Choose Fit, Fill or 1:1, scroll to zoom around the pointer, and drag to pan. The Navigator shows the visible portion of the image.
-- **Compare** places the Select and Candidate side by side. Left and Right move the Candidate, Up swaps the photos, and clicking a pane focuses it. Sync links zoom and pan. Drag the divider to resize the panes.
+- **Compare** places the Select and Candidate side by side. Left and Right move the Candidate, Up swaps the photos, and clicking a pane focuses it. Sync links zoom and pan. Drag the divider to resize the panes. Drag a photo from the Filmstrip onto either pane to use it there. Dropping a photo already in the other pane swaps the pair.
 - **Filmstrip** follows the active item across views. The left sidebar footer has separate thumbnail size controls for Grid and Filmstrip.
 - The **Histogram** shows RGB and encoded luma for the display image. The File and Camera panel shows the source information and EXIF.
 
+## Review a shortlist in Survey
+
+1. Select a burst in Grid and press **N**. Add more photos by dropping them onto Survey from the Filmstrip or by Ctrl-clicking them in the Filmstrip.
+2. Click a photo or use the arrow keys to focus it. **Remove** and **Backspace** take it out of the shortlist. **Restore** or **Shift+Backspace** puts the most recent removal back in its original order.
+3. Choose **Pin reference** to keep that photo visible while paging through contenders. Focus a contender and choose **Compare** or press **C**. Choose **Back to Survey** or press **N** to return to the same shortlist, page, and focus.
+
+The shortlist belongs to the open folder. Select another group in Grid, then use **Use selection** in Survey to start a new shortlist. Ratings, flags and labels apply to the focused Survey photo and are saved to XMP. Shortlist removals are separate from metadata undo and file moves.
+
 ## Cull and filter
 
-Ratings, flags, colors, metadata and keywords apply to the Grid selection or to the active Loupe or Compare photo. **Auto-advance** moves to the following image after a single-photo culling edit. Undo and redo apply to ratings, flags, labels and library metadata. Keyword suggestions come from the folder and recent keyword history.
+Ratings, flags, colors, metadata and keywords apply to the Grid selection or to the focused photo in Loupe, Compare, or Survey. **Auto-advance** moves to the following image after a single-photo culling edit outside Survey. Undo and redo apply to ratings, flags, labels and library metadata. Keyword suggestions come from the folder and recent keyword history.
 
 The Search field searches file names, titles, captions and keywords. Every search word must appear. The Filters rail combines flags, rating, colors and format. Sort by capture time, file name, rating, size or modification time. **Clear filters** also clears the search field and preserves the sort.
 
@@ -34,9 +42,10 @@ Select photos and press Delete to confirm a safe move. The dialog offers the Win
 | Shortcut | Action |
 |---|---|
 | ← / → | Previous or next photo, or move Candidate in Compare |
-| ↑ / ↓ | Move one row in Grid. Up swaps the Compare panes |
+| ↑ / ↓ | Move one row in Grid or Survey. Up swaps the Compare panes |
 | Shift + arrows | Extend the Grid selection |
-| E / G / C | Loupe / Grid / Compare |
+| E / G / C / N | Loupe / Grid / Compare / Survey |
+| Backspace / Shift+Backspace | Remove / restore a photo in Survey |
 | Enter | Open the selected photo in Loupe |
 | Z or Space | Toggle Fit and 1:1 |
 | 1–5 / 0 | Set or clear the star rating |
@@ -96,7 +105,7 @@ toggle_auto_advance = "A"
 |---|---|
 | Navigation | `next_photo`, `prev_photo`, `grid_up`, `grid_down`, `open_selected`, `select_all` |
 | Culling | `rating_0` through `rating_5`, `pick`, `reject`, `unflag`, `label_red`, `label_yellow`, `label_green`, `label_blue`, `label_purple`, `undo`, `redo`, `toggle_auto_advance` |
-| Views | `view_loupe`, `view_grid`, `view_compare`, `toggle_zoom`, `grow_thumbnails`, `shrink_thumbnails`, `toggle_focus_mode`, `toggle_exif_overlay` |
+| Views | `view_loupe`, `view_grid`, `view_compare`, `view_survey`, `survey_remove`, `survey_restore`, `toggle_zoom`, `grow_thumbnails`, `shrink_thumbnails`, `toggle_focus_mode`, `toggle_exif_overlay` |
 | Files and workspace | `open_folder`, `delete`, `focus_search`, `escape`, `show_shortcut_help`, `toggle_performance_overlay` |
 
 ## Windows requirements and troubleshooting

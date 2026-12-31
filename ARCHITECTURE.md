@@ -57,11 +57,20 @@ The Folders panel requests drives on first use and on manual refresh. The app ca
 
 All folder entry points use the same open command. The app handles open acknowledgements in order and replaces its session when the latest open is acknowledged. A scope change targets the pending folder when one exists. The engine promotes running thumbnail work when a matching visible request arrives, so disk cache warmup can supply both the Grid and Filmstrip.
 
+Survey owns an ordered shortlist, temporary removal history, pinned reference and
+focus within the folder session. Filters and metadata edits can rebuild the Grid
+and Filmstrip without rebuilding that shortlist. Compare uses its own pane state
+so a return to Survey can resume the same shortlist and focus. Filmstrip drag
+payloads include the folder session ID to prevent stale drops after switching
+folders.
+
 ## From input to sidecar
 
 A viewport key event becomes a normalized chord and resolves through the active keymap. The edit builder collects unique sidecar records for the target photos and records reversible field values. The catalog applies the edit synchronously and rebuilds its view when the changed fields affect membership or order. The engine receives a field-level patch and the XMP writer merges it into the current file before atomic replacement. Its content fingerprint suppresses the matching watcher echo.
 
-Interactive display and full-resolution jobs precede neighbor prefetch, visible thumbnails, visible metadata, overscan and background jobs. Compare promotes both panes. The RAM cache retains decoded pixels and histograms. The optional SQLite cache stores 512-pixel JPEG thumbnails. Worker-side texture preparation registers flat textures and tiles on a per-frame budget.
+Interactive display and full-resolution jobs precede neighbor prefetch, visible thumbnails, visible metadata, overscan and background jobs. Compare promotes both panes. Survey requests only the current page at a
+tile-sized bucket, promotes its focused thumbnail, and retains the independent
+Filmstrip bucket. The RAM cache retains decoded pixels and histograms. The optional SQLite cache stores 512-pixel JPEG thumbnails. Worker-side texture preparation registers flat textures and tiles on a per-frame budget.
 
 Add camera format detection and embedded preview locators in the decoder. Add domain fields and patch mappings before exposing new metadata controls. Platform-specific calls belong in the Windows volume or WIC adapters.
 

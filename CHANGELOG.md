@@ -6,6 +6,16 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- Survey reviews a folder-scoped shortlist in pages. Remove and restore photos
+  without touching the originals, pin a reference across pages, and return from
+  Compare to the same shortlist and focus.
+- Drag a Filmstrip photo onto either Compare pane to replace it. Drag or
+  Ctrl-click a Filmstrip photo in Survey to add it to the shortlist.
+- Log folder setup, first index batch, scan completion, and first preview delivery
+  at debug level to help diagnose slow folder opens.
+
 ### Changed
 
 - Use five gold stars and a separate operator to filter ratings. Double-click a
@@ -19,11 +29,6 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Finish indexing with an error when the selected directory cannot be read,
   including when the path is dropped from Explorer.
 - Keep edits to other photos available when an individual sidecar denies writes.
-
-### Added
-
-- Log folder setup, first index batch, scan completion, and first preview delivery
-  at debug level to help diagnose slow folder opens.
 
 ## [0.2.0]
 
