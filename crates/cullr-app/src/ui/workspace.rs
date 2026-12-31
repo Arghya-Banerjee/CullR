@@ -1,5 +1,6 @@
 //! Loupe, culling toolbar, read-only photo info and status.
 
+use cullr_core::ImageId;
 use egui::{Align, Align2, FontId, Frame, Layout, Rect, RichText, Sense, Ui, vec2};
 
 use crate::{
@@ -84,12 +85,8 @@ pub(crate) fn zoom_buttons(ui: &mut Ui, viewport: &mut Viewport) {
     }
 }
 
-pub(crate) fn info(ui: &mut Ui, session: &Session) {
-    let Some(entry) = session
-        .selection
-        .active()
-        .and_then(|id| session.catalog.entry(id))
-    else {
+pub(crate) fn info(ui: &mut Ui, session: &Session, active: Option<ImageId>) {
+    let Some(entry) = active.and_then(|id| session.catalog.entry(id)) else {
         ui.small("Select a photo to see file details");
         return;
     };

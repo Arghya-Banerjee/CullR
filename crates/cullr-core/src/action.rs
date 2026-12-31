@@ -25,6 +25,12 @@ pub enum Action {
     ViewGrid,
     /// Open Compare.
     ViewCompare,
+    /// Open Survey or return to the current shortlist.
+    ViewSurvey,
+    /// Remove the focused photo from the Survey shortlist.
+    SurveyRemove,
+    /// Restore the last photo removed from the Survey shortlist.
+    SurveyRestore,
     /// Toggle fit and actual size.
     ToggleZoom,
     /// Grow thumbnails.
@@ -77,6 +83,9 @@ impl Action {
             Self::ViewLoupe => "view_loupe",
             Self::ViewGrid => "view_grid",
             Self::ViewCompare => "view_compare",
+            Self::ViewSurvey => "view_survey",
+            Self::SurveyRemove => "survey_remove",
+            Self::SurveyRestore => "survey_restore",
             Self::ToggleZoom => "toggle_zoom",
             Self::GrowThumbnails => "grow_thumbnails",
             Self::ShrinkThumbnails => "shrink_thumbnails",
@@ -119,6 +128,9 @@ impl Action {
             "view_loupe" => Some(Self::ViewLoupe),
             "view_grid" => Some(Self::ViewGrid),
             "view_compare" => Some(Self::ViewCompare),
+            "view_survey" => Some(Self::ViewSurvey),
+            "survey_remove" => Some(Self::SurveyRemove),
+            "survey_restore" => Some(Self::SurveyRestore),
             "toggle_zoom" => Some(Self::ToggleZoom),
             "grow_thumbnails" => Some(Self::GrowThumbnails),
             "shrink_thumbnails" => Some(Self::ShrinkThumbnails),

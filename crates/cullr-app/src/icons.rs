@@ -127,6 +127,24 @@ pub(crate) fn draw_loupe(painter: &Painter, rect: Rect, color: Color32) {
     g.circle([8.0, 8.0], 2.2);
 }
 
+/// Draws a reference above two smaller survey tiles.
+pub(crate) fn draw_survey(painter: &Painter, rect: Rect, color: Color32) {
+    let half = (rect.width() - 2.0) / 2.0;
+    let height = (rect.height() - 2.0) / 2.0;
+    for (offset, size) in [
+        (vec2(0.0, 0.0), vec2(rect.width(), height)),
+        (vec2(0.0, height + 2.0), vec2(half, height)),
+        (vec2(half + 2.0, height + 2.0), vec2(half, height)),
+    ] {
+        painter.rect_stroke(
+            Rect::from_min_size(rect.min + offset, size),
+            0.0,
+            Stroke::new(1.0, color),
+            egui::StrokeKind::Inside,
+        );
+    }
+}
+
 /// Draws the two Compare panes.
 pub(crate) fn draw_compare_split(painter: &Painter, rect: Rect, color: Color32) {
     let g = Glyph::new(painter, rect, color);

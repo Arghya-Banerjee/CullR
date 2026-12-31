@@ -8,6 +8,8 @@ use cullr_core::{
 };
 use cullr_engine::ScannedEntry;
 
+use super::survey::Survey;
+
 pub(crate) struct Session {
     pub(crate) id: Option<SessionId>,
     pub(crate) root: Option<PathBuf>,
@@ -15,6 +17,7 @@ pub(crate) struct Session {
     pub(crate) query: ViewQuery,
     pub(crate) view: Vec<ImageId>,
     pub(crate) selection: Selection,
+    pub(crate) survey: Survey,
     pub(crate) history: History,
     pub(crate) total: usize,
     pub(crate) loaded_metadata: usize,
@@ -53,6 +56,7 @@ impl Session {
             },
             view: Vec::new(),
             selection: Selection::default(),
+            survey: Survey::default(),
             history: History::default(),
             total: 0,
             loaded_metadata: 0,
@@ -66,6 +70,7 @@ impl Session {
         self.root = Some(root);
         self.catalog = Catalog::default();
         self.selection = Selection::default();
+        self.survey = Survey::default();
         self.history = History::default();
         self.view.clear();
         self.total = 0;
@@ -113,8 +118,20 @@ impl Session {
         false
     }
 
+    pub(crate) fn active(&self, mode: ViewMode) -> Option<ImageId> {
+        if mode == ViewMode::Survey {
+            self.survey.active()
+        } else {
+            self.selection.active()
+        }
+    }
+
     pub(crate) fn targets(&self, mode: ViewMode) -> Vec<ImageId> {
-        self.selection.targets(mode)
+        if mode == ViewMode::Survey {
+            self.survey.active().into_iter().collect()
+        } else {
+            self.selection.targets(mode)
+        }
     }
 
     pub(crate) fn should_rebuild_edit(&self, edit: &Edit) -> bool {

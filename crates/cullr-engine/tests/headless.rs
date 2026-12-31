@@ -121,6 +121,60 @@ fn delivers_thumbnails_after_switching_folders_and_scan_scope() {
 }
 
 #[test]
+fn survey_and_filmstrip_receive_independent_thumbnail_sizes() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut jpeg = Vec::new();
+    JpegEncoder::new(&mut jpeg)
+        .encode(&[180; 8 * 8 * 3], 8, 8, ExtendedColorType::Rgb8)
+        .unwrap();
+    fs::write(temp.path().join("shot.jpg"), jpeg).unwrap();
+
+    let config = EngineConfig {
+        workers: Some(1),
+        ..EngineConfig::default()
+    };
+    let (engine, events) = start(config, Arc::new(|| {}));
+    engine.send(Command::OpenFolder {
+        path: temp.path().to_owned(),
+        include_subfolders: false,
+        group_raw_jpeg: true,
+    });
+    let timeout = Instant::now() + Duration::from_secs(10);
+    let (session, id) = loop {
+        if let Event::ScanBatch { session, entries } = events.recv_deadline(timeout).unwrap() {
+            break (session, entries[0].id);
+        }
+    };
+    let mut missing = HashSet::from([ThumbBucket::S256, ThumbBucket::L1024]);
+    engine.send(Command::VisibleThumbs {
+        session,
+        visible: vec![id],
+        overscan: Vec::new(),
+        bucket: ThumbBucket::S256,
+    });
+    engine.send(Command::SurveyThumbs {
+        session,
+        photos: vec![id],
+        focused: Some(id),
+        bucket: Some(ThumbBucket::L1024),
+    });
+    while !missing.is_empty() {
+        if let Event::Thumb {
+            session: delivered,
+            id: image,
+            bucket,
+            ..
+        } = events.recv_deadline(timeout).unwrap()
+            && delivered == session
+            && image == id
+        {
+            missing.remove(&bucket);
+        }
+    }
+    assert!(engine.shutdown(Duration::from_secs(3)).unwritten.is_empty());
+}
+
+#[test]
 fn scans_decodes_writes_and_moves_with_a_collision() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("shot.jpg");

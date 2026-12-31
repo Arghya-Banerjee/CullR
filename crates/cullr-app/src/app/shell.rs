@@ -150,7 +150,7 @@ impl CullrApp {
                 );
                 widgets::sidebar_scroll(ui, "info_scroll", body, track, |ui| {
                     if widgets::section_header(ui, "HISTOGRAM", true, None).open {
-                        let active = self.session.selection.active();
+                        let active = self.session.active(self.config.view.mode);
                         let data = active
                             .and_then(|id| self.histogram.get(&id))
                             .map(Arc::as_ref);
@@ -161,7 +161,11 @@ impl CullrApp {
                     }
                     ui.separator();
                     if widgets::section_header(ui, "FILE & CAMERA", true, None).open {
-                        workspace::info(ui, &self.session);
+                        workspace::info(
+                            ui,
+                            &self.session,
+                            self.session.active(self.config.view.mode),
+                        );
                     }
                     let targets = self.session.targets(self.config.view.mode);
                     let edits = self.metadata.show(
@@ -185,7 +189,7 @@ impl CullrApp {
     }
 
     fn folders_panel(&mut self, ui: &mut Ui) {
-        if self.config.view.mode != ViewMode::Grid
+        if matches!(self.config.view.mode, ViewMode::Loupe | ViewMode::Compare)
             && widgets::section_header(ui, "NAVIGATOR", true, None).open
         {
             let texture = self

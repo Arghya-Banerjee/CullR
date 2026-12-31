@@ -7,7 +7,7 @@ use crate::{
     state::{session::Session, viewport::Viewport},
     textures::{Texture, Textures},
     theme,
-    ui::{inspector, workspace},
+    ui::{inspector, photo::FilmstripDrag, workspace},
 };
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -47,13 +47,33 @@ impl Compare {
         self.candidate_view = viewport;
     }
 
-    pub(crate) fn reconcile(&mut self, items: &[ImageId]) {
-        if self.select.is_none_or(|id| !items.contains(&id)) {
-            self.select = items.first().copied();
+    pub(crate) fn start_pair(
+        &mut self,
+        (select, candidate): (ImageId, ImageId),
+        active: Option<ImageId>,
+        viewport: Viewport,
+    ) {
+        self.select = Some(select);
+        self.candidate = Some(candidate);
+        self.select_view = viewport;
+        self.candidate_view = viewport;
+        self.focus = if active == Some(select) {
+            Pane::Select
+        } else {
+            Pane::Candidate
+        };
+    }
+
+    pub(crate) fn reconcile(&mut self, items: &[ImageId], retain: impl Fn(ImageId) -> bool) {
+        if self.select.is_none_or(|id| !retain(id)) {
+            self.select = items
+                .first()
+                .copied()
+                .or_else(|| self.candidate.filter(|&id| retain(id)));
         }
         if self
             .candidate
-            .is_none_or(|id| Some(id) == self.select || !items.contains(&id))
+            .is_none_or(|id| Some(id) == self.select || !retain(id))
         {
             self.candidate = adjacent(items, self.select, None, 1);
         }
@@ -73,6 +93,24 @@ impl Compare {
             self.candidate = Some(id);
             self.focus = Pane::Candidate;
         }
+    }
+
+    fn replace_pane(&mut self, pane: Pane, id: ImageId) {
+        match pane {
+            Pane::Select if self.candidate == Some(id) => {
+                self.swap();
+            }
+            Pane::Select => self.select = Some(id),
+            Pane::Candidate if self.select == Some(id) => {
+                if self.candidate.is_none() {
+                    self.focus = Pane::Select;
+                    return;
+                }
+                self.swap();
+            }
+            Pane::Candidate => self.candidate = Some(id),
+        }
+        self.focus = pane;
     }
 
     pub(crate) fn swap(&mut self) {
@@ -138,6 +176,24 @@ impl Compare {
         } else if control.dragged() && area.width() > 0.0 {
             *split = (*split + control.drag_motion().x / area.width()).clamp(0.2, 0.8);
         }
+        let drag = FilmstripDrag::over(ui, area, session);
+        let drop_pane = ui.input(|input| {
+            input.pointer.interact_pos().and_then(|pos| {
+                if pos.x < divider.left() {
+                    Some(Pane::Select)
+                } else if pos.x > divider.right() {
+                    Some(Pane::Candidate)
+                } else {
+                    None
+                }
+            })
+        });
+        if let Some(pane) = drop_pane
+            && let Some(id) = drag.and_then(|payload| payload.release(ui))
+        {
+            self.replace_pane(pane, id);
+            ui.ctx().request_repaint();
+        }
         let panes = [
             (
                 Pane::Select,
@@ -183,7 +239,7 @@ impl Compare {
                         if id.is_some() {
                             ""
                         } else {
-                            "No comparison photo"
+                            "Drop a Filmstrip photo here"
                         },
                         false,
                     );
@@ -199,11 +255,16 @@ impl Compare {
                 ui.ctx().request_repaint();
             }
             let painter = ui.painter().with_clip_rect(rect);
-            if self.focus == pane {
+            let drop_here = drag.is_some() && drop_pane == Some(pane);
+            if drop_here || self.focus == pane {
                 painter.rect_stroke(
                     rect,
                     0.0,
-                    Stroke::new(1.0_f32, theme::PRIMARY),
+                    if drop_here {
+                        Stroke::new(2.0, theme::ACCENT)
+                    } else {
+                        Stroke::new(1.0, theme::PRIMARY)
+                    },
                     StrokeKind::Inside,
                 );
             }
@@ -239,9 +300,12 @@ fn adjacent(
     candidate: Option<ImageId>,
     direction: isize,
 ) -> Option<ImageId> {
-    let start = candidate
+    let Some(start) = candidate
         .or(select)
-        .and_then(|id| items.iter().position(|&item| item == id))?;
+        .and_then(|id| items.iter().position(|&item| item == id))
+    else {
+        return items.iter().copied().find(|&id| Some(id) != select);
+    };
     let next = if direction > 0 {
         items
             .get(start.saturating_add(1)..)?
@@ -277,6 +341,19 @@ mod tests {
         assert_eq!(view.active(), Some(ids[0]));
         view.swap();
         assert_eq!(view.pair(), Some((ids[0], ids[1])));
+    }
+
+    #[test]
+    fn replacing_either_pane_keeps_the_other_photo_or_swaps_an_existing_one() {
+        let [a, b, c] = [ImageId(0), ImageId(1), ImageId(2)];
+        let mut view = Compare::default();
+        view.start_pair((a, b), Some(b), Viewport::default());
+        view.replace_pane(Pane::Select, c);
+        assert_eq!(view.pair(), Some((c, b)));
+        assert_eq!(view.active(), Some(c));
+        view.replace_pane(Pane::Candidate, c);
+        assert_eq!(view.pair(), Some((b, c)));
+        assert_eq!(view.active(), Some(c));
     }
 
     #[test]

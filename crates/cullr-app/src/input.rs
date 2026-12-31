@@ -50,6 +50,7 @@ fn chord(key: egui::Key, modifiers: egui::Modifiers) -> Option<KeyChord> {
         egui::Key::ArrowUp => "<up>",
         egui::Key::ArrowDown => "<down>",
         egui::Key::Slash => "/",
+        egui::Key::Backspace => "Backspace",
         _ => key.name(),
     };
     let key = match key {

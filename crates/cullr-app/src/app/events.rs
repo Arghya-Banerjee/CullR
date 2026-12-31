@@ -7,7 +7,7 @@ use cullr_engine::Event;
 use egui::{Context, Rect, vec2};
 
 use super::CullrApp;
-use crate::{state::layout, textures::Texture};
+use crate::{bridge::SurveyRequest, state::layout, textures::Texture};
 
 impl CullrApp {
     pub(super) fn receive(&mut self, ctx: &Context) {
@@ -54,6 +54,10 @@ impl CullrApp {
                 self.histogram.clear();
                 self.metadata = crate::ui::metadata::MetadataEditor::default();
                 self.compare = crate::ui::compare::Compare::default();
+                self.compare_from_survey = false;
+                if self.config.view.mode == ViewMode::Survey {
+                    self.config.view.mode = ViewMode::Grid;
+                }
                 self.delete_dialog = None;
                 self.codec_notice = false;
                 self.read_only = false;
@@ -190,6 +194,7 @@ impl CullrApp {
                 for path in removed {
                     if let Some(id) = self.session.catalog.by_path(&path).map(|entry| entry.id) {
                         self.session.catalog.remove(id);
+                        self.session.survey.discard(id);
                         self.textures.invalidate(id);
                     }
                 }
@@ -257,6 +262,7 @@ impl CullrApp {
         visible: Vec<ImageId>,
         overscan: Vec<ImageId>,
         size: f32,
+        survey: Option<SurveyRequest>,
     ) {
         let Some(engine) = &self.engine else { return };
         let dpi = ctx.pixels_per_point();
@@ -275,8 +281,13 @@ impl CullrApp {
         let compare = (self.config.view.mode == ViewMode::Compare)
             .then(|| self.compare.pair())
             .flatten();
-        self.bridge
-            .navigate(engine, &self.session, &self.config, edge, full, compare);
+        if let Some(session) = self.session.id {
+            self.bridge.survey(engine, session, survey);
+        }
+        if self.config.view.mode != ViewMode::Survey {
+            self.bridge
+                .navigate(engine, &self.session, &self.config, edge, full, compare);
+        }
         if let Some(session) = self.session.id {
             self.bridge.thumbs(
                 engine,
@@ -305,9 +316,15 @@ impl CullrApp {
                 self.config.window.height = inner.height().max(1.0).round() as u16;
             }
         }
+        // A folder-scoped Survey or its Compare visit should not become a startup mode.
+        let mode = self.config.view.mode;
+        if mode == ViewMode::Survey || self.compare_from_survey {
+            self.config.view.mode = self.persisted.view.mode;
+        }
         if self.config != self.persisted {
             self.persistence.schedule(&self.config);
             self.persisted = self.config.clone();
         }
+        self.config.view.mode = mode;
     }
 }

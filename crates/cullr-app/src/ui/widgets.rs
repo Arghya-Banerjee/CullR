@@ -489,6 +489,7 @@ fn mode_icon(painter: &Painter, center: Pos2, mode: ViewMode, color: Color32) {
         ViewMode::Grid => crate::icons::draw_grid_2x2,
         ViewMode::Loupe => crate::icons::draw_loupe,
         ViewMode::Compare => crate::icons::draw_compare_split,
+        ViewMode::Survey => crate::icons::draw_survey,
     };
     draw(painter, icon_rect(center, 14.0), color);
 }

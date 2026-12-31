@@ -32,6 +32,8 @@ pub enum Key {
     Escape,
     /// Delete.
     Delete,
+    /// Backspace.
+    Backspace,
     /// Left bracket.
     LeftBracket,
     /// Right bracket.
@@ -102,6 +104,7 @@ impl FromStr for KeyChord {
             "ENTER" => Key::Enter,
             "ESCAPE" => Key::Escape,
             "DELETE" => Key::Delete,
+            "BACKSPACE" => Key::Backspace,
             "[" => Key::LeftBracket,
             "]" => Key::RightBracket,
             "?" => Key::Question,
@@ -163,6 +166,7 @@ impl fmt::Display for KeyChord {
             Key::Enter => f.write_str("Enter"),
             Key::Escape => f.write_str("Escape"),
             Key::Delete => f.write_str("Delete"),
+            Key::Backspace => f.write_str("Backspace"),
             Key::LeftBracket => f.write_str("["),
             Key::RightBracket => f.write_str("]"),
             Key::Question => f.write_str("?"),
@@ -182,6 +186,9 @@ const DEFAULTS: &[(Action, &str)] = &[
     (Action::ViewLoupe, "E"),
     (Action::ViewGrid, "G"),
     (Action::ViewCompare, "C"),
+    (Action::ViewSurvey, "N"),
+    (Action::SurveyRemove, "Backspace"),
+    (Action::SurveyRestore, "Shift+Backspace"),
     (Action::ToggleZoom, "Z"),
     (Action::ToggleZoom, "Space"),
     (Action::GrowThumbnails, "]"),

@@ -15,6 +15,8 @@ pub enum ViewMode {
     Loupe,
     /// Target the focused photo.
     Compare,
+    /// Review a folder-scoped shortlist and target its focused photo.
+    Survey,
 }
 
 /// Selected photos and active focus.
@@ -137,7 +139,9 @@ impl Selection {
     pub fn targets(&self, mode: ViewMode) -> Vec<ImageId> {
         match mode {
             ViewMode::Grid => self.selected().collect(),
-            ViewMode::Loupe | ViewMode::Compare => self.active.into_iter().collect(),
+            ViewMode::Loupe | ViewMode::Compare | ViewMode::Survey => {
+                self.active.into_iter().collect()
+            }
         }
     }
 }

@@ -161,6 +161,17 @@ pub enum Command {
         /// Requested product bucket.
         bucket: ThumbBucket,
     },
+    /// Update the Survey page's independent thumbnail budget.
+    SurveyThumbs {
+        /// Active folder session.
+        session: SessionId,
+        /// IDs on the current page, including the pinned reference.
+        photos: Vec<ImageId>,
+        /// Photo to promote ahead of other visible thumbnails.
+        focused: Option<ImageId>,
+        /// Tile-sized bucket, or None after leaving Survey.
+        bucket: Option<ThumbBucket>,
+    },
     /// Merge changed XMP properties.
     WriteXmp {
         /// Active session.

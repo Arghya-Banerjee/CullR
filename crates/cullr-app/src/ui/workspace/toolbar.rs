@@ -108,7 +108,7 @@ pub(crate) fn show(
         selection_summary(ui, session, mode);
     });
 
-    let active = session.selection.active();
+    let active = session.active(mode);
     let metadata = active.and_then(|id| session.catalog.metadata(id));
     let action = ui
         .scope_builder(UiBuilder::new().max_rect(zones.controls), |ui| {
@@ -131,14 +131,14 @@ pub(crate) fn show(
             )
         })
         .inner;
-    if advance_button(ui, zones.advance, *auto_advance).clicked() {
+    if mode != ViewMode::Survey && advance_button(ui, zones.advance, *auto_advance).clicked() {
         *auto_advance = !*auto_advance;
     }
     action
 }
 
 fn selection_summary(ui: &mut Ui, session: &Session, mode: ViewMode) {
-    let active = session.selection.active();
+    let active = session.active(mode);
     let selected = if mode == ViewMode::Grid {
         session.selection.selected().len()
     } else if active.is_some() {
@@ -146,7 +146,11 @@ fn selection_summary(ui: &mut Ui, session: &Session, mode: ViewMode) {
     } else {
         0
     };
-    let total = session.view.len();
+    let total = if mode == ViewMode::Survey {
+        session.survey.len()
+    } else {
+        session.view.len()
+    };
     let count = format!("{selected} of {total} selected");
     let file = active
         .and_then(|id| session.catalog.entry(id))

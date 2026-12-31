@@ -295,11 +295,12 @@ pub(crate) fn workspace(
 
             let mut chosen = mode;
             let inner = track.shrink(3.0);
-            let width = inner.width() / 3.0;
+            let width = inner.width() / 4.0;
             for (index, (view, label)) in [
                 (ViewMode::Grid, "Grid"),
                 (ViewMode::Loupe, "Loupe"),
                 (ViewMode::Compare, "Compare"),
+                (ViewMode::Survey, "Survey"),
             ]
             .into_iter()
             .enumerate()
@@ -340,7 +341,7 @@ pub(crate) fn workspace(
 fn mode_track(row: Rect, window_center_x: f32, open_left: f32, has_breadcrumbs: bool) -> Rect {
     let left = row.left() + if has_breadcrumbs { 76.0 } else { 12.0 };
     let right = (open_left - 12.0).max(left);
-    let width = (right - left).min(312.0);
+    let width = (right - left).min(400.0);
     let x = (window_center_x - width / 2.0).clamp(left, (right - width).max(left));
     Rect::from_min_size(pos2(x, row.center().y - 17.0), vec2(width, 34.0))
 }
