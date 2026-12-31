@@ -3,23 +3,13 @@
 use cullr_core::{
     ColorLabel, Filter, FormatClass, PickStatus, Rating, RatingOp, SortDirection, SortKey, ViewQuery,
 };
-use egui::{Align, Align2, ComboBox, FontId, Layout, Rect, RichText, Sense, Stroke, Ui, vec2};
+use egui::{Align, Align2, ComboBox, FontId, Layout, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 
-use crate::{theme, ui::widgets};
+use crate::{icons, theme, ui::widgets};
 
 pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery, counts: &[usize; 6]) -> bool {
     let before = query.clone();
-    ui.horizontal(|ui| {
-        ui.strong("Flags");
-        if query.filter != Filter::default() || !query.search.is_empty() {
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.small_button("Clear").on_hover_text("Clear filters and search").clicked() {
-                    query.filter = Filter::default();
-                    query.search.clear();
-                }
-            });
-        }
-    });
+    ui.strong("Flags");
     for (flag, label) in [
         (PickStatus::Picked, "Picked"),
         (PickStatus::Unflagged, "Unflagged"),
@@ -87,6 +77,7 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery, counts: &[usize; 6]) -> b
         ComboBox::from_id_salt("sort_key")
             .width(width)
             .selected_text(sort_name(query.sort))
+            .icon(dropdown_icon)
             .show_ui(ui, |ui| {
                 for key in [
                     SortKey::CaptureTime,
@@ -99,11 +90,11 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery, counts: &[usize; 6]) -> b
                 }
             });
         let ascending = query.direction == SortDirection::Ascending;
-        if ui
-            .add(egui::Button::new(if ascending { "↑" } else { "↓" }).min_size(vec2(30.0, 30.0)))
-            .on_hover_text("Reverse sort order")
-            .clicked()
-        {
+        let label = if ascending { "Ascending · reverse sort order" } else { "Descending · reverse sort order" };
+        let (_, button) = ui.allocate_space(vec2(30.0, 30.0));
+        if widgets::icon_button_at(
+            ui, button, icons::draw_sort_arrows, "", label, widgets::IconButtonStyle::Standard,
+        ).on_hover_text(label).clicked() {
             query.direction = if ascending { SortDirection::Descending } else { SortDirection::Ascending };
         }
     });
@@ -118,24 +109,17 @@ fn flag_row(ui: &mut Ui, flag: PickStatus, label: &str, active: bool) -> bool {
     if active || response.hovered() || response.has_focus() {
         ui.painter().rect_filled(rect, 6, if active { theme::ELEVATED } else { theme::HOVER });
     }
-    let center = rect.left_center() + vec2(11.0, 0.0);
-    let (glyph, color) = match flag {
-        PickStatus::Picked => ("✓", theme::PICK),
-        PickStatus::Unflagged => ("⚑", theme::UNFLAG),
-        PickStatus::Rejected => ("×", theme::REJECT),
+    let (icon, tint): (icons::Icon, _) = match flag {
+        PickStatus::Picked => (icons::draw_check_circle_filled, theme::GREEN),
+        PickStatus::Unflagged => (icons::draw_flag_outline, theme::UNFLAG),
+        PickStatus::Rejected => (icons::draw_x_circle_filled, theme::RED),
     };
-    if flag != PickStatus::Unflagged {
-        ui.painter().circle_filled(center, 7.0, color);
-    }
-    ui.painter().text(
-        center, Align2::CENTER_CENTER, glyph, FontId::proportional(12.0),
-        if flag == PickStatus::Unflagged { color } else { theme::STATUS },
-    );
-    ui.painter().text(
-        rect.left_center() + vec2(24.0, 0.0),
-        Align2::LEFT_CENTER,
+    icon(ui.painter(), widgets::icon_rect(rect.left_center() + vec2(11.0, 0.0), 15.0), tint);
+    widgets::paint_text(
+        ui.painter(),
+        Rect::from_min_max(rect.min + vec2(24.0, 0.0), rect.max - vec2(15.0, 0.0)),
         label,
-        FontId::proportional(12.0),
+        FontId::proportional(12.5),
         if active { theme::PRIMARY } else { theme::SECONDARY },
     );
     if active {
@@ -151,8 +135,8 @@ fn rating_filter(ui: &mut Ui, filter: &mut Filter, counts: &[usize; 6]) {
     let (mut op, mut rating) = filter.rating.unwrap_or((RatingOp::AtLeast, Rating::ZERO));
     let mut active = filter.rating.is_some();
     ui.horizontal(|ui| {
-        ui.spacing_mut().interact_size.y = 26.0;
-        ui.strong("Rating");
+        ui.spacing_mut().interact_size.y = 24.0;
+        ui.label(RichText::new("RATING").font(theme::semibold(11.0)));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let mode = if active && rating == Rating::ZERO {
                 if op == RatingOp::Exactly { "Unrated".to_owned() } else { format!("{} 0", operator(op)) }
@@ -161,6 +145,7 @@ fn rating_filter(ui: &mut Ui, filter: &mut Filter, counts: &[usize; 6]) {
             };
             ComboBox::from_id_salt("rating_op")
                 .selected_text(mode)
+                .icon(dropdown_icon)
                 .width(74.0)
                 .show_ui(ui, |ui| {
                     for value in [RatingOp::AtLeast, RatingOp::Exactly, RatingOp::AtMost] {
@@ -196,7 +181,7 @@ fn rating_filter(ui: &mut Ui, filter: &mut Filter, counts: &[usize; 6]) {
                 let selected = value.map_or(!active, |value| active && rating == value);
                 let (title, count) = stars.map_or_else(
                     || ("Any".to_owned(), all),
-                    |stars| (format!("★ {stars}"), counts[usize::from(stars)]),
+                    |stars| (stars.to_string(), counts[usize::from(stars)]),
                 );
                 if rating_chip(ui, width, &title, count, stars.is_some(), selected) {
                     if let Some(value) = value {
@@ -233,7 +218,7 @@ fn rating_chip(
     } else {
         theme::CONTROL_BORDER
     };
-    widgets::surface(ui.painter(), rect, 5, fill, border);
+    widgets::surface(ui.painter(), rect, 6, fill, border);
     let mut text = egui::text::LayoutJob::default();
     text.append(title, 0.0, egui::text::TextFormat {
         font_id: FontId::proportional(12.0),
@@ -241,20 +226,31 @@ fn rating_chip(
         ..Default::default()
     });
     text.append(&count.to_string(), 4.0, egui::text::TextFormat {
-        font_id: FontId::monospace(10.0),
+        font_id: FontId::monospace(11.0),
         color: theme::MUTED,
         ..Default::default()
     });
+    let icon_width = if has_stars { 15.0 } else { 0.0 };
     text.wrap.max_rows = 1;
-    text.wrap.max_width = (width - 6.0).max(1.0);
+    text.wrap.max_width = (width - 6.0 - icon_width).max(1.0);
     let galley = ui.painter().layout_job(text);
-    let position = Align2::CENTER_CENTER.align_size_within_rect(galley.size(), rect).min;
+    let x = rect.center().x - (galley.size().x + icon_width) / 2.0;
+    let center = rect.center().y;
+    if has_stars {
+        icons::draw_star_filled(ui.painter(), widgets::icon_rect(pos2(x + 5.5, center), 11.0), theme::STAR);
+    }
+    let position = pos2(x + icon_width, center - galley.size().y / 2.0);
     ui.painter().with_clip_rect(rect).galley(position, galley, theme::BODY);
     response.widget_info(|| {
         egui::WidgetInfo::selected(egui::WidgetType::SelectableLabel, ui.is_enabled(), selected, title)
     });
     response.on_hover_text(format!("{title} · {count} photos in this folder")).clicked()
 }
+
+fn dropdown_icon(ui: &Ui, rect: Rect, visuals: &egui::style::WidgetVisuals, _open: bool) {
+    icons::draw_chevron_down(ui.painter(), widgets::icon_rect(rect.center(), 11.0), visuals.fg_stroke.color);
+}
+
 
 fn operator(op: RatingOp) -> &'static str {
     match op {

@@ -14,6 +14,10 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- Move panel toggles into the titlebar and preserve the brand when sidebars
+  and the filmstrip are hidden.
+- Use vector controls, line-free section headers, Segoe UI regular and
+  semibold when available, and dark scrollbars across the workspace.
 - Restore the original transparent icon, align the three viewing modes under
   Search, and give the center culling toolbar distinct selection, editing,
   and auto-advance areas.

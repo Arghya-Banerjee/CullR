@@ -5,52 +5,63 @@ use std::path::{Path, PathBuf};
 use cullr_core::ViewMode;
 use egui::viewport::ResizeDirection;
 use egui::{
-    Align, Align2, Context, CursorIcon, FontId, Frame, Id, Layout, Margin, Order, Pos2, Rect, RichText, Sense,
+    Align, Context, CursorIcon, FontId, Frame, Id, Layout, Margin, Order, Pos2, Rect, RichText, Sense,
     Stroke, TextEdit, TopBottomPanel, Ui, UiBuilder, ViewportCommand, pos2, vec2,
 };
 
 use crate::{
+    icons,
     state::layout::{
-        CHROME_HEIGHT, DEFAULT_FILMSTRIP, DEFAULT_LEFT, DEFAULT_RIGHT, WORKSPACE_HEIGHT,
+        CHROME_HEIGHT, DEFAULT_FILMSTRIP, DEFAULT_LEFT, DEFAULT_RIGHT, Panel, VisiblePanels, WORKSPACE_HEIGHT,
     },
     theme,
     ui::widgets,
 };
+
+/// Changes made in the viewport-wide titlebar.
+pub(crate) struct TitleActions {
+    pub(crate) search_changed: bool,
+    pub(crate) panel: Option<Panel>,
+}
 
 pub(crate) fn title(
     ctx: &Context,
     window_center_x: f32,
     search: &mut String,
     focus_search: bool,
-) -> bool {
+    panels: VisiblePanels,
+) -> TitleActions {
     let maximized = ctx.input(|input| input.viewport().maximized.unwrap_or(false));
     TopBottomPanel::top("titlebar_row")
         .exact_height(CHROME_HEIGHT)
+        .show_separator_line(false)
         .frame(Frame::NONE.fill(theme::CHROME))
         .show(ctx, |ui| {
             let row = ui.max_rect();
             widgets::bottom_rule(ui, row);
             let search_bounds = Rect::from_center_size(
                 pos2(window_center_x, row.center().y),
-                vec2((row.width() * 0.4).clamp(340.0, 420.0), 28.0),
+                vec2((row.width() * 0.30).clamp(300.0, 440.0), 28.0),
             );
             let search_edit = TextEdit::singleline(search)
                 .id(Id::new("photo_search"))
                 .hint_text(RichText::new("Search photos…").color(theme::MUTED))
                 .frame(false)
+                .font(FontId::proportional(12.5))
                 .margin(Margin {
-                    left: 26,
-                    ..Margin::symmetric(8, 5)
+                    left: 30,
+                    right: 30,
+                    ..Margin::symmetric(10, 5)
                 })
-                .desired_width(search_bounds.width() - 34.0);
-            ui.painter().rect_filled(search_bounds, 6, theme::INPUT);
+                .desired_width(search_bounds.width() - 60.0);
+            ui.painter().rect_filled(search_bounds, 6, theme::SEARCH_WELL);
             let response = ui
                 .put(search_bounds, search_edit)
                 .on_hover_text("Search file names, titles, captions, and keywords");
             let border = if response.has_focus() || focus_search {
                 theme::ACCENT
             } else {
-                theme::TRACK_BORDER
+                theme::SEARCH_BORDER
             };
             ui.painter().rect_stroke(
                 search_bounds,
@@ -58,11 +69,22 @@ pub(crate) fn title(
                 Stroke::new(1.0_f32, border),
                 egui::StrokeKind::Inside,
             );
-            let lens = pos2(search_bounds.left() + 12.0, search_bounds.center().y - 1.0);
-            let stroke = Stroke::new(1.0_f32, theme::SECONDARY);
-            ui.painter().circle_stroke(lens, 3.5, stroke);
-            ui.painter()
-                .line_segment([lens + vec2(2.5, 2.5), lens + vec2(5.5, 5.5)], stroke);
+            icons::draw_search(
+                ui.painter(),
+                widgets::icon_rect(search_bounds.left_center() + vec2(16.5, 0.0), 13.0),
+                theme::SECONDARY,
+            );
+            let mut search_changed = response.changed();
+            if !search.is_empty() {
+                let clear = widgets::icon_rect(search_bounds.right_center() - vec2(15.0, 0.0), 22.0);
+                if widgets::icon_button_at(
+                    ui, clear, icons::draw_win_close, "", "Clear search", widgets::IconButtonStyle::Ghost,
+                ).on_hover_text("Clear search").clicked() {
+                    search.clear();
+                    search_changed = true;
+                    response.request_focus();
+                }
+            }
             if focus_search {
                 response.request_focus();
             }
@@ -73,38 +95,53 @@ pub(crate) fn title(
                     vec2(46.0, CHROME_HEIGHT),
                 )
             };
-            for (index, label, glyph, command) in [
-                (1, "Close", "×", ViewportCommand::Close),
+            let window_buttons: [(u8, &str, icons::Icon, ViewportCommand); 3] = [
+                (1, "Close", icons::draw_win_close, ViewportCommand::Close),
                 (
                     2,
                     if maximized { "Restore" } else { "Maximize" },
-                    if maximized { "❐" } else { "□" },
+                    if maximized { icons::draw_win_restore } else { icons::draw_win_max },
                     ViewportCommand::Maximized(!maximized),
                 ),
-                (3, "Minimize", "−", ViewportCommand::Minimized(true)),
-            ] {
+                (3, "Minimize", icons::draw_win_min, ViewportCommand::Minimized(true)),
+            ];
+            for (index, label, draw, command) in window_buttons {
                 let rect = control(index);
-                let button = ui
-                    .interact(rect, ui.make_persistent_id(label), Sense::click())
-                    .on_hover_text(label);
-                if button.hovered() || button.has_focus() {
+                let response = ui.interact(rect, ui.make_persistent_id(label), Sense::click());
+                response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label));
+                let response = response.on_hover_text(label);
+                if response.hovered() || response.has_focus() {
                     let fill = if index == 1 { theme::CLOSE_HOVER } else { theme::HOVER };
                     ui.painter().rect_filled(rect, 0, fill);
                 }
-                ui.painter().text(
-                    rect.center(),
-                    Align2::CENTER_CENTER,
-                    glyph,
-                    FontId::proportional(16.0),
-                    theme::PRIMARY,
-                );
-                if button.clicked() {
+                draw(ui.painter(), widgets::icon_rect(rect.center(), 16.0), theme::PRIMARY);
+                if response.clicked() {
                     ctx.send_viewport_cmd(command);
                 }
             }
+            let panel_start = control(3).left() - 98.0;
+            let choices: [(Panel, bool, &str, icons::Icon, icons::Icon); 3] = [
+                (Panel::Left, panels.left, "Toggle Left Sidebar", icons::draw_panel_left, icons::draw_panel_left_open),
+                (Panel::Filmstrip, panels.filmstrip, "Toggle Filmstrip", icons::draw_panel_bottom, icons::draw_panel_bottom_open),
+                (Panel::Right, panels.right, "Toggle Inspector", icons::draw_panel_right, icons::draw_panel_right_open),
+            ];
+            let mut panel = None;
+            for (index, (choice, open, label, closed_icon, open_icon)) in choices.into_iter().enumerate() {
+                let rect = widgets::icon_rect(
+                    pos2(panel_start + 13.0 + index as f32 * 30.0, row.center().y),
+                    26.0,
+                );
+                let draw = if open { open_icon } else { closed_icon };
+                if widgets::icon_button_at(
+                    ui, rect, draw, "", label, widgets::IconButtonStyle::Panel(open),
+                ).on_hover_text(label).clicked() {
+                    panel = Some(choice);
+                }
+            }
+
             for (index, (left, right)) in [
                 (row.left(), search_bounds.left() - 4.0),
-                (search_bounds.right() + 4.0, control(3).left()),
+                (search_bounds.right() + 4.0, panel_start - 4.0),
             ]
             .into_iter()
             .enumerate()
@@ -120,17 +157,16 @@ pub(crate) fn title(
                     ctx.send_viewport_cmd(ViewportCommand::StartDrag);
                 }
             }
-            response.changed()
+            TitleActions { search_changed, panel }
         })
         .inner
 }
 
 pub(crate) fn brand(ui: &mut Ui, icon: Option<&egui::TextureHandle>) {
     let row = ui.max_rect();
-    widgets::bottom_rule(ui, row);
     let mark = Rect::from_center_size(
-        pos2(row.left() + 30.0, row.center().y),
-        vec2(32.0, 32.0),
+        pos2(row.left() + 26.0, row.center().y),
+        vec2(26.0, 26.0),
     );
     if let Some(icon) = icon {
         ui.painter().image(
@@ -141,23 +177,22 @@ pub(crate) fn brand(ui: &mut Ui, icon: Option<&egui::TextureHandle>) {
         );
     }
     let text = Rect::from_min_max(
-        pos2(mark.right() + 10.0, row.center().y - 16.0),
-        pos2(row.right() - 30.0, row.bottom()),
+        pos2(mark.right() + 9.0, row.center().y - 16.0),
+        row.right_bottom(),
     );
     ui.scope_builder(
         UiBuilder::new().max_rect(text).layout(Layout::top_down(Align::Min)),
         |ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
-            ui.label(RichText::new("CullR").size(16.0).strong().color(theme::TITLE));
+            ui.label(RichText::new("CullR").font(theme::semibold(15.5)).color(theme::PRIMARY));
             ui.label(
                 RichText::new(concat!("v", env!("CARGO_PKG_VERSION"), " • Rust Powered"))
-                    .size(11.0)
+                    .size(10.5)
                     .color(theme::SECTION),
             );
         },
     );
 }
-
 
 pub(crate) struct WorkspaceActions {
     pub(crate) mode: ViewMode,
@@ -170,9 +205,12 @@ pub(crate) fn workspace(
     window_center_x: f32,
     mode: ViewMode,
     root: Option<&Path>,
+    compact_brand: bool,
+    title_icon: Option<&egui::TextureHandle>,
 ) -> WorkspaceActions {
     TopBottomPanel::top("workspace_toolbar")
         .exact_height(WORKSPACE_HEIGHT)
+        .show_separator_line(false)
         .frame(Frame::NONE.fill(theme::PANEL))
         .show(ctx, |ui| {
             let row = ui.max_rect();
@@ -181,11 +219,18 @@ pub(crate) fn workspace(
                 pos2(row.right() - 78.0, row.center().y),
                 vec2(132.0, 34.0),
             );
-            let track = mode_track(row, window_center_x, open.left(), root.is_some());
+            let nav_row = if compact_brand {
+                let brand_rect = Rect::from_min_size(row.min, vec2(166.0, row.height()));
+                ui.scope_builder(UiBuilder::new().max_rect(brand_rect), |ui| brand(ui, title_icon));
+                Rect::from_min_max(pos2(brand_rect.right() + 6.0, row.top()), row.max)
+            } else {
+                row
+            };
+            let track = mode_track(nav_row, window_center_x, open.left(), root.is_some());
             widgets::surface(ui.painter(), track, 7, theme::INPUT, theme::TRACK_BORDER);
 
             let mut chosen = mode;
-            let inner = track.shrink(4.0);
+            let inner = track.shrink(3.0);
             let width = inner.width() / 3.0;
             for (index, (view, label)) in [
                 (ViewMode::Grid, "Grid"),
@@ -203,34 +248,13 @@ pub(crate) fn workspace(
                     chosen = view;
                 }
             }
-            let mut label = egui::text::LayoutJob::default();
-            for (text, size, spacing) in [("+", 14.0, 0.0), ("Open Folder", 13.0, 6.0)] {
-                label.append(
-                    text,
-                    spacing,
-                    egui::text::TextFormat {
-                        font_id: FontId::proportional(size),
-                        color: theme::PRIMARY,
-                        ..Default::default()
-                    },
-                );
-            }
-            let open_clicked = ui
-                .scope_builder(UiBuilder::new().max_rect(open), |ui| {
-                    ui.spacing_mut().button_padding.x = 15.0;
-                    ui.put(
-                        open,
-                        egui::Button::new(label)
-                            .min_size(open.size())
-                            .corner_radius(7)
-                            .stroke(Stroke::new(1.0_f32, theme::FOLDER_BUTTON_BORDER)),
-                    )
-                    .clicked()
-                })
-                .inner;
+            let open_clicked = widgets::icon_button_at(
+                ui, open, icons::draw_plus, "Open Folder", "Open Folder",
+                widgets::IconButtonStyle::Standard,
+            ).clicked();
             let folder = root.and_then(|root| {
                 let crumbs = Rect::from_min_max(
-                    pos2(row.left() + 12.0, track.top()),
+                    pos2(nav_row.left() + 12.0, track.top()),
                     pos2(track.left() - 10.0, track.bottom()),
                 );
                 breadcrumbs(ui, crumbs, root)
@@ -249,18 +273,14 @@ fn mode_track(row: Rect, window_center_x: f32, open_left: f32, has_breadcrumbs: 
     let right = (open_left - 12.0).max(left);
     let width = (right - left).min(312.0);
     let x = (window_center_x - width / 2.0).clamp(left, (right - width).max(left));
-    Rect::from_min_size(pos2(x, row.center().y - 18.0), vec2(width, 36.0))
+    Rect::from_min_size(pos2(x, row.center().y - 17.0), vec2(width, 34.0))
 }
 
 fn breadcrumbs(ui: &mut Ui, bounds: Rect, root: &Path) -> Option<PathBuf> {
     if bounds.width() < 48.0 {
         return None;
     }
-    widgets::folder(
-        ui.painter(),
-        pos2(bounds.left() + 7.5, bounds.center().y),
-        vec2(15.0, 10.0),
-    );
+    icons::draw_folder(ui.painter(), widgets::icon_rect(pos2(bounds.left() + 7.0, bounds.center().y), 14.0), theme::SECTION);
     let mut x = bounds.left() + 23.0;
     let separator = 19.0;
     let available = bounds.right() - x;
@@ -271,13 +291,14 @@ fn breadcrumbs(ui: &mut Ui, bounds: Rect, root: &Path) -> Option<PathBuf> {
     while let Some(path) = parents.next() {
         let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy();
         let width = ui.painter().layout_no_wrap(
-            name.to_string(), FontId::proportional(13.5), theme::TITLE,
+            name.to_string(), FontId::proportional(13.0), theme::PRIMARY,
         ).size().x + 10.0;
         let remaining = available - used - if parents.peek().is_some() { 24.0 } else { 0.0 };
         if !segments.is_empty() && remaining < width + separator {
             let menu = Rect::from_min_size(pos2(x, bounds.top()), vec2(23.0, bounds.height()));
             ui.scope_builder(UiBuilder::new().max_rect(menu), |ui| {
-                ui.menu_button("…", |ui| {
+                ui.spacing_mut().interact_size.x = 23.0;
+                let response = ui.menu_button("", |ui| {
                     for parent in std::iter::once(path).chain(parents) {
                         if ui.button(parent.display().to_string()).clicked() {
                             chosen = Some(parent.to_owned());
@@ -285,6 +306,7 @@ fn breadcrumbs(ui: &mut Ui, bounds: Rect, root: &Path) -> Option<PathBuf> {
                         }
                     }
                 }).response.on_hover_text("Show parent folders");
+                icons::draw_more(ui.painter(), widgets::icon_rect(response.rect.center(), 13.0), theme::SECTION);
             });
             x += 24.0;
             break;
@@ -301,17 +323,18 @@ fn breadcrumbs(ui: &mut Ui, bounds: Rect, root: &Path) -> Option<PathBuf> {
             ui.painter().rect_filled(rect, 6, theme::HOVER);
         }
         let color = if index == 0 {
-            theme::TITLE
+            theme::PRIMARY
         } else if hovered {
             theme::BODY
         } else {
             theme::SECTION
         };
-        let text = RichText::new(&*name).size(13.5).color(color);
-        let text = if index == 0 { text.strong() } else { text };
-        let response = ui.push_id(path, |ui| {
-            ui.put(rect, egui::Label::new(text).truncate().sense(Sense::click()))
-        }).inner.on_hover_text(path.display().to_string());
+        let font = if index == 0 { theme::semibold(13.0) } else { FontId::proportional(13.0) };
+        widgets::paint_text(ui.painter(), rect.shrink2(vec2(3.0, 0.0)), &name, font, color);
+        let response = ui
+            .interact(rect, ui.make_persistent_id(path), Sense::click())
+            .on_hover_text(path.display().to_string());
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), name.as_ref()));
         if response.has_focus() {
             ui.painter().rect_stroke(
                 rect, 6, Stroke::new(1.0_f32, theme::ACTIVE_BORDER), egui::StrokeKind::Inside,
@@ -322,16 +345,14 @@ fn breadcrumbs(ui: &mut Ui, bounds: Rect, root: &Path) -> Option<PathBuf> {
         }
         x += width;
         if index > 0 {
-            ui.painter().text(
-                pos2(x + separator / 2.0, bounds.center().y), Align2::CENTER_CENTER, "›",
-                FontId::proportional(13.0), theme::CHEVRON,
-            );
+            icons::draw_chevron_right(ui.painter(), widgets::icon_rect(
+                pos2(x + separator / 2.0, bounds.center().y), 10.0,
+            ), theme::CHEVRON);
             x += separator;
         }
     }
     chosen
 }
-
 
 pub(crate) fn resize_edges(ctx: &Context) {
     if ctx.input(|input| input.viewport().maximized.unwrap_or(false)) {
@@ -427,8 +448,8 @@ pub(crate) enum SplitEdge {
 
 pub(crate) fn splitter(ui: &mut egui::Ui, rect: Rect, size: &mut u16, edge: SplitEdge) {
     let (id, x_axis, bounds, default, sign) = match edge {
-        SplitEdge::LeftRail => ("left_split", true, (200_u16, 320_u16), DEFAULT_LEFT, 1.0),
-        SplitEdge::RightRail => ("right_split", true, (240, 360), DEFAULT_RIGHT, -1.0),
+        SplitEdge::LeftRail => ("left_split", true, (220_u16, 340_u16), DEFAULT_LEFT, 1.0),
+        SplitEdge::RightRail => ("right_split", true, (250, 360), DEFAULT_RIGHT, -1.0),
         SplitEdge::Filmstrip => ("strip_split", false, (76, 240), DEFAULT_FILMSTRIP, -1.0),
     };
     let cursor = if x_axis {
@@ -451,17 +472,6 @@ pub(crate) fn splitter(ui: &mut egui::Ui, rect: Rect, size: &mut u16, edge: Spli
             .round()
             .clamp(f32::from(bounds.0), f32::from(bounds.1)) as u16;
     }
-    let line = if x_axis {
-        [
-            pos2(rect.center().x, rect.top()),
-            pos2(rect.center().x, rect.bottom()),
-        ]
-    } else {
-        [
-            pos2(rect.left(), rect.center().y),
-            pos2(rect.right(), rect.center().y),
-        ]
-    };
     let color = if response.dragged() {
         theme::PRIMARY
     } else if response.hovered() {
@@ -469,7 +479,11 @@ pub(crate) fn splitter(ui: &mut egui::Ui, rect: Rect, size: &mut u16, edge: Spli
     } else {
         theme::HAIRLINE
     };
-    ui.painter().line_segment(line, Stroke::new(1.0_f32, color));
+    match edge {
+        SplitEdge::LeftRail => widgets::vertical_rule(ui, rect.right(), false, rect, color),
+        SplitEdge::RightRail => widgets::vertical_rule(ui, rect.left(), true, rect, color),
+        SplitEdge::Filmstrip => widgets::horizontal_rule(ui, rect.top(), true, rect, color),
+    }
 }
 
 #[cfg(test)]
@@ -478,17 +492,17 @@ mod tests {
 
     #[test]
     fn centers_modes_on_the_window_with_the_sidebar_open() {
-        let row = Rect::from_min_max(pos2(240.0, 36.0), pos2(1280.0, 90.0));
+        let row = Rect::from_min_max(pos2(248.0, 40.0), pos2(1280.0, 94.0));
         let track = mode_track(row, 640.0, 1136.0, true);
         assert_eq!(track.center().x, 640.0);
-        assert_eq!(track.height(), 36.0);
+        assert_eq!(track.height(), 34.0);
     }
 
     #[test]
     fn keeps_modes_clear_of_breadcrumbs_and_open_folder() {
-        let row = Rect::from_min_max(pos2(320.0, 36.0), pos2(960.0, 90.0));
+        let row = Rect::from_min_max(pos2(340.0, 40.0), pos2(960.0, 94.0));
         let track = mode_track(row, 480.0, 816.0, true);
-        assert_eq!(track.left(), 396.0);
+        assert_eq!(track.left(), 416.0);
         let track = mode_track(row, 900.0, 816.0, true);
         assert_eq!(track.right(), 804.0);
     }

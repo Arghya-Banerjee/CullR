@@ -1,14 +1,16 @@
 //! Loupe, culling toolbar, read-only photo info and status.
 
-use egui::{Align, Align2, Color32, FontId, Frame, Layout, Rect, RichText, Sense, Ui, vec2};
+use egui::{Align, Align2, FontId, Frame, Layout, Rect, RichText, Sense, Ui, vec2};
 
 use crate::{
+    icons,
     state::{
         session::Session,
         viewport::{Viewport, Zoom},
     },
     textures::Texture,
     theme,
+    ui::widgets,
 };
 
 pub(crate) mod toolbar;
@@ -87,7 +89,7 @@ pub(crate) fn info(ui: &mut Ui, session: &Session) {
         ui.small("Select a photo to see file details");
         return;
     };
-    ui.add(egui::Label::new(RichText::new(&entry.file_name).size(13.5).strong()).truncate())
+    ui.add(egui::Label::new(RichText::new(&entry.file_name).font(theme::semibold(13.5))).truncate())
         .on_hover_text(&entry.file_name);
     let mut summary = format!("{:?} • {:.1} MB", entry.format, entry.size as f64 / 1_000_000.0);
     let Some(exif) = &entry.exif else {
@@ -101,43 +103,42 @@ pub(crate) fn info(ui: &mut Ui, session: &Session) {
     }
     ui.add(egui::Label::new(RichText::new(&summary).size(11.5).color(theme::SECTION)).truncate())
         .on_hover_text(summary);
-    for (key, value) in [("Make", &exif.make), ("Camera", &exif.model), ("Lens", &exif.lens)] {
-        if let Some(value) = value {
-            row(ui, key, value);
-        }
-    }
-    if let Some(value) = exif.focal_length_mm {
-        row(ui, "Focal length", &format!("{value:.1} mm"));
-    }
-    if let Some(value) = exif.aperture {
-        row(ui, "Aperture", &format!("f/{value:.1}"));
-    }
-    if let Some(value) = exif.exposure {
-        row(ui, "Exposure", &value.to_string());
-    }
-    if let Some(value) = exif.iso {
-        row(ui, "ISO", &value.to_string());
-    }
-    if let Some(value) = exif.capture_time {
-        row(ui, "Capture time", &value.to_string());
-    }
+    egui::Grid::new("file_camera_values")
+        .num_columns(2)
+        .spacing(vec2(8.0, 0.0))
+        .show(ui, |ui| {
+            for (key, value) in [("Make", &exif.make), ("Camera", &exif.model), ("Lens", &exif.lens)] {
+                if let Some(value) = value {
+                    row(ui, key, value, false);
+                }
+            }
+            if let Some(value) = exif.focal_length_mm {
+                row(ui, "Focal length", &format!("{value:.1} mm"), true);
+            }
+            if let Some(value) = exif.aperture {
+                row(ui, "Aperture", &format!("f/{value:.1}"), true);
+            }
+            if let Some(value) = exif.exposure {
+                row(ui, "Exposure", &value.to_string(), true);
+            }
+            if let Some(value) = exif.iso {
+                row(ui, "ISO", &value.to_string(), true);
+            }
+            if let Some(value) = exif.capture_time {
+                row(ui, "Capture time", &value.to_string(), true);
+            }
+        });
 }
 
-fn row(ui: &mut Ui, label: &str, value: &str) {
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 5.0;
-        let (column, _) = ui.allocate_exact_size(vec2(84.0, 17.0), Sense::hover());
-        ui.painter().text(
-            column.left_center(),
-            Align2::LEFT_CENTER,
-            label,
-            FontId::proportional(12.5),
-            theme::FIELD_LABEL,
-        );
-        ui.add(egui::Label::new(RichText::new(value).size(12.5).color(theme::BODY)).truncate())
-            .on_hover_text(value);
-    });
+fn row(ui: &mut Ui, label: &str, value: &str, tabular: bool) {
+    let (column, _) = ui.allocate_exact_size(vec2(82.0, 20.0), Sense::hover());
+    widgets::paint_text(ui.painter(), column, label, FontId::proportional(12.0), theme::FIELD_LABEL);
+    let font = if tabular { FontId::monospace(11.5) } else { FontId::proportional(12.5) };
+    ui.add(egui::Label::new(RichText::new(value).font(font).color(theme::EXIF_VALUE)).truncate())
+        .on_hover_text(value);
+    ui.end_row();
 }
+
 
 pub(crate) fn banner(ui: &mut Ui, message: &str) -> bool {
     Frame::NONE
@@ -147,7 +148,9 @@ pub(crate) fn banner(ui: &mut Ui, message: &str) -> bool {
             ui.horizontal_centered(|ui| {
                 ui.label(message);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.small_button("×").clicked()
+                    widgets::icon_button(
+                        ui, vec2(24.0, 24.0), icons::draw_win_close, "Dismiss notification",
+                    ).clicked()
                 })
                 .inner
             })
@@ -162,32 +165,27 @@ pub(crate) fn photo_status(
     pending: usize,
     read_only: bool,
     failed: bool,
-    filmstrip_collapsed: &mut bool,
 ) {
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-        let (status, color) = if read_only {
-            ("Read-only", theme::REJECT)
+        let (status, color, draw): (&str, _, Option<icons::Icon>) = if read_only {
+            ("Read-only", theme::REJECT, Some(icons::draw_win_close))
         } else if failed {
-            ("Write failed", theme::REJECT)
+            ("Write failed", theme::REJECT, Some(icons::draw_win_close))
         } else if pending > 0 {
-            ("Saving…", theme::STAR)
+            ("Saving…", theme::STAR, Some(icons::draw_clock))
         } else if session.root.is_some() {
-            ("Synced", theme::PICK)
+            ("Synced", theme::PICK, Some(icons::draw_check))
         } else {
-            ("Idle", theme::MUTED)
+            ("Idle", theme::MUTED, None)
         };
-        ui.label(RichText::new(status).small().color(color));
-        let (mark, _) = ui.allocate_exact_size(vec2(6.0, 12.0), Sense::hover());
-        ui.painter().circle_filled(mark.center(), 2.5, color);
-        ui.label(RichText::new("XMP").small().color(theme::SECTION));
-        ui.separator();
-        let toggle = if *filmstrip_collapsed { "▴" } else { "▾" };
-        let hint = if *filmstrip_collapsed { "Show filmstrip" } else { "Hide filmstrip" };
-        if ui.small_button(toggle).on_hover_text(hint).clicked() {
-            *filmstrip_collapsed = !*filmstrip_collapsed;
+        ui.label(RichText::new(status).size(11.5).color(color));
+        let (mark, _) = ui.allocate_exact_size(vec2(11.0, 14.0), Sense::hover());
+        if let Some(draw) = draw {
+            draw(ui.painter(), widgets::icon_rect(mark.center(), 11.0), color);
         }
+        ui.label(RichText::new("XMP").size(11.5).color(theme::SECTION));
         let width = ui.available_width().max(0.0);
-        ui.allocate_ui_with_layout(vec2(width, 26.0), Layout::left_to_right(Align::Center), |ui| {
+        ui.allocate_ui_with_layout(vec2(width, 28.0), Layout::left_to_right(Align::Center), |ui| {
             let Some(root) = &session.root else {
                 return;
             };
@@ -205,25 +203,21 @@ pub(crate) fn photo_status(
             ui.horizontal_centered(|ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 let measure = |text: &str| ui.painter()
-                    .layout_no_wrap(text.to_owned(), FontId::proportional(11.0), theme::SECTION)
+                    .layout_no_wrap(text.to_owned(), FontId::proportional(11.5), theme::SECTION)
                     .size().x;
                 let count_width = measure(&count) + measure("•") + 12.0;
                 let detail_width = if detail.is_empty() { 0.0 } else { measure(&detail) + 12.0 };
                 let path_width = measure(&path).min((width - count_width - detail_width).max(1.0));
                 ui.add_sized(
                     vec2(path_width, 16.0),
-                    egui::Label::new(RichText::new(&path).small().color(theme::SECTION)).truncate(),
+                    egui::Label::new(RichText::new(&path).size(11.5).color(theme::SECTION)).truncate(),
                 ).on_hover_text(path);
                 ui.label(RichText::new("•").small().color(theme::SECTION));
-                ui.label(RichText::new(count).small().color(theme::SECTION));
+                ui.label(RichText::new(count).size(11.5).color(theme::SECTION));
                 if !detail.is_empty() {
                     ui.add(egui::Label::new(RichText::new(detail).small().color(theme::MUTED)).truncate());
                 }
             });
         });
     });
-}
-
-pub(crate) fn background(color: Color32) -> Frame {
-    Frame::NONE.fill(color)
 }

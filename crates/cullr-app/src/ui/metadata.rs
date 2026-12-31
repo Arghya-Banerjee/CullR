@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashSet};
 use cullr_core::{Catalog, Edit, ImageId, LibraryMetadata, edit};
 use egui::{Key, Modifiers, RichText, TextEdit, Ui};
 
-use crate::{state::session::Session, theme, ui::widgets};
+use crate::{icons, state::session::Session, theme, ui::widgets};
 
 #[derive(Clone, Copy)]
 enum Field {
@@ -89,10 +89,11 @@ impl MetadataEditor {
         }
         if targets.is_empty() {
             ui.separator();
-            ui.label(widgets::section("METADATA"));
-            ui.small("Select a photo to edit metadata");
+            if widgets::section_header(ui, "METADATA", true, None).open {
+                ui.small("Select a photo to edit metadata");
+            }
             ui.separator();
-            ui.label(widgets::section("KEYWORDS"));
+            widgets::section_header(ui, "KEYWORDS", true, None);
             return edits;
         }
         for (draft, field) in self.drafts.iter_mut().zip(FIELDS) {
@@ -108,52 +109,31 @@ impl MetadataEditor {
             }
         }
         ui.separator();
-        egui::CollapsingHeader::new(widgets::section("METADATA"))
-            .id_salt("Metadata")
-            .default_open(true)
-            .show(ui, |ui| {
-                for index in 0..2 {
-                    edits.extend(field_ui(
-                        ui,
-                        FIELDS[index],
-                        &mut self.drafts[index],
-                        &session.catalog,
-                        targets,
-                    ));
+        if widgets::section_header(ui, "METADATA", true, None).open {
+            for (field, draft) in FIELDS[..2].iter().zip(&mut self.drafts[..2]) {
+                edits.extend(field_ui(ui, *field, draft, &session.catalog, targets));
+            }
+            if widgets::section_header(ui, "More", false, None).open {
+                for (field, draft) in FIELDS[2..].iter().zip(&mut self.drafts[2..]) {
+                    edits.extend(field_ui(ui, *field, draft, &session.catalog, targets));
                 }
-                egui::CollapsingHeader::new("More").show(ui, |ui| {
-                    for index in 2..4 {
-                        edits.extend(field_ui(
-                            ui,
-                            FIELDS[index],
-                            &mut self.drafts[index],
-                            &session.catalog,
-                            targets,
-                        ));
-                    }
-                });
-            });
+            }
+        }
         ui.separator();
-        egui::CollapsingHeader::new(widgets::section("KEYWORDS"))
-            .id_salt("Keywords")
-            .default_open(true)
-            .show(ui, |ui| {
-                let added = ui
-                    .horizontal_wrapped(|ui| {
-                        self.chips(ui, &session.catalog, targets, &mut edits);
-                        ui.vertical(|ui| self.keyword_field(ui, &session.catalog, recent))
-                            .inner
-                    })
-                    .inner;
-                if let Some(added) = added {
-                    edits.extend(edit::add_keywords(&session.catalog, targets, &added));
-                    for keyword in added.into_iter().rev() {
-                        recent.retain(|existing| existing.to_lowercase() != keyword.to_lowercase());
-                        recent.insert(0, keyword);
-                    }
-                    recent.truncate(200);
+        if widgets::section_header(ui, "KEYWORDS", true, None).open {
+            let added = ui.horizontal_wrapped(|ui| {
+                self.chips(ui, &session.catalog, targets, &mut edits);
+                ui.vertical(|ui| self.keyword_field(ui, &session.catalog, recent)).inner
+            }).inner;
+            if let Some(added) = added {
+                edits.extend(edit::add_keywords(&session.catalog, targets, &added));
+                for keyword in added.into_iter().rev() {
+                    recent.retain(|existing| existing.to_lowercase() != keyword.to_lowercase());
+                    recent.insert(0, keyword);
                 }
-            });
+                recent.truncate(200);
+            }
+        }
         edits
     }
 
@@ -162,12 +142,12 @@ impl MetadataEditor {
         for (word, count) in words.values() {
             ui.push_id(word, |ui| {
                 egui::Frame::NONE
-                    .fill(theme::CONTROL)
-                    .stroke(egui::Stroke::new(1.0_f32, theme::CONTROL_BORDER))
-                    .corner_radius(5)
+                    .fill(theme::KEYWORD_SURFACE)
+                    .stroke(egui::Stroke::new(1.0_f32, theme::ACTION_BORDER))
+                    .corner_radius(6)
                     .inner_margin(egui::Margin::symmetric(4, 1))
                     .show(ui, |ui| {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_centered(|ui| {
                             ui.spacing_mut().item_spacing.x = 3.0;
                             let partial = *count < targets.len();
                             if partial {
@@ -185,8 +165,12 @@ impl MetadataEditor {
                             } else {
                                 ui.label(RichText::new(word).size(11.5));
                             }
-                            if ui
-                                .small_button("×")
+                            if widgets::icon_button(
+                                ui,
+                                egui::vec2(20.0, 22.0),
+                                icons::draw_win_close,
+                                "Remove keyword",
+                            )
                                 .on_hover_text(format!("Remove {word}"))
                                 .clicked()
                             {
@@ -227,21 +211,26 @@ impl MetadataEditor {
                 }
             });
         }
-        let border = if previously_focused { theme::ACCENT } else { theme::CONTROL_BORDER };
+        let border = if previously_focused { theme::ACCENT } else { theme::ACTION_BORDER };
         let response = egui::Frame::NONE
-            .fill(theme::CONTROL)
+            .fill(theme::KEYWORD_SURFACE)
             .stroke(egui::Stroke::new(1.0_f32, border))
-            .corner_radius(99)
-            .inner_margin(egui::Margin::symmetric(12, 5))
+            .corner_radius(6)
+            .inner_margin(egui::Margin::symmetric(7, 3))
             .show(ui, |ui| {
-                ui.add(
-                    TextEdit::singleline(&mut self.keyword)
-                        .id(id)
-                        .hint_text(RichText::new("+ Add keyword").color(theme::SECONDARY))
-                        .frame(false)
-                        .margin(egui::Margin::ZERO)
-                        .desired_width(96.0),
-                )
+                ui.horizontal_centered(|ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    let (icon, _) = ui.allocate_exact_size(egui::vec2(12.0, 18.0), egui::Sense::hover());
+                    icons::draw_plus(ui.painter(), widgets::icon_rect(icon.center(), 12.0), theme::SECTION);
+                    ui.add(
+                        TextEdit::singleline(&mut self.keyword)
+                            .id(id)
+                            .hint_text(RichText::new("Add keyword").color(theme::SECONDARY))
+                            .frame(false)
+                            .margin(egui::Margin::ZERO)
+                            .desired_width(90.0),
+                    )
+                }).inner
             })
             .inner;
         if response.changed() {
@@ -313,14 +302,11 @@ fn field_ui(
         }
     };
     let hint = RichText::new(hint).color(theme::MUTED);
-    let margin = egui::Margin::symmetric(10, 8);
+    let margin = egui::Margin::symmetric(8, 7);
     let response = if matches!(field, Field::Caption) {
-        egui::ScrollArea::vertical()
-            .id_salt("caption")
-            .max_height(80.0)
-            .show(ui, |ui| {
+        widgets::scroll(ui, egui::ScrollArea::vertical().id_salt("caption").max_height(76.0), |ui| {
                 ui.add_sized(
-                    egui::vec2(ui.available_width(), 80.0),
+                    egui::vec2(ui.available_width(), 76.0),
                     TextEdit::multiline(&mut draft.text)
                         .hint_text(hint)
                         .desired_width(f32::INFINITY)
@@ -328,10 +314,9 @@ fn field_ui(
                         .margin(margin),
                 )
             })
-            .inner
     } else {
         ui.add_sized(
-            egui::vec2(ui.available_width(), 32.0),
+            egui::vec2(ui.available_width(), 30.0),
             TextEdit::singleline(&mut draft.text)
                 .margin(margin)
                 .hint_text(hint)

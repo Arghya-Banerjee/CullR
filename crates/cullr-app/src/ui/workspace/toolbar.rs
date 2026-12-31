@@ -1,9 +1,10 @@
 //! Selection summary, centered culling controls, and the auto-advance toggle.
 
 use cullr_core::{Action, ColorLabel, Keymap, Label, LibraryMetadata, PickStatus, Rating, ViewMode};
-use egui::{Align2, FontId, Rect, Response, RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
+use egui::{FontId, Rect, Response, RichText, Sense, Ui, UiBuilder, pos2, vec2};
 
 use crate::{
+    icons,
     state::session::Session,
     theme,
     ui::{
@@ -12,11 +13,11 @@ use crate::{
     },
 };
 
-const CONTROL_HEIGHT: f32 = 30.0;
+const CONTROL_HEIGHT: f32 = 28.0;
 const FLAG_GAP: f32 = 6.0;
 const COLOR_INSET: f32 = 1.0;
 const ZONE_GAP: f32 = 8.0;
-const FULL_AUTO_WIDTH: f32 = 132.0;
+const FULL_AUTO_WIDTH: f32 = 128.0;
 const COMPACT_AUTO_WIDTH: f32 = 70.0;
 
 #[derive(Clone, Copy)]
@@ -29,10 +30,10 @@ struct ControlSizes {
 
 impl ControlSizes {
     const FULL: Self = Self {
-        flag_widths: [70.0, 83.0, 84.0],
-        dot: 16.0,
-        dot_slot: 23.0,
-        divider_gap: 12.0,
+        flag_widths: [66.0, 79.0, 80.0],
+        dot: 14.0,
+        dot_slot: 21.0,
+        divider_gap: 10.0,
     };
     const COMPACT: Self = Self {
         flag_widths: [30.0; 3],
@@ -103,10 +104,7 @@ pub(crate) fn show(
     let action = ui
         .scope_builder(UiBuilder::new().max_rect(zones.controls), |ui| {
             ui.set_clip_rect(ui.clip_rect().intersect(zones.controls));
-            egui::ScrollArea::horizontal()
-                .id_salt("culling_controls")
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
+            widgets::scroll(ui, egui::ScrollArea::horizontal().id_salt("culling_controls").auto_shrink([false, false]), |ui| {
                     ui.horizontal_centered(|ui| {
                         ui.spacing_mut().item_spacing.x = 0.0;
                         ui.add_enabled_ui(active.is_some(), |ui| {
@@ -116,7 +114,6 @@ pub(crate) fn show(
                     })
                     .inner
                 })
-                .inner
         })
         .inner;
     if advance_button(ui, zones.advance, *auto_advance).clicked() {
@@ -229,9 +226,8 @@ fn culling_controls(
 
 fn divider(ui: &mut Ui, gap: f32) {
     ui.add_space(gap);
-    let (rect, _) = ui.allocate_exact_size(vec2(1.0, 20.0), Sense::hover());
-    ui.painter()
-        .vline(rect.center().x, rect.y_range(), Stroke::new(1.0_f32, theme::TOOL_RULE));
+    let (rect, _) = ui.allocate_exact_size(vec2(1.0, 18.0), Sense::hover());
+    widgets::vertical_rule(ui, rect.left(), true, rect, theme::TOOL_RULE);
     ui.add_space(gap);
 }
 
@@ -248,44 +244,14 @@ fn flag_button(
     response.widget_info(|| {
         egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), active, label)
     });
-    let (semantic, well, border, fallback) = match flag {
-        PickStatus::Picked => (theme::PICK_KEY, theme::PICK_WELL, theme::PICK_BORDER, "✓"),
-        PickStatus::Rejected => (theme::REJECT, theme::REJECT_WELL, theme::REJECT_BORDER, "×"),
-        PickStatus::Unflagged => (theme::UNFLAG, theme::UNFLAG_WELL, theme::UNFLAG_BORDER, "○"),
+    let (tint, fallback): ([egui::Color32; 3], icons::Icon) = match flag {
+        PickStatus::Picked => ([theme::PICK_KEY, theme::PICK_WELL, theme::PICK_BORDER], icons::draw_check),
+        PickStatus::Rejected => ([theme::REJECT, theme::REJECT_WELL, theme::REJECT_BORDER], icons::draw_win_close),
+        PickStatus::Unflagged => ([theme::UNFLAG, theme::UNFLAG_WELL, theme::UNFLAG_BORDER], icons::draw_flag_outline),
     };
-    let fill = if response.hovered() {
-        theme::HOVER
-    } else if active {
-        well
-    } else {
-        theme::ACTION_CONTROL
-    };
-    let outline = if active || response.has_focus() { border } else { theme::ACTION_BORDER };
-    widgets::surface(ui.painter(), rect, 6, fill, outline);
-    let center = if compact { rect.center() } else { rect.left_center() + vec2(19.0, 0.0) };
-    if compact || key.is_some() {
-        widgets::surface(
-            ui.painter(),
-            Rect::from_center_size(center, vec2(18.0, 18.0)),
-            4,
-            well,
-            border,
-        );
-        let glyph = RichText::new(key.unwrap_or(fallback)).monospace().size(11.0)
-            .strong().color(semantic);
-        let galley = egui::WidgetText::from(glyph)
-            .into_galley(ui, None, 18.0, egui::TextStyle::Monospace);
-        ui.painter().galley(center - galley.size() / 2.0, galley, semantic);
-    }
-    if !compact {
-        let x = rect.left() + if key.is_some() { 34.0 } else { 10.0 };
-        ui.painter().text(
-            pos2(x, rect.center().y),
-            Align2::LEFT_CENTER,
-            label,
-            FontId::proportional(12.5),
-            theme::BODY,
-        );
+    widgets::keycap_action_button(ui, &response, rect, key, if compact { "" } else { label }, tint, active);
+    if compact && key.is_none() {
+        fallback(ui.painter(), widgets::icon_rect(rect.center(), 13.0), tint[0]);
     }
     response
 }
@@ -297,53 +263,10 @@ fn advance_button(ui: &mut Ui, area: Rect, active: bool) -> Response {
         area.right_center() - vec2(width / 2.0, 0.0),
         vec2(width, CONTROL_HEIGHT),
     );
-    let mut label = egui::text::LayoutJob::default();
-    label.append(
-        if full {
-            "Auto-advance"
-        } else if width >= 54.0 {
-            "Auto"
-        } else if active {
-            "✓"
-        } else {
-            "A"
-        },
-        0.0,
-        egui::text::TextFormat {
-            font_id: FontId::proportional(12.5),
-            color: if active { theme::PRIMARY } else { theme::UNFLAG },
-            ..Default::default()
-        },
-    );
-    if active && width >= 54.0 {
-        label.append(
-            "✓",
-            6.0,
-            egui::text::TextFormat {
-                font_id: FontId::proportional(12.5),
-                color: theme::PICK,
-                ..Default::default()
-            },
-        );
-    }
-    let (fill, border) = if active {
-        (theme::AUTO_WELL, theme::AUTO_BORDER)
-    } else {
-        (theme::ACTION_CONTROL, theme::ACTION_BORDER)
-    };
-    ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
-        ui.spacing_mut().button_padding.x = if width >= 54.0 { 12.0 } else { 5.0 };
-        ui.put(
-            rect,
-            egui::Button::new(label)
-                .min_size(rect.size())
-                .corner_radius(6)
-                .fill(fill)
-                .stroke(Stroke::new(1.0_f32, border)),
-        )
-        .on_hover_text("Auto-advance")
-    })
-    .inner
+    let label = if full { "Auto-advance" } else { "Auto" };
+    widgets::icon_button_at(
+        ui, rect, icons::draw_check, label, "Auto-advance", widgets::IconButtonStyle::Auto(active),
+    ).on_hover_text("Auto-advance")
 }
 
 #[cfg(test)]

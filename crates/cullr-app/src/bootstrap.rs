@@ -40,36 +40,53 @@ pub(crate) fn options(window: &WindowConfig, icon: Option<egui::IconData>) -> ef
 }
 
 pub(crate) fn read_fonts() -> Vec<(&'static str, Vec<u8>)> {
-    let Some(root) = std::env::var_os("WINDIR").map(std::path::PathBuf::from) else {
-        return Vec::new();
-    };
-    [
-        ("Segoe UI", "segoeui.ttf"),
-        ("Segoe UI Symbol", "seguisym.ttf"),
-    ]
-    .into_iter()
-    .filter_map(|(name, file)| {
-        std::fs::read(root.join("Fonts").join(file))
-            .ok()
-            .map(|data| (name, data))
-    })
-    .collect()
+    #[cfg(windows)]
+    {
+        let root = std::env::var_os("WINDIR")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Windows"))
+            .join("Fonts");
+        let regular = std::fs::read(root.join("segoeui.ttf")).ok();
+        let semibold = std::fs::read(root.join("seguisb.ttf"))
+            .or_else(|_| std::fs::read(root.join("segoeuib.ttf")))
+            .ok();
+        let symbols = std::fs::read(root.join("seguisym.ttf")).ok();
+        [
+            ("Segoe UI", regular),
+            ("Segoe UI Semibold", semibold),
+            ("Segoe UI Symbol", symbols),
+        ]
+            .into_iter()
+            .filter_map(|(name, data)| data.map(|data| (name, data)))
+            .collect()
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
 }
 
 pub(crate) fn apply(ctx: &Context, fonts: Vec<(&'static str, Vec<u8>)>) {
-    if !fonts.is_empty() {
-        let mut definitions = FontDefinitions::default();
-        for (index, (name, bytes)) in fonts.into_iter().enumerate() {
-            definitions
-                .font_data
-                .insert(name.to_owned(), FontData::from_owned(bytes).into());
-            definitions
-                .families
-                .entry(FontFamily::Proportional)
-                .or_default()
-                .insert(index, name.to_owned());
+    let mut definitions = FontDefinitions::default();
+    let mut medium = None;
+    for (name, bytes) in fonts {
+        definitions.font_data.insert(name.to_owned(), FontData::from_owned(bytes).into());
+        if name == "Segoe UI Semibold" {
+            medium = Some(name.to_owned());
+        } else {
+            let family = definitions.families.entry(FontFamily::Proportional).or_default();
+            if name == "Segoe UI" {
+                family.insert(0, name.to_owned());
+            } else {
+                family.push(name.to_owned());
+            }
         }
-        ctx.set_fonts(definitions);
     }
+    let mut fallback = definitions.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    if let Some(medium) = medium {
+        fallback.insert(0, medium);
+    }
+    definitions.families.insert(crate::theme::semibold_family(), fallback);
+    ctx.set_fonts(definitions);
     crate::theme::apply(ctx);
 }

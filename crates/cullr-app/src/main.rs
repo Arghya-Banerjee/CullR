@@ -13,6 +13,7 @@ mod app;
 mod bootstrap;
 mod bridge;
 mod icon;
+mod icons;
 mod input;
 mod paths;
 mod persist;

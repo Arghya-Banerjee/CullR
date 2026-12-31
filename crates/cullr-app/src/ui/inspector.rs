@@ -119,6 +119,7 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
         Stroke::new(1.0_f32, theme::HAIRLINE),
         StrokeKind::Inside,
     );
+    ui.add_space(8.0);
     if let Some(exif) = exif {
         let exposure = exposure(exif);
         if !exposure.is_empty() {
@@ -129,6 +130,7 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
             .on_hover_text(exposure);
         }
     }
+    ui.add_space(5.0);
 }
 
 

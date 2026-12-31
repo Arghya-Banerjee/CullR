@@ -77,17 +77,6 @@ pub(crate) fn filmstrip(
     keep_active: bool,
     markers: Option<(ImageId, ImageId)>,
 ) -> Shown {
-    let style = ui.style_mut();
-    style.spacing.scroll.bar_inner_margin = 0.0;
-    style.spacing.scroll.bar_outer_margin = 0.0;
-    let widgets = &mut style.visuals.widgets;
-    for widget in [&mut widgets.inactive, &mut widgets.hovered, &mut widgets.active] {
-        widget.corner_radius = egui::CornerRadius::same(99);
-        widget.bg_fill = theme::SCROLL_HANDLE;
-        widget.weak_bg_fill = theme::SCROLL_HANDLE;
-        widget.fg_stroke.color = theme::SCROLL_HANDLE;
-    }
-
     gallery(
         ui,
         session,
@@ -128,6 +117,7 @@ fn gallery(ui: &mut Ui, session: &mut Session, textures: &Textures, options: Gal
         columns,
         open: false,
     };
+    theme::scrollbars(ui, strip);
     let axis = if strip {
         ScrollArea::horizontal()
     } else {
@@ -425,31 +415,29 @@ pub(crate) fn fit(area: Rect, (width, height): (u32, u32)) -> Rect {
     Rect::from_center_size(area.center(), size * scale)
 }
 
-pub(crate) const STAR_CONTROL_WIDTH: f32 = 124.0;
+pub(crate) const STAR_CONTROL_WIDTH: f32 = 111.0;
 
 pub(crate) fn stars_input(ui: &mut Ui, value: Rating, label: &str) -> Option<Rating> {
-    let (well, response) = ui.allocate_exact_size(vec2(STAR_CONTROL_WIDTH, 30.0), Sense::click());
-    let rect = well.shrink2(vec2(10.0, 6.5));
-    let hover = response.hovered() || response.has_focus();
+    let (well, response) = ui.allocate_exact_size(vec2(STAR_CONTROL_WIDTH, 28.0), Sense::click());
+    let border = if response.hovered() || response.has_focus() { theme::ACTIVE_BORDER } else { theme::TRACK_BORDER };
     ui.painter().rect_filled(well, 6, theme::INPUT);
-    ui.painter().rect_stroke(
-        well, 6,
-        Stroke::new(1.0_f32, if hover { theme::ACTIVE_BORDER } else { theme::TRACK_BORDER }),
-        StrokeKind::Inside,
-    );
-    paint_stars(
-        ui.painter(), rect, value, 1.0,
-        if hover { theme::STAR_HOVER } else { theme::STAR },
-        if hover { theme::MUTED } else { theme::STAR_OUTLINE },
-    );
+    ui.painter().rect_stroke(well, 6, Stroke::new(1.0_f32, border), StrokeKind::Inside);
+    let left = well.left() + 8.0;
+    let star_at = |x: f32| ((x - left) / 19.0).floor().clamp(0.0, 4.0) as u8 + 1;
+    let preview = response.hover_pos().map(|position| star_at(position.x));
+    let count = preview.unwrap_or(value.stars());
+    for index in 0..5_u8 {
+        let center = pos2(left + 9.5 + f32::from(index) * 19.0, well.center().y);
+        let rect = crate::ui::widgets::icon_rect(center, 15.0);
+        if index < count {
+            crate::icons::draw_star_filled(ui.painter(), rect, if preview.is_some() { theme::STAR_HOVER } else { theme::STAR });
+        } else {
+            crate::icons::draw_star_outline(ui.painter(), rect, theme::STAR_OUTLINE);
+        }
+    }
     let response = response.on_hover_text(label);
-    if response.clicked()
-        && let Some(position) = response.interact_pointer_pos()
-    {
-        let index = ((position.x - rect.left()) / (rect.width() / 5.0))
-            .floor()
-            .clamp(0.0, 4.0) as u8
-            + 1;
+    if response.clicked() && let Some(position) = response.interact_pointer_pos() {
+        let index = star_at(position.x);
         return Rating::try_from(if index == value.stars() { 0 } else { index }).ok();
     }
     None

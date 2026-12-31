@@ -10,7 +10,7 @@ use std::{
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use cullr_core::{Action, Config, ConfigStore, ImageId, Keymap, Product, ViewMode};
 use cullr_engine::{Command, EngineHandle, Event, Stats};
-use egui::{Align2, CentralPanel, Context, Frame, Margin, Rect, TopBottomPanel, pos2, vec2};
+use egui::{Align2, CentralPanel, Context, Frame, Rect, TopBottomPanel, pos2, vec2};
 
 use crate::{
     bridge::Bridge,
@@ -208,26 +208,33 @@ impl CullrApp {
         self.textures.begin_frame(ctx, &pinned);
 
         let window_center_x = ctx.content_rect().center().x;
-        if ui::chrome::title(
+        let panels = self.layout.visible_panels(&self.config.ui);
+        let title = ui::chrome::title(
             ctx,
             window_center_x,
             &mut self.session.query.search,
             std::mem::take(&mut self.search_focus),
-        ) {
+            panels,
+        );
+        if title.search_changed {
             self.session.mark_dirty();
             self.session.rebuild();
         }
+        if let Some(panel) = title.panel {
+            self.layout.toggle_panel(&mut self.config.ui, panel);
+            ctx.request_repaint();
+        }
+        let panels = self.layout.visible_panels(&self.config.ui);
 
         self.status_bar(ctx);
         let mut visible = Vec::new();
         let mut overscan = Vec::new();
         let mut thumb_size: f32 = 48.0;
-        if !self.config.ui.filmstrip_collapsed
-            && !(self.layout.focus && self.config.ui.focus_hides_filmstrip)
-        {
+        if panels.filmstrip {
             let size = self.config.ui.filmstrip_height;
             TopBottomPanel::bottom("filmstrip_panel")
                 .exact_height(f32::from(size))
+                .show_separator_line(false)
                 .frame(Frame::NONE.fill(theme::MATTE))
                 .show(ctx, |ui| {
                     let body = ui.max_rect();
@@ -277,13 +284,17 @@ impl CullrApp {
                 });
         }
 
-        self.left_sidebar(ctx);
+        if panels.left {
+            self.left_sidebar(ctx);
+        }
         self.session.rebuild();
         let toolbar = ui::chrome::workspace(
             ctx,
             window_center_x,
             self.config.view.mode,
             self.session.root.as_deref(),
+            !panels.left,
+            self.title_icon.as_ref(),
         );
         if toolbar.open {
             self.open_dialog(ctx);
@@ -296,13 +307,12 @@ impl CullrApp {
             self.compare.reconcile(&self.session.view);
             self.sync_compare_focus();
         }
-        self.right_inspector(ctx);
+        if panels.right {
+            self.right_inspector(ctx);
+        }
         self.action_toolbar(ctx);
         CentralPanel::default()
-            .frame(workspace::background(theme::MATTE).inner_margin(Margin {
-                bottom: 0,
-                ..Margin::same(8)
-            }))
+            .frame(Frame::NONE.fill(theme::MATTE))
             .show(ctx, |ui| {
                 if let Some(message) = &self.banner
                     && workspace::banner(ui, message)
@@ -389,10 +399,7 @@ impl CullrApp {
                 });
 
                 if self.config.view.mode != ViewMode::Grid {
-                    egui::ScrollArea::horizontal()
-                        .id_salt("zoom_controls")
-                        .auto_shrink([false, true])
-                        .show(ui, |ui| {
+                    ui::widgets::scroll(ui, egui::ScrollArea::horizontal().id_salt("zoom_controls").auto_shrink([false, true]), |ui| {
                             ui.horizontal(|ui| {
                                 if self.config.view.mode == ViewMode::Compare {
                                     ui.checkbox(

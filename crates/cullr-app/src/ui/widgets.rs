@@ -11,20 +11,270 @@ use egui::{
 use crate::theme;
 
 pub(crate) fn surface(p: &Painter, rect: Rect, radius: u8, fill: Color32, border: Color32) {
+    let dpi = p.ctx().pixels_per_point();
+    let snap = |point: Pos2| pos2((point.x * dpi).round() / dpi, (point.y * dpi).round() / dpi);
+    let rect = Rect::from_min_max(snap(rect.min), snap(rect.max));
     p.rect_filled(rect, radius, fill);
-    p.rect_stroke(rect, radius, Stroke::new(1.0_f32, border), StrokeKind::Inside);
+    p.rect_stroke(rect, radius, Stroke::new(dpi.recip(), border), StrokeKind::Inside);
 }
 
 pub(crate) fn bottom_rule(ui: &Ui, bounds: Rect) {
-    ui.painter().hline(bounds.x_range(), bounds.bottom() - 0.5, Stroke::new(1.0_f32, theme::HAIRLINE));
+    horizontal_rule(ui, bounds.bottom(), false, bounds, theme::HAIRLINE);
 }
 
 pub(crate) fn top_rule(ui: &Ui, bounds: Rect) {
-    ui.painter().hline(bounds.x_range(), bounds.top() + 0.5, Stroke::new(1.0_f32, theme::HAIRLINE));
+    horizontal_rule(ui, bounds.top(), true, bounds, theme::HAIRLINE);
 }
 
-pub(crate) fn section(title: &str) -> RichText {
-    RichText::new(title).size(11.5).strong().color(theme::SECTION)
+pub(crate) fn horizontal_rule(ui: &Ui, y: f32, inside_top: bool, bounds: Rect, color: Color32) {
+    let dpi = ui.ctx().pixels_per_point();
+    let offset = if inside_top { 0.5 } else { -0.5 };
+    let y = ((y * dpi).round() + offset) / dpi;
+    ui.painter().hline(bounds.x_range(), y, Stroke::new(dpi.recip(), color));
+}
+
+pub(crate) fn vertical_rule(ui: &Ui, x: f32, inside_left: bool, bounds: Rect, color: Color32) {
+    let dpi = ui.ctx().pixels_per_point();
+    let offset = if inside_left { 0.5 } else { -0.5 };
+    let x = ((x * dpi).round() + offset) / dpi;
+    ui.painter().vline(x, bounds.y_range(), Stroke::new(dpi.recip(), color));
+}
+
+/// Appearance of a button painted on the surrounding panel.
+#[derive(Clone, Copy)]
+pub(crate) enum IconButtonStyle {
+    Standard,
+    Ghost,
+    Panel(bool),
+    Auto(bool),
+}
+
+/// Optional action next to a collapsible section.
+pub(crate) struct HeaderAction {
+    pub(crate) icon: crate::icons::Icon,
+    pub(crate) label: &'static str,
+}
+
+/// State returned by the section header for this frame.
+pub(crate) struct SectionHeader {
+    pub(crate) open: bool,
+    pub(crate) action: bool,
+}
+
+/// Paints the shared full-width uppercase section and persists disclosure state.
+pub(crate) fn section_header(
+    ui: &mut Ui,
+    title: &str,
+    default_open: bool,
+    action: Option<HeaderAction>,
+) -> SectionHeader {
+    header(ui, title, 26.0, None, default_open, action)
+}
+
+/// Paints a nested section at a slightly smaller height.
+pub(crate) fn subgroup_header(
+    ui: &mut Ui,
+    title: &str,
+    icon: crate::icons::Icon,
+    action: Option<HeaderAction>,
+) -> SectionHeader {
+    header(ui, title, 24.0, Some(icon), true, action)
+}
+
+fn header(
+    ui: &mut Ui,
+    title: &str,
+    height: f32,
+    icon: Option<crate::icons::Icon>,
+    default_open: bool,
+    action: Option<HeaderAction>,
+) -> SectionHeader {
+    use crate::icons;
+
+    let (_, bounds) = ui.allocate_space(vec2(ui.available_width(), height));
+    let id = ui.make_persistent_id(("section", title));
+    let action_slot = 24.0;
+    let right = if action.is_some() { bounds.right() - action_slot } else { bounds.right() };
+    let body = Rect::from_min_max(bounds.min, pos2(right, bounds.bottom()));
+    let response = ui.interact(body, id, Sense::click());
+    let open = ui.ctx().data_mut(|data| {
+        let open = data.get_persisted::<bool>(id).unwrap_or(default_open);
+        if response.clicked() {
+            data.insert_persisted(id, !open);
+            !open
+        } else {
+            open
+        }
+    });
+    response.widget_info(|| {
+        WidgetInfo::selected(WidgetType::Button, ui.is_enabled(), open, title)
+    });
+    if response.hovered() || response.has_focus() {
+        ui.painter().rect_filled(body, 5, theme::HOVER);
+    }
+    let chevron: icons::Icon = if open { icons::draw_chevron_down } else { icons::draw_chevron_right };
+    chevron(ui.painter(), icon_rect(pos2(body.left() + 7.0, body.center().y), 11.0), theme::SECTION);
+    let mut left = body.left() + 17.0;
+    if let Some(icon) = icon {
+        icon(ui.painter(), icon_rect(pos2(left + 7.0, body.center().y), 14.0), theme::SECTION);
+        left += 20.0;
+    }
+    let text = Rect::from_min_max(pos2(left, body.top()), body.max);
+    let font = theme::semibold(if icon.is_some() { 12.0 } else { 11.0 });
+    paint_text(ui.painter(), text, title, font, theme::SECTION);
+    let action = action.is_some_and(|action| {
+        let rect = Rect::from_center_size(
+            pos2(bounds.right() - action_slot / 2.0, bounds.center().y),
+            vec2(action_slot, height),
+        );
+        icon_button_at(ui, rect, action.icon, "", action.label, IconButtonStyle::Ghost)
+            .on_hover_text(action.label)
+            .clicked()
+    });
+    SectionHeader { open, action }
+}
+
+/// Fits a square icon to the requested center.
+pub(crate) fn icon_rect(center: Pos2, size: f32) -> Rect {
+    Rect::from_center_size(center, vec2(size, size))
+}
+
+/// Paints a single line using the same vertical midpoint as neighboring icons.
+pub(crate) fn paint_text(painter: &Painter, bounds: Rect, text: &str, font: FontId, color: Color32) {
+    let mut job = egui::text::LayoutJob::simple_singleline(text.to_owned(), font, color);
+    job.wrap.max_width = bounds.width().max(0.0);
+    job.wrap.max_rows = 1;
+    let painter = painter.with_clip_rect(bounds);
+    let galley = painter.layout_job(job);
+    let pos = Align2::LEFT_CENTER.align_size_within_rect(galley.size(), bounds).min;
+    painter.galley(pos, galley, color);
+}
+
+/// Paints a 14-point icon and label on a shared midpoint.
+pub(crate) fn icon_label_row(
+    ui: &mut Ui,
+    rect: Rect,
+    icon: crate::icons::Icon,
+    label: &str,
+    color: Color32,
+) {
+    let x = rect.left() + 6.0;
+    icon(ui.painter(), icon_rect(pos2(x + 7.0, rect.center().y), 14.0), color);
+    let text = Rect::from_min_max(pos2(x + 20.0, rect.top()), rect.max);
+    paint_text(ui.painter(), text, label, FontId::proportional(12.5), color);
+}
+
+/// Allocates an icon button with an exact logical size.
+pub(crate) fn icon_button(
+    ui: &mut Ui,
+    size: egui::Vec2,
+    icon: crate::icons::Icon,
+    accessible: &str,
+) -> Response {
+    let (_, rect) = ui.allocate_space(size);
+    icon_button_at(ui, rect, icon, "", accessible, IconButtonStyle::Ghost)
+}
+
+/// Paints and registers a button in an explicitly positioned shell rect.
+pub(crate) fn icon_button_at(
+    ui: &mut Ui,
+    rect: Rect,
+    icon: crate::icons::Icon,
+    label: &str,
+    accessible: &str,
+    style: IconButtonStyle,
+) -> Response {
+    let response = ui.interact(rect, ui.next_auto_id(), Sense::click());
+    ui.skip_ahead_auto_ids(1);
+    let active = matches!(style, IconButtonStyle::Panel(true) | IconButtonStyle::Auto(true));
+    response.widget_info(|| {
+        WidgetInfo::selected(WidgetType::Button, ui.is_enabled(), active, accessible)
+    });
+    let hover = response.hovered() || response.has_focus();
+    let (fill, border, color, radius) = match style {
+        IconButtonStyle::Standard => (
+            if hover { theme::HEADER_HOVER } else { theme::ACTION_CONTROL },
+            theme::FOLDER_BUTTON_BORDER,
+            theme::PRIMARY,
+            6,
+        ),
+        IconButtonStyle::Auto(true) => (theme::AUTO_WELL, theme::PICK_BORDER, theme::BODY, 6),
+        IconButtonStyle::Auto(false) => (theme::ACTION_CONTROL, theme::ACTION_BORDER, theme::UNFLAG, 6),
+        IconButtonStyle::Panel(true) => (theme::PANEL_ACTIVE, theme::PANEL_BORDER, theme::PANEL_ICON, 5),
+        IconButtonStyle::Ghost | IconButtonStyle::Panel(false) => (
+            if hover { theme::ACTION_CONTROL } else { egui::Color32::TRANSPARENT },
+            egui::Color32::TRANSPARENT,
+            if hover { theme::BODY } else { theme::MUTED },
+            5,
+        ),
+    };
+    let painter = ui.painter().with_clip_rect(rect);
+    surface(&painter, rect, radius, fill, border);
+    if label.is_empty() {
+        icon(&painter, icon_rect(rect.center(), 14.0), color);
+    } else {
+        let galley = painter.layout_no_wrap(label.to_owned(), theme::semibold(13.0), color);
+        let auto = matches!(style, IconButtonStyle::Auto(_));
+        let icon_width = if auto && !active { 0.0 } else if auto { 18.0 } else { 20.0 };
+        let x = rect.center().x - (galley.size().x + icon_width) / 2.0;
+        let y = rect.center().y - galley.size().y / 2.0;
+        let text_x = if auto {
+            if active {
+                icon(&painter, icon_rect(pos2(x + galley.size().x + 12.0, rect.center().y), 12.0), theme::PICK);
+            }
+            x
+        } else {
+            icon(&painter, icon_rect(pos2(x + 7.0, rect.center().y), 14.0), color);
+            x + icon_width
+        };
+        painter.galley(pos2(text_x, y), galley, color);
+    }
+    response
+}
+
+/// Paints a semantic keycap and its label on the same centerline.
+pub(crate) fn keycap_action_button(
+    ui: &mut Ui,
+    response: &Response,
+    rect: Rect,
+    key: Option<&str>,
+    label: &str,
+    tint: [Color32; 3],
+    active: bool,
+) {
+    let [ink, well, border] = tint;
+    let fill = if response.hovered() { theme::HOVER } else if active { well } else { theme::ACTION_CONTROL };
+    let outline = if active || response.has_focus() { border } else { theme::ACTION_BORDER };
+    let painter = ui.painter().with_clip_rect(rect);
+    surface(&painter, rect, 6, fill, outline);
+    if let Some(key) = key {
+        let center = if label.is_empty() { rect.center() } else { rect.left_center() + vec2(17.0, 0.0) };
+        surface(&painter, icon_rect(center, 18.0), 4, well, border);
+        painter.text(center, Align2::CENTER_CENTER, key, theme::semibold(11.0), ink);
+    }
+    if !label.is_empty() {
+        let x = rect.left() + if key.is_some() { 32.0 } else { 8.0 };
+        paint_text(
+            &painter, Rect::from_min_max(pos2(x, rect.top()), rect.max), label,
+            theme::semibold(12.5), theme::BODY,
+        );
+    }
+}
+
+/// Draws a scroll area with dark handles while retaining the content's normal widget colors.
+pub(crate) fn scroll<R>(
+    ui: &mut Ui,
+    area: egui::ScrollArea,
+    body: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let style = ui.style().clone();
+    ui.scope(|ui| {
+        theme::scrollbars(ui, false);
+        area.show(ui, |ui| {
+            ui.set_style(style);
+            body(ui)
+        }).inner
+    }).inner
 }
 
 pub(crate) fn segment(
@@ -41,48 +291,30 @@ pub(crate) fn segment(
     });
     let painter = ui.painter().with_clip_rect(rect);
     if active {
-        surface(&painter, rect, 5, theme::TRACK_BORDER, theme::ACTIVE_BORDER);
+        surface(&painter, rect, 5, theme::MODE_ACTIVE, theme::MODE_BORDER);
     } else if response.hovered() || response.has_focus() {
-        painter.rect_filled(rect, 5, theme::HOVER);
+        painter.rect_filled(rect, 5, theme::MODE_HOVER);
     }
-    let color = if active { theme::WHITE } else { theme::SECONDARY };
-    let galley = painter.layout_no_wrap(label.to_owned(), FontId::proportional(12.5), color);
-    let left = rect.center().x - (galley.size().x + 19.0) / 2.0;
-    let icon = pos2(left + 6.5, rect.center().y);
-    let text = pos2(left + 19.0, rect.center().y - galley.size().y / 2.0);
+    let color = if active { theme::PRIMARY } else { theme::MODE_LABEL };
+    let font = if active { theme::semibold(13.0) } else { FontId::proportional(13.0) };
+    let galley = painter.layout_no_wrap(label.to_owned(), font, color);
+    let left = rect.center().x - (galley.size().x + 20.0) / 2.0;
+    let icon = pos2(left + 7.0, rect.center().y);
+    let text = pos2(left + 20.0, rect.center().y - galley.size().y / 2.0);
     mode_icon(&painter, icon, mode, color);
     painter.galley(text, galley, color);
     response
 }
 
 fn mode_icon(painter: &Painter, center: Pos2, mode: ViewMode, color: Color32) {
-    let stroke = Stroke::new(1.0_f32, color);
-    let bounds = Rect::from_center_size(center, vec2(13.0, 12.0));
-    match mode {
-        ViewMode::Grid | ViewMode::Compare => {
-            painter.rect_stroke(bounds, 1, stroke, StrokeKind::Inside);
-            painter.line_segment([bounds.center_top(), bounds.center_bottom()], stroke);
-            if mode == ViewMode::Grid {
-                painter.line_segment([bounds.left_center(), bounds.right_center()], stroke);
-            }
-        }
-        ViewMode::Loupe => {
-            let lens = center - vec2(1.0, 1.0);
-            painter.circle_stroke(lens, 4.0, stroke);
-            painter.line_segment([lens + vec2(2.8, 2.8), lens + vec2(6.0, 6.0)], stroke);
-        }
-    }
+    let draw: crate::icons::Icon = match mode {
+        ViewMode::Grid => crate::icons::draw_grid_2x2,
+        ViewMode::Loupe => crate::icons::draw_loupe,
+        ViewMode::Compare => crate::icons::draw_compare_split,
+    };
+    draw(painter, icon_rect(center, 14.0), color);
 }
 
-pub(crate) fn folder(painter: &Painter, center: Pos2, size: egui::Vec2) {
-    let body = Rect::from_center_size(center + vec2(0.0, 1.0), size);
-    let stroke = Stroke::new(1.0_f32, theme::SECTION);
-    painter.rect_stroke(body, 1, stroke, StrokeKind::Inside);
-    painter.line_segment(
-        [body.left_top() - vec2(0.0, 2.0), body.left_top() + vec2(5.0, -2.0)],
-        stroke,
-    );
-}
 
 pub(crate) fn dot(
     ui: &mut Ui,
@@ -118,7 +350,7 @@ pub(crate) fn size_slider(
     let size = vec2(ui.available_width(), 22.0);
     let (row, mut response) = ui.allocate_exact_size(size, Sense::click_and_drag());
     let rail = Rect::from_min_max(
-        row.left_top() + vec2(60.0, 0.0),
+        row.left_top() + vec2(77.0, 0.0),
         row.right_bottom() - vec2(24.0, 0.0),
     );
     let min = *range.start();
@@ -173,8 +405,6 @@ pub(crate) fn size_slider(
         if hovered { theme::ACCENT_HOVER } else { theme::ACCENT },
     );
     painter.circle_filled(knob, 6.5, theme::WHITE);
-    let icon = Rect::from_center_size(pos2(row.right() - 8.0, y), vec2(14.0, 10.5));
-    let stroke = Stroke::new(1.0_f32, theme::SECTION);
-    painter.rect_stroke(icon, 1, stroke, StrokeKind::Inside);
-    painter.line_segment([icon.left_bottom() + vec2(2.0, -2.0), icon.center()], stroke);
+    crate::icons::draw_image(painter, icon_rect(pos2(row.left() + 64.0, y), 10.0), theme::SECTION);
+    crate::icons::draw_image(painter, icon_rect(pos2(row.right() - 7.0, y), 15.0), theme::SECTION);
 }
