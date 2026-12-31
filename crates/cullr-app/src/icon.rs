@@ -15,7 +15,8 @@ pub(crate) fn load() -> Option<IconData> {
 /// Reuse the aperture silhouette as a white mark for the orange brand badge.
 pub(crate) fn brand_mark(icon: &IconData) -> ColorImage {
     let mut rgba = icon.rgba.clone();
-    for pixel in rgba.chunks_exact_mut(4) {
+    let (pixels, _) = rgba.as_chunks_mut::<4>();
+    for pixel in pixels {
         pixel[..3].fill(255);
     }
     ColorImage::from_rgba_unmultiplied([icon.width as usize, icon.height as usize], &rgba)
@@ -29,10 +30,11 @@ mod tests {
     fn brand_mark_preserves_the_aperture_alpha() {
         let icon = load().expect("the embedded icon decodes");
         let mark = brand_mark(&icon);
+        let (source_pixels, _) = icon.rgba.as_chunks::<4>();
         assert!(
             mark.pixels
                 .iter()
-                .zip(icon.rgba.chunks_exact(4))
+                .zip(source_pixels)
                 .all(|(pixel, source)| pixel.a() == source[3])
         );
         assert!(mark.pixels.contains(&egui::Color32::WHITE));
