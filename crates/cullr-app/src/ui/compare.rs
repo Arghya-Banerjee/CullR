@@ -261,9 +261,9 @@ impl Compare {
                     rect,
                     0.0,
                     if drop_here {
-                        Stroke::new(2.0, theme::ACCENT)
+                        Stroke::new(2.0_f32, theme::ACCENT)
                     } else {
-                        Stroke::new(1.0, theme::PRIMARY)
+                        Stroke::new(1.0_f32, theme::PRIMARY)
                     },
                     StrokeKind::Inside,
                 );

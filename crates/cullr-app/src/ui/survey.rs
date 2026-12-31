@@ -198,7 +198,7 @@ pub(crate) fn show(ui: &mut Ui, session: &mut Session, textures: &Textures) -> S
         ui.painter().rect_stroke(
             area,
             0.0,
-            Stroke::new(2.0, theme::ACCENT),
+            Stroke::new(2.0_f32, theme::ACCENT),
             StrokeKind::Inside,
         );
     }
@@ -318,7 +318,7 @@ fn tile(ui: &Ui, rect: Rect, session: &Session, id: ImageId, texture: Option<&Te
             rect,
             0.0,
             Stroke::new(
-                if focused { 2.0 } else { 1.0 },
+                if focused { 2.0_f32 } else { 1.0 },
                 if reference { theme::ACCENT } else { theme::PRIMARY },
             ),
             StrokeKind::Inside,

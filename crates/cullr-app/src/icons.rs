@@ -139,7 +139,7 @@ pub(crate) fn draw_survey(painter: &Painter, rect: Rect, color: Color32) {
         painter.rect_stroke(
             Rect::from_min_size(rect.min + offset, size),
             0.0,
-            Stroke::new(1.0, color),
+            Stroke::new(1.0_f32, color),
             egui::StrokeKind::Inside,
         );
     }

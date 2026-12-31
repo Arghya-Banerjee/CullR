@@ -24,6 +24,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Fixed
 
+- Fix a compiler warning on Survey and Compare outline widths.
 - Open readable Windows Pictures folders without treating the folder's Explorer
   read-only attribute as a write restriction.
 - Finish indexing with an error when the selected directory cannot be read,
