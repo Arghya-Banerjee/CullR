@@ -227,13 +227,23 @@ impl MetadataEditor {
                 }
             });
         }
-        let response = ui.add(
-            TextEdit::singleline(&mut self.keyword)
-                .id(id)
-                .hint_text("+ Add keyword")
-                .margin(egui::Margin::symmetric(7, 4))
-                .desired_width(108.0),
-        );
+        let border = if previously_focused { theme::ACCENT } else { theme::CONTROL_BORDER };
+        let response = egui::Frame::NONE
+            .fill(theme::CONTROL)
+            .stroke(egui::Stroke::new(1.0_f32, border))
+            .corner_radius(99)
+            .inner_margin(egui::Margin::symmetric(10, 4))
+            .show(ui, |ui| {
+                ui.add(
+                    TextEdit::singleline(&mut self.keyword)
+                        .id(id)
+                        .hint_text(RichText::new("+ Add keyword").color(theme::SECONDARY))
+                        .frame(false)
+                        .margin(egui::Margin::ZERO)
+                        .desired_width(96.0),
+                )
+            })
+            .inner;
         if response.changed() {
             self.suggestion = 0;
             self.show_suggestions = !self.keyword.contains(',');
@@ -292,7 +302,7 @@ fn field_ui(
     catalog: &Catalog,
     targets: &[ImageId],
 ) -> Option<Edit> {
-    ui.label(RichText::new(field.caption()).small());
+    ui.label(RichText::new(field.caption()).size(12.5).color(theme::FIELD_LABEL));
     let hint = if draft.mixed {
         "Mixed values"
     } else {
@@ -302,24 +312,28 @@ fn field_ui(
             Field::Creator | Field::Copyright => "",
         }
     };
+    let hint = RichText::new(hint).color(theme::MUTED);
+    let margin = egui::Margin::symmetric(10, 8);
     let response = if matches!(field, Field::Caption) {
         egui::ScrollArea::vertical()
             .id_salt("caption")
-            .max_height(76.0)
+            .max_height(80.0)
             .show(ui, |ui| {
-                ui.add(
+                ui.add_sized(
+                    egui::vec2(ui.available_width(), 80.0),
                     TextEdit::multiline(&mut draft.text)
                         .hint_text(hint)
                         .desired_width(f32::INFINITY)
                         .desired_rows(4)
-                        .margin(egui::Margin::symmetric(7, 5)),
+                        .margin(margin),
                 )
             })
             .inner
     } else {
-        ui.add(
+        ui.add_sized(
+            egui::vec2(ui.available_width(), 32.0),
             TextEdit::singleline(&mut draft.text)
-                .margin(egui::Margin::symmetric(7, 7))
+                .margin(margin)
                 .hint_text(hint)
                 .desired_width(f32::INFINITY),
         )

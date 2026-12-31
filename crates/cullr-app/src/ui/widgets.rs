@@ -2,12 +2,13 @@
 
 use std::ops::RangeInclusive;
 
+use cullr_core::ViewMode;
 use egui::{
-    Align2, Color32, Key, Painter, Pos2, Rect, Response, RichText, Sense, Stroke, StrokeKind, Ui,
+    Align2, Color32, FontId, Key, Painter, Pos2, Rect, Response, RichText, Sense, Stroke, StrokeKind, Ui,
     WidgetInfo, WidgetType, pos2, vec2,
 };
 
-use crate::{theme, ui::photo};
+use crate::theme;
 
 pub(crate) fn surface(p: &Painter, rect: Rect, radius: u8, fill: Color32, border: Color32) {
     p.rect_filled(rect, radius, fill);
@@ -23,29 +24,60 @@ pub(crate) fn top_rule(ui: &Ui, bounds: Rect) {
 }
 
 pub(crate) fn section(title: &str) -> RichText {
-    RichText::new(title).size(11.0).strong().color(theme::SECTION)
+    RichText::new(title).size(11.5).strong().color(theme::SECTION)
 }
 
-pub(crate) fn segment(ui: &mut Ui, rect: Rect, label: &str, active: bool) -> Response {
+pub(crate) fn segment(
+    ui: &mut Ui,
+    rect: Rect,
+    label: &str,
+    mode: Option<ViewMode>,
+    active: bool,
+) -> Response {
     let response = ui.interact(rect, ui.next_auto_id(), Sense::click());
-    // Positioned controls are not added to a layout, so reserve their ID explicitly.
     ui.skip_ahead_auto_ids(1);
     response.widget_info(|| {
         WidgetInfo::selected(WidgetType::SelectableLabel, ui.is_enabled(), active, label)
     });
+    let painter = ui.painter();
     if active {
-        surface(ui.painter(), rect, 5, theme::ELEVATED, theme::ACTIVE_BORDER);
+        surface(painter, rect, 5, theme::TRACK_BORDER, theme::ACTIVE_BORDER);
     } else if response.hovered() || response.has_focus() {
-        ui.painter().rect_filled(rect, 5, theme::HOVER);
+        painter.rect_filled(rect, 5, theme::HOVER);
     }
-    photo::clipped_text(
-        ui.painter(),
-        rect.shrink2(vec2(3.0, 0.0)),
-        label,
-        if active || response.hovered() { theme::PRIMARY } else { theme::SECONDARY },
-        Align2::CENTER_CENTER,
-    );
+    let color = if active { theme::WHITE } else { theme::SECONDARY };
+    let galley = painter.layout_no_wrap(label.to_owned(), FontId::proportional(12.5), color);
+    let left = rect.center().x - (galley.size().x + 17.0) / 2.0;
+    let icon = pos2(left + 5.5, rect.center().y);
+    let text = pos2(left + 17.0, rect.center().y - galley.size().y / 2.0);
+    mode_icon(painter, icon, mode, color);
+    painter.galley(text, galley, color);
     response
+}
+
+fn mode_icon(painter: &Painter, center: Pos2, mode: Option<ViewMode>, color: Color32) {
+    let stroke = Stroke::new(1.0_f32, color);
+    let bounds = Rect::from_center_size(center, vec2(11.0, 10.0));
+    match mode {
+        Some(ViewMode::Grid | ViewMode::Compare) => {
+            painter.rect_stroke(bounds, 1, stroke, StrokeKind::Inside);
+            painter.line_segment([bounds.center_top(), bounds.center_bottom()], stroke);
+            if mode == Some(ViewMode::Grid) {
+                painter.line_segment([bounds.left_center(), bounds.right_center()], stroke);
+            }
+        }
+        Some(ViewMode::Loupe) => {
+            let lens = center - vec2(1.0, 1.0);
+            painter.circle_stroke(lens, 3.5, stroke);
+            painter.line_segment([lens + vec2(2.5, 2.5), lens + vec2(5.5, 5.5)], stroke);
+        }
+        None => {
+            painter.line_segment([bounds.left_top(), bounds.right_top()], stroke);
+            painter.line_segment([bounds.left_top(), center], stroke);
+            painter.line_segment([bounds.right_top(), center], stroke);
+            painter.line_segment([center, bounds.center_bottom()], stroke);
+        }
+    }
 }
 
 pub(crate) fn folder(painter: &Painter, center: Pos2) {
@@ -58,6 +90,8 @@ pub(crate) fn folder(painter: &Painter, center: Pos2) {
     );
 }
 
+pub(crate) const DOT_INSET: f32 = 8.0;
+
 pub(crate) fn dot(
     ui: &mut Ui,
     color: Color32,
@@ -65,7 +99,7 @@ pub(crate) fn dot(
     diameter: f32,
     name: &str,
 ) -> Response {
-    let size = vec2(diameter + 8.0, diameter + 8.0);
+    let size = vec2(diameter + DOT_INSET, diameter + DOT_INSET);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     response.widget_info(|| {
         WidgetInfo::selected(WidgetType::SelectableLabel, ui.is_enabled(), active, name)
@@ -88,9 +122,12 @@ pub(crate) fn size_slider(
     step: u16,
     name: &str,
 ) {
-    let size = vec2(ui.available_width(), 24.0);
+    let size = vec2(ui.available_width(), 22.0);
     let (row, mut response) = ui.allocate_exact_size(size, Sense::click_and_drag());
-    let rail = row.shrink2(vec2(23.0, 0.0));
+    let rail = Rect::from_min_max(
+        row.left_top() + vec2(60.0, 0.0),
+        row.right_bottom() - vec2(24.0, 0.0),
+    );
     let min = *range.start();
     let max = *range.end();
     let span = f32::from(max - min);
@@ -123,25 +160,28 @@ pub(crate) fn size_slider(
     }
     response.widget_info(|| WidgetInfo::labeled(WidgetType::Slider, ui.is_enabled(), name));
     let hovered = response.hovered() || response.has_focus();
-    response.on_hover_text(format!("{name} · {next} px"));
+    response.on_hover_text(format!("{name} thumbnail size · {next} px"));
 
     let painter = ui.painter();
     let y = row.center().y;
+    painter.text(
+        row.left_center(),
+        Align2::LEFT_CENTER,
+        name,
+        FontId::proportional(11.0),
+        theme::SECTION,
+    );
     let knob = pos2(rail.left() + rail.width() * f32::from(next - min) / span.max(1.0), y);
-    let track = Rect::from_min_max(pos2(rail.left(), y - 1.75), pos2(rail.right(), y + 1.75));
+    let track = Rect::from_min_max(pos2(rail.left(), y - 2.0), pos2(rail.right(), y + 2.0));
     painter.rect_filled(track, 99, theme::CONTROL_BORDER);
     painter.rect_filled(
         Rect::from_min_max(track.min, pos2(knob.x, track.bottom())),
         99,
         if hovered { theme::ACCENT_HOVER } else { theme::ACCENT },
     );
-    painter.circle_filled(knob, 6.5, theme::PRIMARY);
-    for (x, size) in [(row.left() + 6.0, 9.0), (row.right() - 8.0, 14.0)] {
-        let icon = Rect::from_center_size(pos2(x, y), vec2(size, size * 0.75));
-        painter.rect_stroke(icon, 1, Stroke::new(1.0_f32, theme::SECTION), StrokeKind::Inside);
-        painter.line_segment(
-            [icon.left_bottom() + vec2(2.0, -2.0), icon.center()],
-            Stroke::new(1.0_f32, theme::SECTION),
-        );
-    }
+    painter.circle_filled(knob, 6.5, theme::WHITE);
+    let icon = Rect::from_center_size(pos2(row.right() - 8.0, y), vec2(14.0, 10.5));
+    let stroke = Stroke::new(1.0_f32, theme::SECTION);
+    painter.rect_stroke(icon, 1, stroke, StrokeKind::Inside);
+    painter.line_segment([icon.left_bottom() + vec2(2.0, -2.0), icon.center()], stroke);
 }

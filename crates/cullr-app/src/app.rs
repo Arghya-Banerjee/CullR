@@ -237,7 +237,10 @@ impl CullrApp {
                     );
                     let maximum = layout::filmstrip_thumb_max(size);
                     let size = f32::from(self.config.ui.filmstrip_thumb_size.min(maximum));
-                    let tray = body.shrink2(vec2(8.0, 6.0));
+                    let tray = Rect::from_min_max(
+                        body.min + vec2(8.0, 6.0),
+                        body.max - vec2(8.0, 1.0),
+                    );
                     let compare = self.config.view.mode == ViewMode::Compare;
                     let markers = compare.then(|| self.compare.pair()).flatten();
                     let before = self.session.selection.active();

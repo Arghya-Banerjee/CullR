@@ -129,7 +129,7 @@ impl Folders {
                     .unwrap_or(path.as_os_str())
                     .to_string_lossy();
                 let (bounds, response) =
-                    ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
+                    ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
                 let row = response.on_hover_text(path.display().to_string());
                 row.widget_info(|| {
                     WidgetInfo::selected(
@@ -221,7 +221,7 @@ impl Folders {
 
 fn folder_switch(ui: &mut Ui, value: &mut bool, label: &str) -> bool {
     let (row, mut response) =
-        ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
+        ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
     if response.clicked() {
         *value = !*value;
         response.mark_changed();
@@ -247,7 +247,7 @@ fn folder_switch(ui: &mut Ui, value: &mut bool, label: &str) -> bool {
             pos2(row.left(), row.center().y),
             Align2::LEFT_CENTER,
             label,
-            FontId::proportional(12.0),
+            FontId::proportional(12.5),
             theme::PRIMARY,
         );
     response.changed()

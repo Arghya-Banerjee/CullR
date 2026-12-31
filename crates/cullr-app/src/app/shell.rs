@@ -43,7 +43,7 @@ impl CullrApp {
                 let bounds = ui.max_rect();
                 widgets::top_rule(ui, bounds);
                 widgets::bottom_rule(ui, bounds);
-                let controls = bounds.shrink2(vec2(12.0, 7.0));
+                let controls = bounds.shrink2(vec2(14.0, 5.0));
                 let action = ui.scope_builder(UiBuilder::new().max_rect(controls), |ui| {
                     ui.set_clip_rect(ui.clip_rect().intersect(bounds));
                     workspace::toolbar(
@@ -104,7 +104,7 @@ impl CullrApp {
                         self.config.ui.left_rail_collapsed = true;
                     }
                 });
-                let footer_height = 88.0;
+                let footer_height = 64.0;
                 let footer_top = (rail.bottom() - footer_height).max(brand.bottom());
                 let body = Rect::from_min_max(
                     pos2(rail.left() + 12.0, brand.bottom() + 8.0),
@@ -122,13 +122,11 @@ impl CullrApp {
                 );
                 if footer.height() >= footer_height {
                     widgets::top_rule(ui, footer);
-                    ui.scope_builder(UiBuilder::new().max_rect(footer.shrink2(vec2(14.0, 6.0))), |ui| {
-                        ui.spacing_mut().item_spacing.y = 1.0;
-                        ui.small("Grid thumbnail size");
-                        widgets::size_slider(ui, &mut self.config.ui.grid_thumb_size, 80..=400, 20, "Grid size");
-                        ui.small("Filmstrip thumbnail size");
+                    ui.scope_builder(UiBuilder::new().max_rect(footer.shrink2(vec2(14.0, 8.0))), |ui| {
+                        ui.spacing_mut().item_spacing.y = 4.0;
+                        widgets::size_slider(ui, &mut self.config.ui.grid_thumb_size, 80..=400, 20, "Grid");
                         let max = layout::filmstrip_thumb_max(self.config.ui.filmstrip_height);
-                        widgets::size_slider(ui, &mut self.config.ui.filmstrip_thumb_size, 48..=max, 1, "Filmstrip size");
+                        widgets::size_slider(ui, &mut self.config.ui.filmstrip_thumb_size, 48..=max, 1, "Filmstrip");
                     });
                 }
                 ui::chrome::splitter(ui, grip, &mut self.config.ui.left_rail_width, ui::chrome::SplitEdge::LeftRail);
@@ -152,23 +150,29 @@ impl CullrApp {
             SidePanel::right("right_inspector")
                 .exact_width(width)
                 .resizable(false)
-                .frame(Frame::NONE.fill(theme::PANEL).inner_margin(Margin::symmetric(14, 6)))
+                .frame(Frame::NONE.fill(theme::PANEL).inner_margin(Margin::symmetric(14, 11)))
                 .show(ctx, |ui| {
-                    if ui
-                        .small_button("▸")
-                        .on_hover_text("Collapse right rail")
-                        .clicked()
-                    {
-                        self.config.ui.right_rail_collapsed = true;
-                    }
                     egui::ScrollArea::vertical()
                         .id_salt("info_scroll")
                         .show(ui, |ui| {
                             let active = self.session.selection.active();
-                            egui::CollapsingHeader::new(widgets::section("HISTOGRAM"))
-                                .id_salt("Histogram")
-                                .default_open(true)
-                                .show(ui, |ui| {
+                            let id = ui.make_persistent_id("Histogram");
+                            egui::collapsing_header::CollapsingState::load_with_default_open(
+                                ui.ctx(), id, true,
+                            )
+                                .show_header(ui, |ui| {
+                                    ui.label(widgets::section("HISTOGRAM"));
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        if ui
+                                            .add(egui::Button::new("▸").frame(false))
+                                            .on_hover_text("Collapse right rail")
+                                            .clicked()
+                                        {
+                                            self.config.ui.right_rail_collapsed = true;
+                                        }
+                                    });
+                                })
+                                .body(|ui| {
                                     let data = active
                                         .and_then(|id| self.histogram.get(&id))
                                         .map(Arc::as_ref);
@@ -197,8 +201,8 @@ impl CullrApp {
                     ui::chrome::splitter(
                         ui,
                         Rect::from_min_max(
-                            pos2(rect.left() - 14.0, rect.top() - 6.0),
-                            pos2(rect.left() - 8.0, rect.bottom() + 6.0),
+                            pos2(rect.left() - 14.0, rect.top() - 11.0),
+                            pos2(rect.left() - 8.0, rect.bottom() + 11.0),
                         ),
                         &mut self.config.ui.right_rail_width,
                         ui::chrome::SplitEdge::RightRail,

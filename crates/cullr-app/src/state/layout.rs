@@ -4,7 +4,7 @@ use cullr_core::ThumbBucket;
 
 pub(crate) const CHROME_HEIGHT: f32 = 36.0;
 pub(crate) const WORKSPACE_HEIGHT: f32 = 54.0;
-pub(crate) const STATUS_HEIGHT: f32 = 24.0;
+pub(crate) const STATUS_HEIGHT: f32 = 26.0;
 pub(crate) const TOOLBAR_HEIGHT: f32 = 42.0;
 pub(crate) const DEFAULT_LEFT: u16 = 240;
 pub(crate) const DEFAULT_RIGHT: u16 = 280;

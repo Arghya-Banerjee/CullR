@@ -77,6 +77,17 @@ pub(crate) fn filmstrip(
     keep_active: bool,
     markers: Option<(ImageId, ImageId)>,
 ) -> Shown {
+    let style = ui.style_mut();
+    style.spacing.scroll.bar_inner_margin = 0.0;
+    style.spacing.scroll.bar_outer_margin = 0.0;
+    let widgets = &mut style.visuals.widgets;
+    for widget in [&mut widgets.inactive, &mut widgets.hovered, &mut widgets.active] {
+        widget.corner_radius = egui::CornerRadius::same(99);
+        widget.bg_fill = theme::SCROLL_HANDLE;
+        widget.weak_bg_fill = theme::SCROLL_HANDLE;
+        widget.fg_stroke.color = theme::SCROLL_HANDLE;
+    }
+
     gallery(
         ui,
         session,
@@ -414,15 +425,22 @@ pub(crate) fn fit(area: Rect, (width, height): (u32, u32)) -> Rect {
     Rect::from_center_size(area.center(), size * scale)
 }
 
+pub(crate) const STAR_CONTROL_WIDTH: f32 = 104.0;
+
 pub(crate) fn stars_input(ui: &mut Ui, value: Rating, label: &str) -> Option<Rating> {
-    let (rect, response) = ui.allocate_exact_size(vec2(79.0, 17.0), Sense::click());
+    let (well, response) = ui.allocate_exact_size(vec2(STAR_CONTROL_WIDTH, 28.0), Sense::click());
+    let rect = well.shrink2(vec2(5.0, 6.0));
+    let hover = response.hovered() || response.has_focus();
+    ui.painter().rect_filled(well, 6, theme::INPUT);
+    ui.painter().rect_stroke(
+        well, 6,
+        Stroke::new(1.0_f32, if hover { theme::ACTIVE_BORDER } else { theme::TRACK_BORDER }),
+        StrokeKind::Inside,
+    );
     paint_stars(
-        ui.painter(),
-        rect,
-        value,
-        1.0,
-        theme::STAR,
-        theme::STAR_OUTLINE,
+        ui.painter(), rect, value, 1.0,
+        if hover { theme::STAR_HOVER } else { theme::STAR },
+        if hover { theme::MUTED } else { theme::STAR_OUTLINE },
     );
     let response = response.on_hover_text(label);
     if response.clicked()

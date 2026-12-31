@@ -56,10 +56,14 @@ pub(crate) fn navigator(
 }
 
 pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option<&ExifSummary>) {
-    let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), 94.0), Sense::hover());
+    let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), 100.0), Sense::hover());
     let painter = ui.painter().with_clip_rect(area);
     painter.rect_filled(area, 6, theme::INPUT);
     let plot = area.shrink(4.0);
+    for division in 1..4_u8 {
+        let x = plot.left() + plot.width() * f32::from(division) / 4.0;
+        painter.vline(x, plot.y_range(), Stroke::new(1.0_f32, theme::CHART_RULE));
+    }
     if let Some(histogram) = histogram {
         // Label colors double as channel colors in the histogram.
         let high = [
@@ -119,7 +123,7 @@ pub(crate) fn histogram(ui: &mut Ui, histogram: Option<&Histogram>, exif: Option
         let exposure = exposure(exif);
         if !exposure.is_empty() {
             ui.add(
-                egui::Label::new(egui::RichText::new(&exposure).monospace().size(10.5).color(theme::SECTION))
+                egui::Label::new(egui::RichText::new(&exposure).monospace().size(11.0).color(theme::READOUT))
                     .truncate(),
             )
             .on_hover_text(exposure);
@@ -142,7 +146,7 @@ fn exposure(exif: &ExifSummary) -> String {
     if let Some(shutter) = exif.exposure {
         values.push(shutter.to_string());
     }
-    values.join(" · ")
+    values.join(" • ")
 }
 
 pub(crate) fn overlay(painter: &Painter, area: Rect, session: &Session, id: ImageId) {

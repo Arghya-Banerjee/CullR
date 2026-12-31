@@ -14,7 +14,7 @@ use crate::{
         CHROME_HEIGHT, DEFAULT_FILMSTRIP, DEFAULT_LEFT, DEFAULT_RIGHT, WORKSPACE_HEIGHT,
     },
     theme,
-    ui::{photo, widgets},
+    ui::widgets,
 };
 
 pub(crate) fn title(ctx: &Context, search: &mut String, focus_search: bool) -> bool {
@@ -27,20 +27,33 @@ pub(crate) fn title(ctx: &Context, search: &mut String, focus_search: bool) -> b
             widgets::bottom_rule(ui, row);
             let search_bounds = Rect::from_center_size(
                 row.center(),
-                vec2((row.width() * 0.38).min(400.0), 26.0),
+                vec2((row.width() * 0.4).clamp(340.0, 420.0), 28.0),
             );
             let search_edit = TextEdit::singleline(search)
                 .id(Id::new("photo_search"))
-                .hint_text("Search photos…")
+                .hint_text(RichText::new("Search photos…").color(theme::MUTED))
+                .frame(false)
                 .margin(Margin {
                     left: 26,
-                    ..Margin::symmetric(6, 4)
+                    ..Margin::symmetric(8, 5)
                 })
-                .desired_width(search_bounds.width() - 32.0);
-            let response = ui.put(search_bounds, search_edit).on_hover_text(
-                "Search file names, titles, captions, and keywords",
+                .desired_width(search_bounds.width() - 34.0);
+            ui.painter().rect_filled(search_bounds, 6, theme::INPUT);
+            let response = ui
+                .put(search_bounds, search_edit)
+                .on_hover_text("Search file names, titles, captions, and keywords");
+            let border = if response.has_focus() || focus_search {
+                theme::ACCENT
+            } else {
+                theme::TRACK_BORDER
+            };
+            ui.painter().rect_stroke(
+                search_bounds,
+                6,
+                Stroke::new(1.0_f32, border),
+                egui::StrokeKind::Inside,
             );
-            let lens = pos2(response.rect.left() + 11.0, response.rect.center().y - 1.0);
+            let lens = pos2(search_bounds.left() + 12.0, search_bounds.center().y - 1.0);
             let stroke = Stroke::new(1.0_f32, theme::SECONDARY);
             ui.painter().circle_stroke(lens, 3.5, stroke);
             ui.painter()
@@ -114,23 +127,28 @@ pub(crate) fn brand(ui: &mut Ui, icon: Option<&egui::TextureHandle>) {
         pos2(row.left() + 31.0, row.center().y),
         vec2(34.0, 34.0),
     );
+    ui.painter().rect_filled(tile, 8, theme::ACCENT);
     if let Some(icon) = icon {
-        ui.put(tile, egui::Image::new((icon.id(), tile.size())));
-    } else {
-        ui.painter().rect_filled(tile, 8, theme::ACCENT);
+        let mark = Rect::from_center_size(tile.center(), vec2(24.0, 24.0));
+        ui.painter().image(
+            icon.id(),
+            mark,
+            Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)),
+            theme::WHITE,
+        );
     }
     let text = Rect::from_min_max(
-        pos2(tile.right() + 9.0, row.center().y - 15.0),
+        pos2(tile.right() + 10.0, row.center().y - 16.0),
         pos2(row.right() - 30.0, row.bottom()),
     );
     ui.scope_builder(
         UiBuilder::new().max_rect(text).layout(Layout::top_down(Align::Min)),
         |ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
-            ui.label(RichText::new("CullR").size(15.5).strong().color(theme::PRIMARY));
+            ui.label(RichText::new("CullR").size(16.0).strong().color(theme::TITLE));
             ui.label(
                 RichText::new(concat!("v", env!("CARGO_PKG_VERSION"), " • Rust Powered"))
-                    .size(10.5)
+                    .size(11.0)
                     .color(theme::SECTION),
             );
         },
@@ -152,8 +170,8 @@ pub(crate) fn workspace(ctx: &Context, mode: ViewMode, root: Option<&Path>) -> W
         .show(ctx, |ui| {
             let row = ui.max_rect();
             widgets::bottom_rule(ui, row);
-            let track = Rect::from_center_size(row.center(), vec2(256.0, 32.0));
-            widgets::surface(ui.painter(), track, 6, theme::INPUT, theme::CONTROL_BORDER);
+            let track = Rect::from_center_size(row.center(), vec2(360.0, 38.0));
+            widgets::surface(ui.painter(), track, 6, theme::INPUT, theme::TRACK_BORDER);
             let mut actions = WorkspaceActions {
                 mode,
                 open: false,
@@ -170,10 +188,10 @@ pub(crate) fn workspace(ctx: &Context, mode: ViewMode, root: Option<&Path>) -> W
             .enumerate()
             {
                 let rect = Rect::from_min_size(
-                    track.min + vec2(3.0 + index as f32 * 63.0, 3.0),
-                    vec2(61.0, 26.0),
+                    track.min + vec2(4.0 + index as f32 * 88.0, 4.0),
+                    vec2(88.0, 30.0),
                 );
-                if widgets::segment(ui, rect, label, view == Some(mode)).clicked() {
+                if widgets::segment(ui, rect, label, view, view == Some(mode)).clicked() {
                     if let Some(view) = view {
                         actions.mode = view;
                     } else {
@@ -182,11 +200,16 @@ pub(crate) fn workspace(ctx: &Context, mode: ViewMode, root: Option<&Path>) -> W
                 }
             }
             let open = Rect::from_center_size(
-                pos2(row.right() - 68.0, row.center().y),
-                vec2(112.0, 30.0),
+                pos2(row.right() - 75.0, row.center().y),
+                vec2(126.0, 32.0),
             );
             actions.open = ui
-                .put(open, egui::Button::new("+ Open Folder").min_size(open.size()))
+                .put(
+                    open,
+                    egui::Button::new(RichText::new("+ Open Folder").color(theme::PRIMARY))
+                        .min_size(open.size())
+                        .stroke(Stroke::new(1.0_f32, theme::FOLDER_BUTTON_BORDER)),
+                )
                 .clicked();
             if let Some(root) = root {
                 let crumbs = Rect::from_min_max(
@@ -214,7 +237,7 @@ fn breadcrumbs(ui: &mut Ui, bounds: Rect, root: &Path) -> Option<PathBuf> {
     while let Some(path) = parents.next() {
         let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy();
         let width = ui.painter().layout_no_wrap(
-            name.to_string(), FontId::proportional(11.0), theme::PRIMARY,
+            name.to_string(), FontId::proportional(12.5), theme::PRIMARY,
         ).size().x + 10.0;
         let remaining = available - used - if parents.peek().is_some() { 24.0 } else { 0.0 };
         if !segments.is_empty() && remaining < width + 11.0 {
@@ -239,14 +262,21 @@ fn breadcrumbs(ui: &mut Ui, bounds: Rect, root: &Path) -> Option<PathBuf> {
     }
     for (index, (path, name, width)) in segments.into_iter().enumerate().rev() {
         let rect = Rect::from_min_size(pos2(x, bounds.top()), vec2(width, bounds.height()));
-        let response = ui.interact(rect, ui.make_persistent_id(path), Sense::click())
-            .on_hover_text(path.display().to_string());
-        response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), &*name));
-        if response.hovered() || response.has_focus() {
+        let hovered = ui.rect_contains_pointer(rect);
+        if hovered {
             ui.painter().rect_filled(rect, 6, theme::HOVER);
         }
-        let color = if index == 0 || response.hovered() { theme::PRIMARY } else { theme::SECTION };
-        photo::clipped_text(ui.painter(), rect.shrink2(vec2(3.0, 0.0)), &name, color, Align2::CENTER_CENTER);
+        let color = if index == 0 || hovered { theme::PRIMARY } else { theme::SECTION };
+        let text = RichText::new(&*name).size(12.5).color(color);
+        let text = if index == 0 { text.strong() } else { text };
+        let response = ui.push_id(path, |ui| {
+            ui.put(rect, egui::Label::new(text).truncate().sense(Sense::click()))
+        }).inner.on_hover_text(path.display().to_string());
+        if response.has_focus() {
+            ui.painter().rect_stroke(
+                rect, 6, Stroke::new(1.0_f32, theme::ACTIVE_BORDER), egui::StrokeKind::Inside,
+            );
+        }
         if response.clicked() {
             chosen = Some(path.to_owned());
         }
@@ -254,7 +284,7 @@ fn breadcrumbs(ui: &mut Ui, bounds: Rect, root: &Path) -> Option<PathBuf> {
         if index > 0 {
             ui.painter().text(
                 pos2(x + 5.5, bounds.center().y), Align2::CENTER_CENTER, "›",
-                FontId::proportional(12.0), theme::MUTED,
+                FontId::proportional(12.0), theme::CHEVRON,
             );
             x += 11.0;
         }

@@ -1,7 +1,10 @@
 //! Loupe, culling toolbar, read-only photo info and status.
 
-use cullr_core::{Action, ColorLabel, Keymap, Label, PickStatus, Rating, ViewMode};
-use egui::{Align, Align2, Color32, FontId, Frame, Layout, Rect, RichText, Sense, Stroke, Ui, vec2};
+use cullr_core::{Action, ColorLabel, Keymap, Label, LibraryMetadata, PickStatus, Rating, ViewMode};
+use egui::{
+    Align, Align2, Color32, FontId, Frame, Layout, Rect, RichText, Sense, Stroke, Ui, UiBuilder,
+    pos2, vec2,
+};
 
 use crate::{
     state::{
@@ -10,7 +13,10 @@ use crate::{
     },
     textures::Texture,
     theme,
-    ui::{photo::stars_input, widgets},
+    ui::{
+        photo::{STAR_CONTROL_WIDTH, stars_input},
+        widgets,
+    },
 };
 
 pub(crate) fn loupe(
@@ -76,6 +82,40 @@ pub(crate) fn loupe(
     area
 }
 
+const CONTROL_HEIGHT: f32 = 28.0;
+const FLAG_GAP: f32 = 4.0;
+
+#[derive(Clone, Copy)]
+struct ControlSizes {
+    flag: f32,
+    dot: f32,
+    auto: f32,
+    gap: f32,
+}
+
+impl ControlSizes {
+    const FULL: Self = Self {
+        flag: 66.0,
+        dot: 13.0,
+        auto: 100.0,
+        gap: 10.0,
+    };
+    const COMPACT: Self = Self {
+        flag: 26.0,
+        dot: 11.0,
+        auto: 54.0,
+        gap: 7.0,
+    };
+
+    fn width(self) -> f32 {
+        3.0 * self.flag + 2.0 * FLAG_GAP
+            + STAR_CONTROL_WIDTH
+            + 5.0 * (self.dot + widgets::DOT_INSET)
+            + self.auto
+            + 3.0 * (2.0 * self.gap + 1.0)
+    }
+}
+
 pub(crate) fn toolbar(
     ui: &mut Ui,
     session: &Session,
@@ -83,108 +123,136 @@ pub(crate) fn toolbar(
     keys: &Keymap,
     auto_advance: &mut bool,
 ) -> Option<Action> {
+    let bounds = ui.max_rect();
+    let compact = bounds.width() < ControlSizes::FULL.width() + 144.0;
+    let sizes = if compact { ControlSizes::COMPACT } else { ControlSizes::FULL };
+    let controls_width = sizes.width().min((bounds.width() - 92.0).max(1.0));
+    let controls = Rect::from_min_max(
+        pos2(bounds.right() - controls_width, bounds.top()),
+        bounds.right_bottom(),
+    );
+    let summary = Rect::from_min_max(
+        bounds.min,
+        pos2((controls.left() - 10.0).max(bounds.left()), bounds.bottom()),
+    );
+    ui.scope_builder(UiBuilder::new().max_rect(summary), |ui| {
+        ui.set_clip_rect(ui.clip_rect().intersect(summary));
+        selection_summary(ui, session, mode);
+    });
     let active = session.selection.active();
     let metadata = active.and_then(|id| session.catalog.metadata(id));
-    let rating = metadata.map_or(Rating::ZERO, |meta| meta.rating);
-    let pick = metadata.map_or(PickStatus::Unflagged, |meta| meta.pick);
-    let label = metadata.and_then(|meta| match &meta.label {
-        Label::Color(color) => Some(*color),
-        _ => None,
-    });
-    let total = session.view.len();
-    let count = if mode == ViewMode::Grid {
+    ui.scope_builder(UiBuilder::new().max_rect(controls), |ui| {
+        ui.set_clip_rect(ui.clip_rect().intersect(controls));
+        egui::ScrollArea::horizontal()
+            .id_salt("culling_controls")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.horizontal_centered(|ui| {
+                    ui.spacing_mut().item_spacing.x = 0.0;
+                    let action = ui
+                        .add_enabled_ui(active.is_some(), |ui| {
+                            culling_controls(ui, metadata, keys, sizes, compact)
+                        })
+                        .inner;
+                    divider(ui, sizes.gap);
+                    let text = match (compact, *auto_advance) {
+                        (true, true) => "✓ Auto",
+                        (true, false) => "Auto",
+                        (false, true) => "✓ Auto-advance",
+                        (false, false) => "Auto-advance",
+                    };
+                    let color = if *auto_advance { theme::PICK } else { theme::BODY };
+                    let mut button = egui::Button::new(RichText::new(text).size(11.5).color(color))
+                        .min_size(vec2(sizes.auto, CONTROL_HEIGHT))
+                        .corner_radius(99);
+                    if *auto_advance {
+                        button = button.fill(theme::PICK_WELL)
+                            .stroke(Stroke::new(1.0_f32, theme::PICK_BORDER));
+                    }
+                    if ui.add(button).on_hover_text("Auto-advance").clicked() {
+                        *auto_advance = !*auto_advance;
+                    }
+                    action
+                }).inner
+            }).inner
+    }).inner
+}
+
+fn selection_summary(ui: &mut Ui, session: &Session, mode: ViewMode) {
+    let active = session.selection.active();
+    let selected = if mode == ViewMode::Grid {
         session.selection.selected().len()
     } else if active.is_some() {
         1
     } else {
         0
     };
-    let file = active
-        .and_then(|id| session.catalog.entry(id))
-        .map(|entry| entry.file_name.as_str());
-    let width = ui.available_width();
-    let compact = width < 700.0;
-    let selection_width = (width - if compact { 430.0 } else { 592.0 }).max(82.0);
-    egui::ScrollArea::horizontal()
-        .id_salt("culling_controls")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            ui.horizontal_centered(|ui| {
-                ui.spacing_mut().item_spacing.x = 5.0;
-                let text = file.map_or_else(
-                    || format!("{count} of {total} selected"),
-                    |file| format!("{count} of {total} selected • {file}"),
-                );
-                ui.add_sized(
-                    vec2(selection_width, 26.0),
-                    egui::Label::new(RichText::new(&text).small().color(theme::SECTION))
-                        .truncate(),
-                )
-                .on_hover_text(text);
-                ui.separator();
-                let mut action = None;
-                ui.add_enabled_ui(active.is_some(), |ui| {
-                    ui.horizontal_centered(|ui| {
-                        ui.spacing_mut().item_spacing.x = 4.0;
-                        for (flag, text, command) in [
-                            (PickStatus::Picked, "Pick", Action::Pick),
-                            (PickStatus::Rejected, "Reject", Action::Reject),
-                            (PickStatus::Unflagged, "Unflag", Action::Unflag),
-                        ] {
-                            let chord = keys.bindings()
-                                .filter(|&(_, bound)| bound == command)
-                                .map(|(chord, _)| chord.to_string())
-                                .min();
-                            let glyph = chord.as_deref().filter(|key| key.len() == 1);
-                            if flag_button(ui, flag, pick == flag, text, glyph, compact)
-                                .on_hover_text(chord.map_or_else(|| text.to_owned(), |key| format!("{text} · {key}")))
-                                .clicked()
-                            {
-                                action = Some(command);
-                            }
-                        }
-                        ui.separator();
-                        if let Some(rating) = Frame::NONE
-                            .fill(theme::INPUT)
-                            .stroke(Stroke::new(1.0_f32, theme::CONTROL_BORDER))
-                            .corner_radius(6)
-                            .inner_margin(egui::Margin::symmetric(4, 4))
-                            .show(ui, |ui| stars_input(ui, rating, "Set star rating"))
-                            .inner
-                        {
-                            action = Some(Action::SetRating(rating));
-                        }
-                        ui.separator();
-                        for color in ColorLabel::ALL {
-                            if widgets::dot(
-                                ui, theme::label(color), label == Some(color), if compact { 11.0 } else { 13.0 }, color.lightroom_name(),
-                            ).clicked() {
-                                action = Some(Action::ToggleLabel(color));
-                            }
-                        }
-                    });
-                });
-                ui.separator();
-                let auto_label = if compact && *auto_advance {
-                    RichText::new("✓ Auto").color(theme::PICK)
-                } else if compact {
-                    RichText::new("Auto")
-                } else if *auto_advance {
-                    RichText::new("✓ Auto-advance").color(theme::PICK)
-                } else {
-                    RichText::new("Auto-advance")
-                };
-                let mut auto = egui::Button::new(auto_label.size(11.5))
-                    .min_size(vec2(if compact { 53.0 } else { 96.0 }, 26.0));
-                if *auto_advance {
-                    auto = auto.fill(theme::PICK_WELL).stroke(Stroke::new(1.0_f32, theme::PICK_BORDER));
-                }
-                if ui.add(auto).on_hover_text("Auto-advance").clicked() {
-                    *auto_advance = !*auto_advance;
-                }
-                action
-            }).inner
-        }).inner
+    let count = format!("{selected} of {} selected", session.view.len());
+    let file = active.and_then(|id| session.catalog.entry(id)).map(|entry| &entry.file_name);
+    ui.horizontal_centered(|ui| {
+        ui.spacing_mut().item_spacing.x = 5.0;
+        ui.label(RichText::new(count).small().color(theme::SECTION));
+        if let Some(file) = file {
+            ui.label(RichText::new("•").small().color(theme::SECTION));
+            ui.add(egui::Label::new(RichText::new(file).size(12.5).strong().color(theme::PRIMARY))
+                .truncate())
+                .on_hover_text(file);
+        }
+    });
+}
+
+fn culling_controls(
+    ui: &mut Ui,
+    metadata: Option<&LibraryMetadata>,
+    keys: &Keymap,
+    sizes: ControlSizes,
+    compact: bool,
+) -> Option<Action> {
+    let rating = metadata.map_or(Rating::ZERO, |meta| meta.rating);
+    let pick = metadata.map_or(PickStatus::Unflagged, |meta| meta.pick);
+    let label = metadata.and_then(|meta| match &meta.label {
+        Label::Color(color) => Some(*color),
+        _ => None,
+    });
+    let mut action = None;
+    for (index, (flag, text, command)) in [
+        (PickStatus::Picked, "Pick", Action::Pick),
+        (PickStatus::Rejected, "Reject", Action::Reject),
+        (PickStatus::Unflagged, "Unflag", Action::Unflag),
+    ].into_iter().enumerate() {
+        if index > 0 {
+            ui.add_space(FLAG_GAP);
+        }
+        let chord = keys.bindings().filter(|&(_, bound)| bound == command)
+            .map(|(chord, _)| chord.to_string()).min();
+        let glyph = chord.as_deref().filter(|key| key.len() == 1);
+        let response = flag_button(ui, flag, pick == flag, text, glyph, sizes, compact);
+        if response.on_hover_text(chord.map_or_else(|| text.to_owned(), |key| format!("{text} · {key}")))
+            .clicked()
+        {
+            action = Some(command);
+        }
+    }
+    divider(ui, sizes.gap);
+    if let Some(rating) = stars_input(ui, rating, "Set star rating") {
+        action = Some(Action::SetRating(rating));
+    }
+    divider(ui, sizes.gap);
+    for color in ColorLabel::ALL {
+        if widgets::dot(ui, theme::label(color), label == Some(color), sizes.dot, color.lightroom_name())
+            .clicked()
+        {
+            action = Some(Action::ToggleLabel(color));
+        }
+    }
+    action
+}
+
+fn divider(ui: &mut Ui, gap: f32) {
+    ui.add_space(gap);
+    let (rect, _) = ui.allocate_exact_size(vec2(1.0, 18.0), Sense::hover());
+    ui.painter().vline(rect.center().x, rect.y_range(), Stroke::new(1.0_f32, theme::TOOL_RULE));
+    ui.add_space(gap);
 }
 
 fn flag_button(
@@ -193,10 +261,10 @@ fn flag_button(
     active: bool,
     label: &str,
     key: Option<&str>,
+    sizes: ControlSizes,
     compact: bool,
 ) -> egui::Response {
-    let width = if compact { 25.0 } else { 72.0 };
-    let (rect, response) = ui.allocate_exact_size(vec2(width, 26.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(vec2(sizes.flag, CONTROL_HEIGHT), Sense::click());
     response.widget_info(|| {
         egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), active, label)
     });
@@ -218,18 +286,18 @@ fn flag_button(
     };
     if compact || key.is_some() {
         widgets::surface(
-            ui.painter(), Rect::from_center_size(center, vec2(17.0, 17.0)), 4, well, border,
+            ui.painter(), Rect::from_center_size(center, vec2(18.0, 18.0)), 4, well, border,
         );
         ui.painter().text(
             center, Align2::CENTER_CENTER, key.unwrap_or(fallback),
-            FontId::monospace(10.5), semantic,
+            FontId::monospace(11.0), semantic,
         );
     }
     if !compact {
         let x = if key.is_some() { rect.left() + 27.0 } else { rect.left() + 8.0 };
         ui.painter().text(
             egui::pos2(x, rect.center().y), Align2::LEFT_CENTER, label,
-            FontId::proportional(12.0), theme::PRIMARY,
+            FontId::proportional(12.5), theme::PRIMARY,
         );
     }
     response
@@ -284,11 +352,17 @@ pub(crate) fn info(ui: &mut Ui, session: &Session) {
 
 fn row(ui: &mut Ui, label: &str, value: &str) {
     ui.horizontal(|ui| {
-        ui.add_sized(
-            vec2(79.0, 17.0),
-            egui::Label::new(RichText::new(label).color(theme::SECONDARY)).truncate(),
+        ui.spacing_mut().item_spacing.x = 5.0;
+        let (column, _) = ui.allocate_exact_size(vec2(84.0, 17.0), Sense::hover());
+        ui.painter().text(
+            column.left_center(),
+            Align2::LEFT_CENTER,
+            label,
+            FontId::proportional(12.5),
+            theme::FIELD_LABEL,
         );
-        ui.add(egui::Label::new(RichText::new(value).small()).truncate()).on_hover_text(value);
+        ui.add(egui::Label::new(RichText::new(value).size(12.5).color(theme::BODY)).truncate())
+            .on_hover_text(value);
     });
 }
 
@@ -340,12 +414,12 @@ pub(crate) fn photo_status(
             *filmstrip_collapsed = !*filmstrip_collapsed;
         }
         let width = ui.available_width().max(0.0);
-        ui.allocate_ui_with_layout(vec2(width, 22.0), Layout::left_to_right(Align::Center), |ui| {
+        ui.allocate_ui_with_layout(vec2(width, 26.0), Layout::left_to_right(Align::Center), |ui| {
             let Some(root) = &session.root else {
                 return;
             };
             let path = root.display().to_string();
-            let count = format!("• {} photos", session.total);
+            let count = format!("{} photos", session.total);
             let detail = if session.indexing {
                 "Indexing…".to_owned()
             } else if session.loaded_metadata < session.total {
@@ -355,16 +429,24 @@ pub(crate) fn photo_status(
             } else {
                 String::new()
             };
-            let path_width = (ui.available_width() - if detail.is_empty() { 80.0 } else { 250.0 })
-                .clamp(0.0, 620.0);
-            ui.add_sized(
-                vec2(path_width, 16.0),
-                egui::Label::new(RichText::new(&path).small().color(theme::SECTION)).truncate(),
-            ).on_hover_text(path);
-            ui.label(RichText::new(count).small().color(theme::SECTION));
-            if !detail.is_empty() {
-                ui.label(RichText::new(detail).small().color(theme::MUTED));
-            }
+            ui.horizontal_centered(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                let measure = |text: &str| ui.painter()
+                    .layout_no_wrap(text.to_owned(), FontId::proportional(11.0), theme::SECTION)
+                    .size().x;
+                let count_width = measure(&count) + measure("•") + 12.0;
+                let detail_width = if detail.is_empty() { 0.0 } else { measure(&detail) + 12.0 };
+                let path_width = measure(&path).min((width - count_width - detail_width).max(1.0));
+                ui.add_sized(
+                    vec2(path_width, 16.0),
+                    egui::Label::new(RichText::new(&path).small().color(theme::SECTION)).truncate(),
+                ).on_hover_text(path);
+                ui.label(RichText::new("•").small().color(theme::SECTION));
+                ui.label(RichText::new(count).small().color(theme::SECTION));
+                if !detail.is_empty() {
+                    ui.add(egui::Label::new(RichText::new(detail).small().color(theme::MUTED)).truncate());
+                }
+            });
         });
     });
 }

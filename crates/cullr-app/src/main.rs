@@ -77,12 +77,7 @@ fn main() -> anyhow::Result<()> {
         });
     }
     let icon = icon::load();
-    let title_icon = icon.as_ref().map(|icon| {
-        egui::ColorImage::from_rgba_unmultiplied(
-            [icon.width as usize, icon.height as usize],
-            &icon.rgba,
-        )
-    });
+    let title_icon = icon.as_ref().map(icon::brand_mark);
     let options = bootstrap::options(&config.window, icon);
     let fonts = bootstrap::read_fonts();
     eframe::run_native(
