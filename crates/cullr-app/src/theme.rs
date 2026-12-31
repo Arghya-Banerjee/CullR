@@ -65,9 +65,9 @@ pub(crate) const MODE_HOVER: Color32 = Color32::from_rgb(0x1d, 0x22, 0x2b);
 pub(crate) const SEARCH_WELL: Color32 = Color32::from_rgb(0x0e, 0x11, 0x17);
 pub(crate) const SEARCH_BORDER: Color32 = Color32::from_rgb(0x2e, 0x36, 0x44);
 
-const SCROLL_IDLE: Color32 = Color32::from_rgb(0x3a, 0x42, 0x50);
-const SCROLL_HOVER: Color32 = Color32::from_rgb(0x52, 0x5d, 0x70);
-const SCROLL_ACTIVE: Color32 = Color32::from_rgb(0x6e, 0x7b, 0x90);
+pub(crate) const SCROLL_IDLE: Color32 = Color32::from_rgb(0x3a, 0x42, 0x50);
+pub(crate) const SCROLL_HOVER: Color32 = Color32::from_rgb(0x52, 0x5d, 0x70);
+pub(crate) const SCROLL_ACTIVE: Color32 = Color32::from_rgb(0x6e, 0x7b, 0x90);
 
 // Windows close-button hover convention.
 pub(crate) const CLOSE_HOVER: Color32 = Color32::from_rgb(0xc4, 0x2b, 0x1c);

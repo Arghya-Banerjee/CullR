@@ -19,8 +19,6 @@ pub(crate) struct Session {
     pub(crate) total: usize,
     pub(crate) loaded_metadata: usize,
     pub(crate) indexing: bool,
-    pub(crate) rating_counts: [usize; 6],
-    counts_dirty: bool,
     changed: bool,
 }
 
@@ -59,8 +57,6 @@ impl Session {
             total: 0,
             loaded_metadata: 0,
             indexing: false,
-            rating_counts: [0; 6],
-            counts_dirty: false,
             changed: false,
         }
     }
@@ -89,14 +85,6 @@ impl Session {
     }
 
     pub(crate) fn rebuild(&mut self) {
-        if std::mem::take(&mut self.counts_dirty) {
-            self.rating_counts.fill(0);
-            for id in self.catalog.view_items(self.query.grouped) {
-                if let Some(meta) = self.catalog.metadata(id) {
-                    self.rating_counts[usize::from(meta.rating.stars())] += 1;
-                }
-            }
-        }
         if !std::mem::take(&mut self.changed) {
             return;
         }
@@ -111,11 +99,6 @@ impl Session {
 
     pub(crate) fn mark_dirty(&mut self) {
         self.changed = true;
-        self.mark_rating_counts_dirty();
-    }
-
-    pub(crate) fn mark_rating_counts_dirty(&mut self) {
-        self.counts_dirty = true;
     }
 
     pub(crate) fn focus_path(&mut self, path: &Path) -> bool {

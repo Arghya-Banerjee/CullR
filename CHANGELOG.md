@@ -6,6 +6,25 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Changed
+
+- Use five gold stars and a separate operator to filter ratings. Double-click a
+  star to set the threshold to zero.
+- Align both sidebar scrollbars with the workspace dividers.
+
+### Fixed
+
+- Open readable Windows Pictures folders without treating the folder's Explorer
+  read-only attribute as a write restriction.
+- Finish indexing with an error when the selected directory cannot be read,
+  including when the path is dropped from Explorer.
+- Keep edits to other photos available when an individual sidecar denies writes.
+
+### Added
+
+- Log folder setup, first index batch, scan completion, and first preview delivery
+  at debug level to help diagnose slow folder opens.
+
 ## [0.2.0]
 
 ### Added

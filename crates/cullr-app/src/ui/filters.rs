@@ -1,16 +1,13 @@
-//! Composable filters with counts from the active folder and sort controls.
+//! Composable filters and sort controls.
 
 use cullr_core::{
-    ColorLabel, Filter, FormatClass, PickStatus, Rating, RatingOp, SortDirection, SortKey,
-    ViewQuery,
+    ColorLabel, Filter, FormatClass, PickStatus, Rating, RatingOp, SortDirection, SortKey, ViewQuery,
 };
-use egui::{
-    Align, Align2, ComboBox, FontId, Layout, Rect, RichText, Sense, Stroke, Ui, pos2, vec2,
-};
+use egui::{Align, Align2, ComboBox, FontId, Layout, Rect, RichText, Sense, Stroke, Ui, vec2};
 
 use crate::{icons, theme, ui::widgets};
 
-pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery, counts: &[usize; 6]) -> bool {
+pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery) -> bool {
     let before = query.clone();
     ui.strong("Flags");
     for (flag, label) in [
@@ -24,7 +21,7 @@ pub(crate) fn show(ui: &mut Ui, query: &mut ViewQuery, counts: &[usize; 6]) -> b
         }
     }
     ui.add_space(4.0);
-    rating_filter(ui, &mut query.filter, counts);
+    rating_filter(ui, &mut query.filter);
     ui.add_space(4.0);
     ui.strong("Color labels");
     ui.horizontal(|ui| {
@@ -175,145 +172,81 @@ fn flag_row(ui: &mut Ui, flag: PickStatus, label: &str, active: bool) -> bool {
     response.clicked()
 }
 
-fn rating_filter(ui: &mut Ui, filter: &mut Filter, counts: &[usize; 6]) {
-    let (mut op, mut rating) = filter.rating.unwrap_or((RatingOp::AtLeast, Rating::ZERO));
-    let mut active = filter.rating.is_some();
+fn rating_filter(ui: &mut Ui, filter: &mut Filter) {
+    let (previous_op, rating) = filter.rating.unwrap_or((RatingOp::AtLeast, Rating::ZERO));
+    let mut op = previous_op;
     ui.horizontal(|ui| {
         ui.spacing_mut().interact_size.y = 24.0;
         ui.label(RichText::new("RATING").font(theme::semibold(11.0)));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let mode = if active && rating == Rating::ZERO {
-                if op == RatingOp::Exactly {
-                    "Unrated".to_owned()
-                } else {
-                    format!("{} 0", operator(op))
-                }
-            } else {
-                operator(op).to_owned()
-            };
             ComboBox::from_id_salt("rating_op")
-                .selected_text(mode)
+                .selected_text(operator(op))
                 .icon(dropdown_icon)
-                .width(74.0)
+                .width(54.0)
                 .show_ui(ui, |ui| {
-                    for value in [RatingOp::AtLeast, RatingOp::Exactly, RatingOp::AtMost] {
-                        if ui.selectable_label(op == value, operator(value)).clicked() {
-                            op = value;
-                            active = true;
+                    for value in [RatingOp::Exactly, RatingOp::AtMost, RatingOp::AtLeast] {
+                        if ui.selectable_value(&mut op, value, operator(value)).clicked() {
                             ui.close();
                         }
-                    }
-                    if ui
-                        .selectable_label(
-                            active && op == RatingOp::Exactly && rating == Rating::ZERO,
-                            format!("Unrated · {}", counts[0]),
-                        )
-                        .clicked()
-                    {
-                        op = RatingOp::Exactly;
-                        rating = Rating::ZERO;
-                        active = true;
-                        ui.close();
                     }
                 });
         });
     });
+    if op != previous_op {
+        filter.rating = Some((op, rating));
+    }
 
-    let width = ((ui.available_width() - 8.0) / 3.0).max(1.0);
-    let all = counts.iter().sum();
-    for row in [[None, Some(1_u8), Some(2)], [Some(3), Some(4), Some(5)]] {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        let width = ((ui.available_width() - 8.0) / 5.0).clamp(1.0, 36.0);
+        for (index, label) in ["1 star", "2 stars", "3 stars", "4 stars", "5 stars"]
+            .into_iter()
+            .enumerate()
+        {
+            let Ok(value) = Rating::try_from(index as u8 + 1) else {
+                continue;
+            };
+            let filled = filter
+                .rating
+                .is_some_and(|(_, threshold)| value.stars() <= threshold.stars());
+            let (rect, response) = ui.allocate_exact_size(vec2(width, 28.0), Sense::click());
+            response.widget_info(|| {
+                egui::WidgetInfo::selected(
+                    egui::WidgetType::SelectableLabel,
+                    ui.is_enabled(),
+                    filled,
+                    label,
+                )
+            });
+            let star = widgets::icon_rect(rect.center(), (width - 3.0).clamp(1.0, 22.0));
+            if filled {
+                icons::draw_star_filled(ui.painter(), star, theme::YELLOW);
+            } else {
+                let tint = if response.hovered() || response.has_focus() {
+                    theme::PRIMARY
+                } else {
+                    theme::SECONDARY
+                };
+                icons::draw_star_outline(ui.painter(), star, tint);
+            }
+            if response.double_clicked() && filter.rating == Some((op, value)) {
+                filter.rating = Some((op, Rating::ZERO));
+            } else if response.clicked() {
+                filter.rating = Some((op, value));
+            }
+        }
+    });
+
+    if let Some((_, rating)) = filter.rating {
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-            for stars in row {
-                let value = stars.and_then(|stars| Rating::try_from(stars).ok());
-                let selected = value.map_or(!active, |value| active && rating == value);
-                let (title, count) = stars.map_or_else(
-                    || ("Any".to_owned(), all),
-                    |stars| (stars.to_string(), counts[usize::from(stars)]),
-                );
-                if rating_chip(ui, width, &title, count, stars.is_some(), selected) {
-                    if let Some(value) = value {
-                        active = !selected;
-                        rating = value;
-                    } else {
-                        active = false;
-                    }
-                }
+            if rating == Rating::ZERO {
+                ui.label("0 stars");
+            }
+            if ui.small_button("Clear rating").clicked() {
+                filter.rating = None;
             }
         });
     }
-    filter.rating = active.then_some((op, rating));
-}
-
-fn rating_chip(
-    ui: &mut Ui,
-    width: f32,
-    title: &str,
-    count: usize,
-    has_stars: bool,
-    selected: bool,
-) -> bool {
-    let (rect, response) = ui.allocate_exact_size(vec2(width, 26.0), Sense::click());
-    let fill = if selected {
-        theme::ELEVATED
-    } else if response.hovered() {
-        theme::HOVER
-    } else {
-        theme::CONTROL
-    };
-    let border = if selected || response.has_focus() {
-        theme::ACTIVE_BORDER
-    } else {
-        theme::CONTROL_BORDER
-    };
-    widgets::surface(ui.painter(), rect, 6, fill, border);
-    let mut text = egui::text::LayoutJob::default();
-    text.append(
-        title,
-        0.0,
-        egui::text::TextFormat {
-            font_id: FontId::proportional(12.0),
-            color: if has_stars { theme::STAR } else { theme::BODY },
-            ..Default::default()
-        },
-    );
-    text.append(
-        &count.to_string(),
-        4.0,
-        egui::text::TextFormat {
-            font_id: FontId::monospace(11.0),
-            color: theme::MUTED,
-            ..Default::default()
-        },
-    );
-    let icon_width = if has_stars { 15.0 } else { 0.0 };
-    text.wrap.max_rows = 1;
-    text.wrap.max_width = (width - 6.0 - icon_width).max(1.0);
-    let galley = ui.painter().layout_job(text);
-    let x = rect.center().x - (galley.size().x + icon_width) / 2.0;
-    let center = rect.center().y;
-    if has_stars {
-        icons::draw_star_filled(
-            ui.painter(),
-            widgets::icon_rect(pos2(x + 5.5, center), 11.0),
-            theme::STAR,
-        );
-    }
-    let position = pos2(x + icon_width, center - galley.size().y / 2.0);
-    ui.painter()
-        .with_clip_rect(rect)
-        .galley(position, galley, theme::BODY);
-    response.widget_info(|| {
-        egui::WidgetInfo::selected(
-            egui::WidgetType::SelectableLabel,
-            ui.is_enabled(),
-            selected,
-            title,
-        )
-    });
-    response
-        .on_hover_text(format!("{title} · {count} photos in this folder"))
-        .clicked()
 }
 
 fn dropdown_icon(ui: &Ui, rect: Rect, visuals: &egui::style::WidgetVisuals, _open: bool) {

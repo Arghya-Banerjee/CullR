@@ -383,6 +383,70 @@ pub(crate) fn scroll<R>(ui: &mut Ui, area: egui::ScrollArea, body: impl FnOnce(&
     .inner
 }
 
+/// Scrolls sidebar content while drawing the thumb in the divider gutter.
+pub(crate) fn sidebar_scroll(
+    ui: &mut Ui,
+    id: &'static str,
+    body: Rect,
+    track: Rect,
+    content: impl FnOnce(&mut Ui),
+) {
+    let output = ui
+        .scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
+            ui.set_clip_rect(ui.clip_rect().intersect(body));
+            egui::ScrollArea::vertical()
+                .id_salt(id)
+                .auto_shrink([false, false])
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+                .show(ui, content)
+        })
+        .inner;
+    let max_offset = output.content_size.y - output.inner_rect.height();
+    if max_offset <= 0.0 || track.height() <= 0.0 {
+        return;
+    }
+
+    let height = (track.height() * output.inner_rect.height() / output.content_size.y)
+        .clamp(20.0_f32.min(track.height()), track.height());
+    let travel = track.height() - height;
+    if travel <= 0.0 {
+        return;
+    }
+
+    let mut state = output.state;
+    let response = ui.interact(track, ui.id().with(id), Sense::click_and_drag());
+    let fraction = if response.dragged() {
+        state.offset.y / max_offset + response.drag_delta().y / travel
+    } else if response.clicked() {
+        response
+            .interact_pointer_pos()
+            .map_or(state.offset.y / max_offset, |pointer| {
+                (pointer.y - track.top() - height / 2.0) / travel
+            })
+    } else {
+        state.offset.y / max_offset
+    }
+    .clamp(0.0, 1.0);
+    if response.dragged() || response.clicked() {
+        state.offset.y = fraction * max_offset;
+        state.store(ui.ctx(), output.id);
+        ui.ctx().request_repaint();
+    }
+
+    let thumb = Rect::from_min_size(
+        track.min + vec2(0.0, fraction * travel),
+        vec2(track.width(), height),
+    );
+    let color = if response.is_pointer_button_down_on() {
+        theme::SCROLL_ACTIVE
+    } else if response.hovered() {
+        theme::SCROLL_HOVER
+    } else {
+        theme::SCROLL_IDLE
+    };
+    ui.painter().rect_filled(thumb, 2, color);
+}
+
 pub(crate) fn segment(
     ui: &mut Ui,
     rect: Rect,

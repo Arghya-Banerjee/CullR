@@ -284,13 +284,6 @@ impl CullrApp {
         let Some(session) = self.session.id else {
             return;
         };
-        if edit
-            .changes
-            .iter()
-            .any(|change| change.field == cullr_core::MetadataField::Rating)
-        {
-            self.session.mark_rating_counts_dirty();
-        }
         if self.session.should_rebuild_edit(edit) {
             self.session.mark_dirty();
         }
