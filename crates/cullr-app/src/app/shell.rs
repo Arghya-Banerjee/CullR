@@ -7,7 +7,7 @@ use std::{
 
 use cullr_core::ViewMode;
 use cullr_engine::Command;
-use egui::{Context, Frame, Margin, Rect, SidePanel, TopBottomPanel, Ui, UiBuilder, pos2, vec2};
+use egui::{Context, Frame, Margin, Rect, SidePanel, TopBottomPanel, UiBuilder, pos2, vec2};
 
 use crate::{
     state::layout,
