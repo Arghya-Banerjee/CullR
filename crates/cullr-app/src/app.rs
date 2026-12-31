@@ -258,47 +258,62 @@ impl CullrApp {
                         &mut self.config.ui.filmstrip_height,
                         ui::chrome::SplitEdge::Filmstrip,
                     );
-                    ui.horizontal(|ui| {
-                        if ui
-                            .small_button("▾")
-                            .on_hover_text("Collapse filmstrip")
-                            .clicked()
-                        {
-                            self.config.ui.filmstrip_collapsed = true;
-                        }
-                        let maximum = size.saturating_sub(36).max(48);
-                        ui.add(
-                            egui::Slider::new(
-                                &mut self.config.ui.filmstrip_thumb_size,
-                                48..=maximum,
+                    let controls = Rect::from_min_max(
+                        pos2(body.right() - 172.0, body.top() + 6.0),
+                        body.right_bottom(),
+                    );
+                    let tray = Rect::from_min_max(
+                        body.min + vec2(6.0, 6.0),
+                        pos2(controls.left() - 6.0, body.bottom() - 4.0),
+                    );
+                    let maximum = size.saturating_sub(26).max(48);
+                    let size = f32::from(self.config.ui.filmstrip_thumb_size.min(maximum));
+                    let compare = self.config.view.mode == ViewMode::Compare;
+                    let markers = compare.then(|| self.compare.pair()).flatten();
+                    let before = self.session.selection.active();
+                    let shown = ui
+                        .scope_builder(egui::UiBuilder::new().max_rect(tray), |ui| {
+                            ui.set_clip_rect(ui.clip_rect().intersect(tray));
+                            ui::photo::filmstrip(
+                                ui,
+                                &mut self.session,
+                                &self.textures,
+                                size,
+                                self.config.ui.dim_rejected_opacity,
+                                keep_visible,
+                                markers,
                             )
-                            .text("Thumb size"),
-                        );
+                        })
+                        .inner;
+                    ui.painter().line_segment(
+                        [controls.left_top(), controls.left_bottom()],
+                        Stroke::new(1.0_f32, theme::HAIRLINE),
+                    );
+                    let settings = controls.shrink2(vec2(9.0, 3.0));
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(settings), |ui| {
+                        ui.horizontal(|ui| {
+                            ui.strong("Thumbnail size");
+                            if ui
+                                .small_button("▾")
+                                .on_hover_text("Collapse filmstrip")
+                                .clicked()
+                            {
+                                self.config.ui.filmstrip_collapsed = true;
+                            }
+                        });
+                        ui.spacing_mut().slider_width = 92.0;
+                        ui.add(egui::Slider::new(
+                            &mut self.config.ui.filmstrip_thumb_size,
+                            48..=maximum,
+                        ));
                         let index = self
                             .session
                             .selection
                             .active()
                             .and_then(|id| self.session.view.iter().position(|&item| item == id))
                             .map_or(0, |index| index + 1);
-                        ui.label(format!("{index} / {}", self.session.view.len()));
-                        if self.session.view.len() < self.session.total {
-                            ui.label(format!("of {}", self.session.total));
-                        }
+                        ui.small(format!("{index} / {}", self.session.view.len()));
                     });
-                    let size = f32::from(self.config.ui.filmstrip_thumb_size)
-                        .min((ui.available_height() - 16.0).max(24.0));
-                    let compare = self.config.view.mode == ViewMode::Compare;
-                    let markers = compare.then(|| self.compare.pair()).flatten();
-                    let before = self.session.selection.active();
-                    let shown = ui::photo::filmstrip(
-                        ui,
-                        &mut self.session,
-                        &self.textures,
-                        size,
-                        self.config.ui.dim_rejected_opacity,
-                        keep_visible,
-                        markers,
-                    );
                     let after = self.session.selection.active();
                     if compare
                         && before != after
@@ -335,7 +350,7 @@ impl CullrApp {
                 }
                 let spacing = ui.spacing();
                 let mut controls_height = layout::TOOLBAR_HEIGHT + spacing.item_spacing.y;
-                if self.config.view.mode == ViewMode::Compare {
+                if self.config.view.mode != ViewMode::Grid {
                     controls_height += spacing.interact_size.y + spacing.item_spacing.y;
                 }
                 let height = (ui.available_height() - controls_height).max(0.0);
@@ -416,19 +431,41 @@ impl CullrApp {
                     ) * ctx.pixels_per_point()
                         * 100.0
                 });
-                if let Some(action) = workspace::toolbar(
-                    ui,
-                    self.config.view.mode,
-                    active,
-                    &mut self.config.ui.auto_advance,
-                    &mut self.loupe,
-                    percent,
-                ) {
+                let action = Frame::NONE
+                    .fill(theme::CHROME)
+                    .inner_margin(Margin::symmetric(8, 3))
+                    .show(ui, |ui| {
+                        egui::ScrollArea::horizontal()
+                            .id_salt("culling_controls")
+                            .auto_shrink([false, true])
+                            .show(ui, |ui| {
+                                workspace::toolbar(
+                                    ui,
+                                    self.session.selection.selected().len(),
+                                    active,
+                                    &mut self.config.ui.auto_advance,
+                                )
+                            })
+                            .inner
+                    })
+                    .inner;
+                if let Some(action) = action {
                     self.action(ctx, action, false);
                 }
-                if self.config.view.mode == ViewMode::Compare {
-                    self.compare.set_viewport(self.loupe);
-                    ui.checkbox(&mut self.compare.synchronized, "Sync compare zoom");
+                if self.config.view.mode != ViewMode::Grid {
+                    ui.horizontal(|ui| {
+                        workspace::zoom_buttons(ui, &mut self.loupe);
+                        if let Some(percent) = percent {
+                            ui.small(format!("{percent:.0}%"));
+                        }
+                        if self.config.view.mode == ViewMode::Compare {
+                            ui.separator();
+                            ui.checkbox(&mut self.compare.synchronized, "Sync compare zoom");
+                        }
+                    });
+                    if self.config.view.mode == ViewMode::Compare {
+                        self.compare.set_viewport(self.loupe);
+                    }
                 }
             });
         if !self.painted_folder && !self.session.view.is_empty() {

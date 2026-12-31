@@ -14,6 +14,9 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- Give the culling controls, filmstrip, and status distinct rows, with
+  thumbnail sizing at the right edge of the filmstrip.
+- Increase header control sizes and use icon-led rows in the folder tree.
 - Match the header and navigation rail to the desktop concept, with stronger
   active filter indicators.
 - Separate histogram, file details, metadata, and keywords in the inspector.

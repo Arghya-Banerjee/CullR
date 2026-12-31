@@ -1,6 +1,6 @@
 //! Loupe, culling toolbar, read-only photo info and status.
 
-use cullr_core::{Action, ColorLabel, Label, LibraryMetadata, PickStatus, Rating, ViewMode};
+use cullr_core::{Action, ColorLabel, Label, LibraryMetadata, PickStatus, Rating};
 use egui::{Align, Align2, Color32, FontId, Frame, Layout, Rect, RichText, Sense, Ui, vec2};
 
 use crate::{
@@ -78,11 +78,9 @@ pub(crate) fn loupe(
 
 pub(crate) fn toolbar(
     ui: &mut Ui,
-    mode: ViewMode,
+    selected: usize,
     metadata: Option<&LibraryMetadata>,
     auto_advance: &mut bool,
-    viewport: &mut Viewport,
-    percent: Option<f32>,
 ) -> Option<Action> {
     let rating = metadata.map_or(Rating::ZERO, |meta| meta.rating);
     let pick = metadata.map_or(PickStatus::Unflagged, |meta| meta.pick);
@@ -91,22 +89,30 @@ pub(crate) fn toolbar(
         _ => None,
     });
     ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-        let mut action = stars_input(ui, rating, "Set star rating").map(Action::SetRating);
+        let mut action = None;
+        ui.label(RichText::new(format!("{selected} selected")).color(theme::SECONDARY));
         ui.separator();
         for (flag, text, command) in [
             (PickStatus::Picked, "Pick", Action::Pick),
             (PickStatus::Rejected, "Reject", Action::Reject),
             (PickStatus::Unflagged, "Unflag", Action::Unflag),
         ] {
-            if ui.selectable_label(pick == flag, text).clicked() {
+            if ui
+                .add(theme::outlined_choice(RichText::new(text), pick == flag))
+                .clicked()
+            {
                 action = Some(command);
             }
+        }
+        ui.separator();
+        if let Some(rating) = stars_input(ui, rating, "Set star rating") {
+            action = Some(Action::SetRating(rating));
         }
         ui.separator();
         for color in ColorLabel::ALL {
             let swatch = RichText::new("■").color(theme::label(color)).size(13.0);
             if ui
-                .selectable_label(label == Some(color), swatch)
+                .add(theme::outlined_choice(swatch, label == Some(color)))
                 .on_hover_text(color.lightroom_name())
                 .clicked()
             {
@@ -115,12 +121,7 @@ pub(crate) fn toolbar(
         }
         ui.separator();
         ui.checkbox(auto_advance, "Auto-advance");
-        if matches!(mode, ViewMode::Loupe | ViewMode::Compare) {
-            zoom_buttons(ui, viewport);
-            if let Some(percent) = percent {
-                ui.label(RichText::new(format!("{percent:.0}%")).color(theme::SECONDARY));
-            }
-        }
+
         action
     })
     .inner
@@ -214,8 +215,12 @@ pub(crate) fn photo_status(ui: &mut Ui, session: &Session, pending: usize, read_
     ui.horizontal_centered(|ui| {
         if let Some(root) = &session.root {
             let path = root.display().to_string();
-            ui.label(RichText::new(&path).color(theme::SECONDARY))
-                .on_hover_text(path);
+            let width = (ui.available_width() * 0.45).min(540.0);
+            ui.add_sized(
+                vec2(width, 16.0),
+                egui::Label::new(RichText::new(&path).color(theme::SECONDARY)).truncate(),
+            )
+            .on_hover_text(path);
         }
         ui.label(format!("{} photos", session.view.len()));
         if session.view.len() < session.total

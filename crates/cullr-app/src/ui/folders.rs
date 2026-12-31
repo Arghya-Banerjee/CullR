@@ -9,11 +9,10 @@ use std::{
 use cullr_core::FilesConfig;
 use cullr_engine::{DriveInfo, FolderInfo};
 use egui::{
-    Align2, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Ui, WidgetInfo, WidgetType, pos2,
-    vec2,
+    Align2, FontId, Rect, Sense, Stroke, StrokeKind, Ui, WidgetInfo, WidgetType, pos2, vec2,
 };
 
-use crate::theme;
+use crate::{theme, ui::photo::clipped_text};
 
 #[derive(Default)]
 pub(crate) struct Folders {
@@ -98,7 +97,10 @@ impl Folders {
         ui.push_id(path, |ui| {
             ui.horizontal(|ui| {
                 if expandable
-                    && ui.small_button(if expanded { "▾" } else { "▸" }).clicked()
+                    && ui
+                        .selectable_label(false, if expanded { "▾" } else { "▸" })
+                        .on_hover_text(if expanded { "Collapse" } else { "Expand" })
+                        .clicked()
                     && !self.expanded.remove(path)
                 {
                     self.expanded.insert(path.to_owned());
@@ -107,17 +109,55 @@ impl Folders {
                     .file_name()
                     .unwrap_or(path.as_os_str())
                     .to_string_lossy();
-                let row = ui
-                    .add(theme::outlined_choice(
-                        RichText::new(name),
+                let (bounds, response) =
+                    ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
+                let row = response.on_hover_text(path.display().to_string());
+                row.widget_info(|| {
+                    WidgetInfo::selected(
+                        WidgetType::SelectableLabel,
+                        ui.is_enabled(),
                         active == Some(path),
-                    ))
-                    .on_hover_text(path.display().to_string());
+                        name.as_ref(),
+                    )
+                });
                 if row.clicked() {
                     actions.open = Some(path.to_owned());
                 }
+                let selected = active == Some(path);
+                let painter = ui.painter().with_clip_rect(bounds);
+                if selected || row.hovered() || row.has_focus() {
+                    painter.rect_filled(bounds, 2.0, theme::ELEVATED);
+                }
+                let icon = Rect::from_min_size(
+                    pos2(bounds.left() + 4.0, bounds.center().y - 4.0),
+                    vec2(12.0, 8.0),
+                );
+                let stroke = Stroke::new(1.0_f32, theme::SECONDARY);
+                painter.rect_stroke(icon, 1.0, stroke, StrokeKind::Inside);
+                painter.line_segment(
+                    [
+                        icon.left_top() - vec2(0.0, 2.0),
+                        icon.left_top() + vec2(5.0, -2.0),
+                    ],
+                    stroke,
+                );
+                let count_width = if count.is_some() { 32.0 } else { 4.0 };
+                let text = Rect::from_min_max(
+                    bounds.min + vec2(21.0, 0.0),
+                    pos2(
+                        (bounds.right() - count_width).max(bounds.left() + 22.0),
+                        bounds.bottom(),
+                    ),
+                );
+                clipped_text(&painter, text, &name, theme::PRIMARY, Align2::LEFT_CENTER);
                 if let Some(count) = count {
-                    ui.label(RichText::new(count.to_string()).color(theme::SECONDARY));
+                    painter.text(
+                        pos2(bounds.right() - 4.0, bounds.center().y),
+                        Align2::RIGHT_CENTER,
+                        count.to_string(),
+                        FontId::proportional(11.0),
+                        theme::SECONDARY,
+                    );
                 }
                 row.context_menu(|ui| {
                     if ui.button("Open").clicked() {

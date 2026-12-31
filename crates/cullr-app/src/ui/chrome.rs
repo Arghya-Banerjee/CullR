@@ -38,12 +38,17 @@ pub(crate) fn title(
             ui.horizontal_centered(|ui| {
                 ui.add_space(12.0);
                 if let Some(icon) = icon {
-                    ui.image((icon.id(), vec2(22.0, 22.0)));
+                    ui.image((icon.id(), vec2(25.0, 25.0)));
                 }
-                ui.label(RichText::new("CullR").heading().strong());
+                ui.label(RichText::new("CullR").size(20.0).strong());
                 ui.separator();
                 ui.add_space(8.0);
-                let open = ui.button("Open Folder…").clicked();
+                let open = ui
+                    .add_sized(
+                        vec2(112.0, 26.0),
+                        egui::Button::new(RichText::new("Open Folder…").size(14.0)),
+                    )
+                    .clicked();
                 let leading_width = rect.width() - ui.available_width();
                 ui.add_space((rect.width() * 0.26 - leading_width).max(12.0));
                 let chosen = Frame::NONE
@@ -59,10 +64,19 @@ pub(crate) fn title(
                                 (ViewMode::Loupe, "Loupe"),
                                 (ViewMode::Compare, "Compare"),
                             ] {
-                                if ui
-                                    .add(theme::outlined_choice(RichText::new(name), mode == value))
-                                    .clicked()
-                                {
+                                let chosen_mode = mode == value;
+                                let text = RichText::new(name).size(15.0).color(if chosen_mode {
+                                    theme::PRIMARY
+                                } else {
+                                    theme::SECONDARY
+                                });
+                                let button = egui::Button::new(text);
+                                let button = if chosen_mode {
+                                    button.fill(theme::ELEVATED)
+                                } else {
+                                    button.frame(false)
+                                };
+                                if ui.add_sized(vec2(74.0, 25.0), button).clicked() {
                                     chosen = value;
                                 }
                             }
@@ -79,11 +93,12 @@ pub(crate) fn title(
                         TextEdit::singleline(search)
                             .id(id)
                             .hint_text("Search photos…")
+                            .font(FontId::proportional(14.0))
                             .margin(Margin {
                                 left: 24,
                                 ..Margin::symmetric(6, 4)
                             })
-                            .desired_width((rect.width() * 0.27).clamp(150.0, 420.0)),
+                            .desired_width((rect.width() * 0.28).clamp(150.0, 480.0)),
                     )
                     .on_hover_text("Search file names, titles, captions, and keywords");
                 let lens = pos2(query.rect.left() + 10.0, query.rect.center().y - 1.0);
