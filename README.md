@@ -44,6 +44,7 @@
 
 <p align="center">
   <small>
+    <a href="#screenshots">Screenshots</a> ·
     <a href="#windows-security-warnings">Windows warnings</a> ·
     <a href="#your-first-cull">Quick start</a> ·
     <a href="#formats-and-codecs">Formats</a> ·
@@ -57,6 +58,35 @@
 | Zero import | Keyboard-first | Side-by-side Compare | Companion XMP |
 | :---: | :---: | :---: | :---: |
 | Browse local folders and drives directly where your files already live | Grid, Loupe, ratings, flags, color labels, and undo all on the keyboard | Inspect Select and Candidate frames together with synced 1:1 zoom | Ratings, labels, flags, and metadata stay out of your original image files |
+
+## Screenshots
+
+### Grid View
+
+<p align="center">
+  <!-- TODO: Replace with your Grid View screenshot -->
+  <img src="docs/assets/screenshot-grid-view.png" alt="CullR Grid View showing a contact sheet of photos, the Folders rail, and rating and flag filters" width="100%">
+  <br>
+  <sub><b>Grid View (<code>G</code>):</b> Browse folders directly with a fast contact sheet, filter by flags, ratings, color labels, or format, and batch-edit selections right from the keyboard.</sub>
+</p>
+
+### Loupe View
+
+<p align="center">
+  <!-- TODO: Replace with your Loupe View screenshot -->
+  <img src="docs/assets/screenshot-loupe-view.png" alt="CullR Loupe View showing a single frame, filmstrip, RGB histogram, and EXIF metadata inspector" width="100%">
+  <br>
+  <sub><b>Loupe View (<code>E</code>):</b> Inspect individual frames at Fit or 1:1 zoom alongside the filmstrip, a live RGB/luma histogram, and editable XMP metadata in the Inspector.</sub>
+</p>
+
+### Compare View
+
+<p align="center">
+  <!-- TODO: Replace with your Compare View screenshot -->
+  <img src="docs/assets/screenshot-compare-view.png" alt="CullR Compare View showing Select and Candidate frames side by side with synced zoom" width="100%">
+  <br>
+  <sub><b>Compare View (<code>C</code>):</b> Place a Select and Candidate frame side by side with optional synced 1:1 zoom to pick the sharpest shot out of near-duplicates.</sub>
+</p>
 
 ## Download and install
 
