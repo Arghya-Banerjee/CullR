@@ -6,6 +6,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.2.1]
+
 ### Added
 
 - Survey reviews a folder-scoped shortlist in pages. Remove and restore photos

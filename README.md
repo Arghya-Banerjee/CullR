@@ -126,15 +126,16 @@ Compare the full hash with the line for the exact filename. If it differs, disca
 
 1. **Open a folder.** Press <kbd>Ctrl</kbd>+<kbd>O</kbd> or drop a folder into the window. The Folders rail shows drives along with recent and pinned folders. Turn on **Include Subfolders** when a shoot spans several directories.
 2. **Scan in Grid.** Press <kbd>G</kbd> for a contact sheet. Use arrow keys to move, <kbd>Ctrl</kbd>+click to toggle photos, and <kbd>Shift</kbd>+click to select a range. The filmstrip follows the active photo.
-3. **Inspect in Loupe or Compare.** Press <kbd>E</kbd> for a single frame, or <kbd>C</kbd> to place the Select and Candidate side by side. Enable **Sync** to inspect the same detail in both panes. <kbd>Z</kbd> toggles Fit and 1:1.
-4. **Mark your keepers.** Press <kbd>P</kbd> to pick, <kbd>X</kbd> to reject, or <kbd>1</kbd>–<kbd>5</kbd> to rate. Enable **Auto-advance** for single-photo culling. In Grid, edits apply to the selection; in Loupe, to the active photo; in Compare, to the focused pane.
-5. **Verify and finish.** Combine filters for flags, rating, color, and format, or search file names, titles, captions, and keywords. Confirm **XMP synced** and check for any write-error banner before closing the app or ejecting a drive.
+3. **Review a burst in Survey.** Select photos in Grid and press <kbd>N</kbd>. Remove and restore contenders, pin a reference, and open the finalists in Compare.
+4. **Inspect the finalists.** Press <kbd>E</kbd> for a single frame or <kbd>C</kbd> for two panes. Drop a Filmstrip photo onto either Compare pane. Enable **Sync** to inspect the same detail in both panes, and press <kbd>Z</kbd> to toggle Fit and 1:1.
+5. **Mark your keepers.** Press <kbd>P</kbd> to pick, <kbd>X</kbd> to reject, or <kbd>1</kbd>–<kbd>5</kbd> to rate. In Grid, edits apply to the selection. In Loupe, Compare, and Survey, edits apply to the focused photo. **Auto-advance** is available for single-photo culling outside Survey.
+6. **Verify and finish.** Combine filters for flags, rating, color, and format, or search file names, titles, captions, and keywords. Confirm **XMP synced** and check for any write-error banner before closing the app or ejecting a drive.
 
 ### Shortcuts for a keyboard-led pass
 
 | | Action | Keys |
 | :---: | --- | --- |
-| ▦ | Grid / Loupe / Compare | <kbd>G</kbd> / <kbd>E</kbd> / <kbd>C</kbd> |
+| ▦ | Grid / Loupe / Compare / Survey | <kbd>G</kbd> / <kbd>E</kbd> / <kbd>C</kbd> / <kbd>N</kbd> |
 | ◀ ▶ | Previous / next photo, or move Candidate in Compare | <kbd>←</kbd> / <kbd>→</kbd> |
 | ⊕ | Toggle Fit and 1:1 | <kbd>Z</kbd> or <kbd>Space</kbd> |
 | ★ | Rate / clear rating | <kbd>1</kbd>–<kbd>5</kbd> / <kbd>0</kbd> |

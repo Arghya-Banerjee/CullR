@@ -2,18 +2,20 @@
 
 The release consists of a portable ZIP, a per-user Windows installer, and SHA-256 checksums. The ZIP includes the same `cullr.exe` that the installer installs.
 
-## Release v0.2.0
+## Release v0.2.1
 
 | GitHub field | Value |
 | --- | --- |
-| Tag | `v0.2.0` |
-| Target | The exact commit on `main` used to build and verify the packages |
-| Release title | `Cullr v0.2.0` |
-| Release description | [Copy the v0.2.0 release notes](release-notes/v0.2.0.md) |
-| Release status | Draft until the final download assets have passed Windows QA |
+| PR base | `main` |
+| PR head | `feat/survey-mode` |
+| Tag | `v0.2.1` |
+| Target | The commit on `main` used to build and verify the packages |
+| Release title | `Cullr v0.2.1` |
+| Release description | [Copy the v0.2.1 release notes](release-notes/v0.2.1.md) |
+| Release status | Draft until the final download assets pass Windows QA |
 | Release assets | `Cullr-Setup-x64.exe`, `Cullr-Portable-x64.zip`, `SHA256SUMS.txt` |
 
-Merge the desktop redesign into `main` before tagging. Record the actual release date beside `[0.2.0]` in `CHANGELOG.md` when the publishing date is set. Build and verify the artifacts from the commit that will carry the tag.
+Open the release PR from `feat/survey-mode` into `main`. Run the locked checks and the [Survey and Windows folder checks](QA.md#v021-release-checks) on the PR. Merge after verification. Record the actual release date beside `[0.2.1]` in `CHANGELOG.md` when the publishing date is set and commit it before packaging. Build the packages from the exact commit on `main` that will carry the tag.
 
 ## First public release reference
 
@@ -33,16 +35,16 @@ Merge the desktop redesign into `main` before tagging. Record the actual release
 
 Use Visual Studio 2022 Build Tools with **Desktop development with C++** and a Windows SDK, Rust stable 1.95 or newer with the `x86_64-pc-windows-msvc` target, [Inno Setup 6.3 or newer](https://jrsoftware.org/isdl.php), and [GitHub CLI](https://cli.github.com/) if publishing from PowerShell. Open **Developer PowerShell for VS 2022** and work from the repository root.
 
-If moving work from another machine, import the verified bundle into your local CullR checkout. Start with a clean `main` checkout.
+To verify the v0.2.1 PR from the transfer bundle for the first time, fetch and check out its feature branch.
 
 ```powershell
-git fetch "<path-to>\cullr.bundle" main
-git merge --ff-only FETCH_HEAD
+git fetch "<path-to>\cullr.bundle" feat/survey-mode
+git switch -c feat/survey-mode FETCH_HEAD
 ```
 
-For the first public `v0.1.0`, use the existing workspace version. Merge the Unreleased entries into `[0.1.0]`, update its date to the actual release date, and leave an empty Unreleased section above it. For later releases, also bump `workspace.package.version` in `Cargo.toml`.
+If the local branch already exists, use `git switch feat/survey-mode` and `git merge --ff-only FETCH_HEAD` after fetching.
 
-If `Cargo.lock` is missing, generate it on the build machine. Run the checks, then commit the lockfile and changelog with the version change, if any. Build the upload artifacts from that clean commit.
+For a new version, update `workspace.package.version` in `Cargo.toml` and the workspace package entries in the tracked `Cargo.lock`. Move the Unreleased entries into the new version’s section and leave an empty Unreleased section above it. Build the upload artifacts from the clean release commit.
 
 ```powershell
 rustc --version
@@ -105,13 +107,15 @@ git push -u origin main
 
 If you already created an empty GitHub repository, replace the `gh repo create` command with `git remote add origin "https://github.com/$repo.git"`. If the local `origin` is already configured and points to that repository, go directly to the push. For later updates, use `git push origin main`.
 
-Create the first tag from the commit you packaged, then create a draft release. For later releases, substitute the matching tag, title, and release notes file.
+From the verified v0.2.1 packaging commit on `main`, create the tag and draft release with the three final assets.
 
 ```powershell
-$tag = "v0.1.0"
-git tag -a $tag -m "CullR $tag"
+$repo = "<owner>/Cullr"
+$tag = "v0.2.1"
+$releaseCommit = git rev-parse HEAD
+git tag -a $tag $releaseCommit -m "Cullr $tag"
 git push origin $tag
-gh release create $tag "target/dist/Cullr-Portable-x64.zip" "target/dist/Cullr-Setup-x64.exe" "target/dist/SHA256SUMS.txt" --repo $repo --verify-tag --draft --title "CullR $tag" --notes-file "docs/release-notes/v0.1.0.md"
+gh release create $tag "target/dist/Cullr-Portable-x64.zip" "target/dist/Cullr-Setup-x64.exe" "target/dist/SHA256SUMS.txt" --repo $repo --verify-tag --draft --title "Cullr $tag" --notes-file "docs/release-notes/v0.2.1.md"
 gh release view $tag --repo $repo --web
 ```
 
