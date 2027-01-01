@@ -1,0 +1,62 @@
+name: "Feature Request"
+description: "Suggest an improvement to CullR's photo culling and review workflow."
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing an idea to make CullR faster and easier to use!
+        Note: CullR is maintained solo and isn't accepting external code PRs right now—focus on the problem you're solving and how you'd like the workflow to feel.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area of the app
+      options:
+        - "Grid view / thumbnails"
+        - "Loupe view / zooming & inspection"
+        - "Compare view / side-by-side"
+        - "Ratings, flags, color labels & XMP"
+        - "Keyboard shortcuts & navigation"
+        - "Performance / decoding speed"
+        - "UI layout / panels / appearance"
+        - "Packaging / installer / portable mode"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Current workflow & friction
+      description: What are you trying to do, and where does the current workflow slow you down?
+      placeholder: "e.g., When comparing two burst shots in Compare view, I have to zoom and pan each photo separately to check eye sharpness."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed improvement
+      description: Describe what you would like CullR to do. Include an example if the behavior depends on the view, file format, or selection.
+      placeholder: "e.g., Add a toggle (or hotkey) to lock pan and zoom across both images in Compare view."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: How much would this help your culling?
+      options:
+        - "Nice to have"
+        - "Would save noticeable time on most shoots"
+        - "Essential — blocks me from using CullR as my main culler"
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context or references (optional)
+      description: Mention how another tool handles this (e.g., Lightroom, FastRawViewer, Photo Mechanic), or attach a quick mockup/screenshot if helpful.
