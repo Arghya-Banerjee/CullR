@@ -1,0 +1,85 @@
+name: "Bug Report"
+description: "Report a reproducible crash, UI glitch, or unexpected behavior in CullR."
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make CullR more reliable!
+        If your issue is specifically about an unsupported camera/RAW file or Lightroom `.xmp` sync, consider using the dedicated **Camera / RAW Format Report** or **XMP / Lightroom Sync Issue** template instead.
+        **Privacy note:** Remove private folder paths, personal photo metadata, or sensitive screenshots before submitting.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe what you saw and what you expected to happen.
+      placeholder: "e.g., Collapsing the left panel in Grid view leaves an empty gap instead of expanding the thumbnails."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the exact actions that lead to the problem. For an XMP handoff issue, include the metadata edit, file format, and how it was read in the other app.
+      placeholder: |
+        1. Open a folder containing .ARW files
+        2. Switch to Loupe view
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: cullr-version
+    attributes:
+      label: CullR version or commit
+      placeholder: "e.g., v0.2.0 (Setup exe / Portable zip) or commit SHA"
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: Windows version & build
+      placeholder: "e.g., Windows 11 24H2 (x64)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: folder-type
+    attributes:
+      label: Folder type
+      options:
+        - "Local drive (SSD / HDD)"
+        - "Removable drive (SD card / USB / external drive)"
+        - "Network share (NAS / SMB)"
+        - "Not relevant / unsure"
+    validations:
+      required: true
+
+  - type: input
+    id: format-camera
+    attributes:
+      label: File extension & camera model (optional)
+      placeholder: "e.g., .ARW / Sony A7 IV"
+
+  - type: input
+    id: lightroom-info
+    attributes:
+      label: Lightroom Classic version & catalog status (optional)
+      placeholder: "e.g., LrC 14.1 — file already in catalog (or leave blank)"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log excerpt (optional)
+      description: Paste relevant lines from `%LOCALAPPDATA%\Cullr\logs\cullr.log`. Remove any private paths first.
+      render: text
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or extra context (optional)
+      description: Drag and drop screenshots here if helpful.
