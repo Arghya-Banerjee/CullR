@@ -1,0 +1,70 @@
+name: "Camera / RAW Format Report"
+description: "Report an unsupported camera model, RAW variant, HEIF issue, or broken preview."
+title: "[Format]: "
+labels: ["format-support"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping expand CullR's camera compatibility!
+        **Privacy note:** Please do not upload private photos or files containing personal metadata. Use a blank/test shot (e.g., lens cap or wall) if sharing a sample.
+
+  - type: dropdown
+    id: report-type
+    attributes:
+      label: What happened?
+      options:
+        - File does not open / unsupported format
+        - Blank, corrupted, or heavily distorted preview
+        - Wrong colors or exposure compared to camera/Lightroom
+        - Wrong rotation / orientation
+        - Slow decoding or thumbnail failure
+        - Requesting verification for a camera model
+    validations:
+      required: true
+
+  - type: input
+    id: camera-model
+    attributes:
+      label: Camera model
+      placeholder: "e.g., Sony A7 IV, Canon R6 Mark II, Fujifilm X-T5, iPhone 15 Pro"
+    validations:
+      required: true
+
+  - type: input
+    id: file-extension
+    attributes:
+      label: File extension & compression/bit-depth
+      placeholder: "e.g., .ARW (Lossless Compressed), .CR3 (C-RAW), .NEF (HE*), .RAF, .HEIC"
+    validations:
+      required: true
+
+  - type: input
+    id: cullr-version
+    attributes:
+      label: CullR version & install type
+      placeholder: "e.g., v0.2.0 (Portable zip / Setup exe)"
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: Windows version
+      placeholder: "e.g., Windows 11 24H2 (x64)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Exact result observed
+      description: Describe what appeared in Grid, Loupe, or Compare view, plus any error message shown.
+    validations:
+      required: true
+
+  - type: textarea
+    id: sample-link
+    attributes:
+      label: Optional sample file link or screenshot
+      description: Link to a non-personal test shot (e.g., Google Drive) or attach a screenshot. Note if you can also confirm whether it's RAW+JPEG paired.
