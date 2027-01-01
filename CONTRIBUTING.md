@@ -27,3 +27,10 @@ From the repository root, you can run the same checks used by CI:
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+```
+
+For manual desktop testing, see the [Windows QA checklist](docs/QA.md). Reference docs for [compatibility](docs/COMPATIBILITY.md), the [changelog](CHANGELOG.md), and the [Pages guide](docs/PAGES.md) are also in the repository.
+
+## License
+
+CullR is dual-licensed under [MIT](LICENSE-MIT) and [Apache 2.0](LICENSE-APACHE). Any future contributions intentionally submitted for inclusion in CullR, unless explicitly stated otherwise, are dual-licensed under the same terms without additional conditions.
