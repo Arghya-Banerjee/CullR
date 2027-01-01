@@ -1,0 +1,63 @@
+name: "XMP / Lightroom Sync Issue"
+description: "Report a star rating, flag, color label, or sidecar sync issue with Lightroom Classic."
+title: "[XMP]: "
+labels: ["xmp", "lightroom"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template when `.xmp` sidecar metadata written or read by CullR doesn't match what you expect in Lightroom Classic (or vice versa).
+        **Privacy note:** Remove any personal info (GPS, creator name, copyright) before pasting `.xmp` contents.
+
+  - type: input
+    id: cullr-version
+    attributes:
+      label: CullR version & OS
+      placeholder: "e.g., v0.2.0 on Windows 11 x64"
+    validations:
+      required: true
+
+  - type: input
+    id: lr-version
+    attributes:
+      label: Lightroom Classic version
+      placeholder: "e.g., Lightroom Classic 14.1 (or 'Not using Lightroom')"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: catalog-status
+    attributes:
+      label: Was the photo already in the Lightroom catalog?
+      options:
+        - "Yes — already imported before editing in CullR"
+        - "No — imported after editing in CullR"
+        - "Not sure / testing standalone XMP only"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: direction
+    attributes:
+      label: Sync direction
+      options:
+        - "CullR → Lightroom (Lightroom didn't pick up CullR's change)"
+        - "Lightroom → CullR (CullR didn't show Lightroom's change)"
+        - "Sidecar file missing, duplicated, or overwritten"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you changed & what happened
+      description: Mention the file type (e.g., .ARW, .DNG, .HEIF), the action (e.g., 4 stars + Red label), and the exact mismatch you saw.
+    validations:
+      required: true
+
+  - type: textarea
+    id: xmp-snippet
+    attributes:
+      label: Relevant .xmp snippet (optional)
+      render: xml
+      description: Paste only the rating/label/flag lines if you're comfortable checking the file in Notepad.
